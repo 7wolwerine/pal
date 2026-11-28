@@ -14,6 +14,17 @@ export type Draw = (g: CanvasRenderingContext2D, t: number) => void;
 const FRAME_MS = 32;
 
 /**
+ * Whether scenes are standing still. On a phone a scene waits in the thread until the player
+ * opens the attachment, and while it waits nothing in it moves: the water does not go on rising
+ * behind a card nobody has tapped yet. Time stops too, so the scene picks up exactly where it was.
+ */
+let asleep = false;
+
+export function sleepScenes(on: boolean): void {
+  asleep = on;
+}
+
+/**
  * A small low-resolution canvas scaled up without smoothing. Scenes paint it
  * every frame. Everything the player can act on is a real button laid over
  * the picture, so the scenes work with a keyboard and a screen reader too.
@@ -52,12 +63,21 @@ export class PixelStage {
     this.stop();
     let painted = -Infinity;
     let told = false;
+    let last = 0;
+    /** Milliseconds this scene has spent standing still; they never reach `draw`. */
+    let stood = 0;
     const tick = (now: number): void => {
       this.#frame = requestAnimationFrame(tick);
       this.#startedAt ??= now;
+      if (asleep) {
+        if (last) stood += now - last;
+        last = now;
+        return;
+      }
+      last = now;
       if (now - painted < FRAME_MS) return;
       painted = now;
-      draw(this.#g, now - this.#startedAt);
+      draw(this.#g, now - this.#startedAt - stood);
       if (!told) {
         told = true;
         this.#tellTheirColour();

@@ -1,0 +1,143 @@
+/*
+ * The conversation, on a phone held upright. On any wider screen none of this
+ * applies: the layer is `display: contents`, so the scene sits in the page
+ * exactly where it always did, and the thread is not there at all.
+ */
+
+.thread__layer {
+  display: contents;
+}
+
+.thread {
+  display: none;
+}
+
+@media (orientation: portrait) and (max-width: 600px) {
+  /* ---------- the thread ---------- */
+
+  body:not(.on-pc) .thread {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow-y: auto;
+    padding: max(16px, env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));
+    overscroll-behavior: contain;
+    background-color: var(--desk);
+    background-image: radial-gradient(var(--desk-dot) 1.5px, transparent 1.5px);
+    background-size: 22px 22px;
+  }
+
+  .thread__msg {
+    max-width: 82%;
+    margin: 0;
+    padding: 9px 14px;
+    border: 3px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--bubble);
+    color: var(--bubble-ink);
+    font-size: 16px;
+    line-height: 1.35;
+    text-wrap: pretty;
+  }
+
+  .thread__msg--pal {
+    align-self: flex-start;
+    border-bottom-left-radius: 4px;
+  }
+
+  .thread__msg--you {
+    align-self: flex-end;
+    border-bottom-right-radius: 4px;
+    background: var(--chip);
+    color: var(--chip-ink);
+  }
+
+  /* ---------- the attachment ---------- */
+
+  .thread__card {
+    position: relative;
+    align-self: flex-start;
+    width: min(74%, 260px);
+    aspect-ratio: 1;
+    padding: 0;
+    overflow: hidden;
+    border: 3px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: 0 var(--edge) 0 var(--line);
+    background: var(--win);
+    color: var(--btn-ink);
+    cursor: var(--cursor-hand);
+  }
+
+  .thread__card:active {
+    transform: translateY(2px);
+    box-shadow: 0 calc(var(--edge) - 2px) 0 var(--line);
+  }
+
+  .thread__shot {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    image-rendering: pixelated;
+  }
+
+  .thread__shot--blank {
+    background: var(--pick);
+  }
+
+  /* The bottom of the card fades out: there is more of the picture than this. */
+  .thread__open {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    padding: 28px 12px 10px;
+    background: linear-gradient(transparent, rgb(0 0 0 / 55%));
+    color: #ffffff;
+    font-weight: 700;
+    text-align: left;
+    text-shadow: 0 1px 2px rgb(0 0 0 / 60%);
+  }
+
+  /* ---------- what the scene leaves behind ---------- */
+
+  .thread__record {
+    align-self: flex-start;
+    margin: 0;
+    padding: 7px 12px;
+    border: 2px dashed var(--line);
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--ink-soft);
+    font-size: 14px;
+  }
+
+  /* ---------- the scene, over everything ---------- */
+
+  body:not(.on-pc) .thread__layer {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    display: grid;
+    place-items: center;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    background-color: var(--scene-bg-top, var(--desk));
+    background-image: linear-gradient(
+      var(--scene-bg-top, var(--desk)) 0 50%,
+      var(--scene-bg-bottom, var(--scene-bg-top, var(--desk))) 50% 100%
+    );
+  }
+
+  body:not(.on-pc) .thread__layer[hidden] {
+    display: none;
+  }
+
+  /* The mute button belongs to whatever is on top. */
+  body.on-thread-scene .mute {
+    z-index: 50;
+  }
+}

@@ -13,6 +13,8 @@ import { minimizeWindow } from './ui/minimize.ts';
 import { createPc } from './ui/pc.ts';
 import { attachPcBug } from './ui/pc-bug.ts';
 import { keepInView } from './ui/keep-in-view.ts';
+import { createThread, threaded } from './ui/thread.ts';
+import { sleepScenes } from './pixel/stage.ts';
 import { createWindow } from './ui/window.ts';
 
 const THEME_COLOURS: Record<Theme, string> = { harmless: '#FBEAF0', revealed: '#060806' };
@@ -63,10 +65,14 @@ function boot(): void {
   // No scrollbar in the window: if a scene does not fit, the window glides to what just appeared.
   keepInView(win.body, stage);
   const scenery = h('div', { class: 'scenery' });
+  // On a phone the scene arrives as an attachment in a conversation; the layer holds it either
+  // way, and on a wider screen the layer is `display: contents`, so nothing about it shows.
+  const thread = createThread();
+  thread.layer.append(scenery);
   const pc = createPc(win.el);
   const pcBug = attachPcBug(pc);
   const journey = createJourney(SCENES.map((s) => s.id), JOURNEY_GOAL);
-  app.append(scenery, pc);
+  app.append(thread.feed, thread.layer, pc);
   document.body.append(journey.el);
 
   document.addEventListener('pointerdown', () => witness.tally('click'));
@@ -103,10 +109,40 @@ function boot(): void {
   };
 
   let winWasHidden = true;
+  /** The scenery scene the thread is holding, and how many times the player has backed out of it. */
+  let held: { id: string; backs: number } | undefined;
+
+  /**
+   * PAL sends the scene and waits. The scene is already running behind the layer, so it is given
+   * a couple of frames to paint itself before the still for the card is taken off its canvas.
+   */
+  async function offer(id: string, backs: number): Promise<void> {
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    if (held?.id !== id) return;
+    // Now that there is something on the canvas to take the still from, the scene stands still.
+    sleepScenes(true);
+    await thread.offer(id, backs);
+    sleepScenes(false);
+  }
+
+  thread.onBackedOut = (id) => {
+    if (held?.id !== id) return;
+    // Standing still from this moment: the scene is exactly as the player left it, and stays so.
+    sleepScenes(true);
+    held.backs += 1;
+    void offer(id, held.backs);
+  };
+
   // The debug arrows' label; it stays a no-op unless the arrows are shown.
   let showScene: (id: string) => void = () => {};
   director = new Director(SCENES, ctx, (scene) => {
     showScene(scene.id);
+    // Whatever the thread was holding is over: it folds back in as a record.
+    if (held && held.id !== scene.id) {
+      thread.finish(held.id);
+      held = undefined;
+      sleepScenes(false);
+    }
     // Pixel scenes take the whole view; everything else happens in PAL's window.
     const onScenery = scene.surface === 'scenery';
     scenery.hidden = !onScenery;
@@ -135,6 +171,13 @@ function boot(): void {
     // The path of hearts to the prize, always in sight until the prize is reached.
     journey.show(scene.id);
     if (journey.left(scene.id) === 3) witness.record({ scene: scene.id, kind: 'near-goal', trick: 'goal-gradient' });
+    // On a phone a pixel scene does not simply appear: PAL sends it, and the player opens it.
+    if (onScenery && threaded()) {
+      // Out of sight before the first frame: nobody sees the scene until they open it themselves.
+      thread.park();
+      held = { id: scene.id, backs: 0 };
+      void offer(scene.id, 0);
+    }
     // Each scene has its own loop of music, and the next one starts downloading now.
     audio.play(SCENE_TRACK[scene.id] ?? 'window');
     const next = SCENES[SCENES.findIndex((s) => s.id === scene.id) + 1];
