@@ -175,6 +175,7 @@ const ONCE: Record<string, string> = {
   vigilance: 'Zbystřil jsi. Něco nesedělo a Ty sis na to sáhl.',
   'bug-warning': 'Brouk se Ti pletl do cesty. Lezl Ti na nervy. Přesně to jsem chtěl.',
   filled: 'Zalil jsi díru v obraze. Nikdo Tě o to nežádal. Zpátky to nešlo.',
+  'undo-fell': 'Sáhl jsi po šipce zpět. Upadla. Hledat cestu zpátky až potom je trochu pozdě.',
   'forbidden-press': 'Sáhl jsi na tlačítko „Nesahat“. Samozřejmě.',
   'guard-off': 'Vypnul jsi pojistku. Stačila jedna věta: nikdo Ti přece nebude říkat, co máš dělat.',
   'left-alone': 'Tlačítko „Nesahat“ jsi nechal být. To mě zarazilo.',

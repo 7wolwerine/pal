@@ -65,7 +65,7 @@ export const HOLE = 'o';
 export const DEAD = 'x';
 
 /** Centre of the white hole in the sky, in painting pixels. */
-export const HOLE_CENTRE: readonly [number, number] = [27, 6];
+export const HOLE_CENTRE: readonly [number, number] = [28, 8];
 
 const inEllipse = (x: number, y: number, cx: number, cy: number, rx: number, ry: number): boolean =>
   ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1;
@@ -87,7 +87,7 @@ export function paintingRows(): string[] {
       if (inEllipse(x, y, 13, 7, 6, 2.2) || inEllipse(x, y, 16, 5, 3.5, 2)) c = 'w';
       if (inEllipse(x, y, 41, 13, 6, 2) || inEllipse(x, y, 43, 11.5, 3, 1.6)) c = 'w';
       // The hole: an ellipse with a couple of ragged bites.
-      if (inEllipse(x, y, hx, hy, 4.2, 3.1) || inEllipse(x, y, hx + 3, hy - 2, 2, 1.4) || inEllipse(x, y, hx - 3, hy + 2, 1.6, 1.2)) c = HOLE;
+      if (inEllipse(x, y, hx, hy, 7.5, 5.2) || inEllipse(x, y, hx + 5, hy - 3, 3.5, 2.4) || inEllipse(x, y, hx - 5, hy + 3, 2.8, 2)) c = HOLE;
       if (y >= back) c = 'h';
       if (y >= front) c = 'g';
       // A tree on the left.

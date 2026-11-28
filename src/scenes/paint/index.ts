@@ -4,7 +4,7 @@ import type { GameScene } from '../../game.ts';
 import { PixelStage } from '../../pixel/stage.ts';
 import { bugWarns } from '../../ui/bug-cameo.ts';
 import { h, prefersReducedMotion, sleep } from '../../ui/dom.ts';
-import { BRUSH_HOME, BUCKET_RECT, FRAME_RECT, PAINTING_RECT, QUILL_RECT, STAGE_H, STAGE_W, ZOOM, paintScene, type Held } from './art.ts';
+import { BRUSH_HOME, BUCKET_RECT, FRAME_RECT, PAINTING_RECT, QUILL_RECT, STAGE_H, STAGE_W, UNDO_FALL_MS, UNDO_RECT, ZOOM, paintScene, type Held } from './art.ts';
 import { DEAD, HOLE, HOLE_CENTRE, Painting, SKY, paintingRows } from './model.ts';
 
 const SCENE = 'paint';
@@ -49,6 +49,8 @@ export const paint: GameScene = {
     let flight: { to: readonly [number, number]; at: number } | undefined;
     const touch = window.matchMedia('(pointer: coarse)').matches;
     let glitchAt: number | undefined;
+    let bucketTaken = false;
+    let undoFellAt: number | undefined;
     let actedAt = 0;
     let now = 0;
     let warned = false;
@@ -61,6 +63,8 @@ export const paint: GameScene = {
     const bucket = stage.hotspot(BUCKET_RECT, PAINT.labels.bucket, () => {
       if (step !== 'hole' || held === 'brush') return;
       held = 'brush';
+      // The whole tin comes with the brush: it leaves the floor and the cursor carries both.
+      bucketTaken = true;
       acted();
       audio.click(72, 0.35);
       stage.el.classList.add('paint--brush');
@@ -68,6 +72,19 @@ export const paint: GameScene = {
         warned = true;
         void bugWarns(ctx, stage.el, 'paint', { side: 'right', mood: 'angry' });
       }
+    });
+
+    // The undo arrow on the wall. It is the only promise this scene makes, and it is a lie:
+    // it comes off its nail and falls on the floor, where it stays. Nothing is undone.
+    const undoSpot = stage.hotspot(UNDO_RECT, PAINT.labels.undo, () => {
+      if (undoFellAt !== undefined) return;
+      undoFellAt = now;
+      undoSpot.hidden = true;
+      audio.click(48, 0.3);
+      window.setTimeout(() => {
+        if (alive) audio.click(36, 0.45);
+      }, UNDO_FALL_MS);
+      ctx.witness.record({ scene: SCENE, kind: 'undo-fell', trick: 'irreversible', data: { filled: step !== 'hole' } });
     });
 
     // The painting: the brush fills the hole in one go.
@@ -108,6 +125,8 @@ export const paint: GameScene = {
       bucket.hidden = true;
       canvasSpot.hidden = true;
       audio.snap(81);
+      // The moment there is no way back, the picture comes apart for a third of a second.
+      glitchAt = now + 120;
       ctx.witness.record({
         scene: SCENE,
         kind: 'filled',
@@ -242,7 +261,7 @@ export const paint: GameScene = {
         else if (step === 'sign') hint = { x: QUILL_RECT.x + 16, y: QUILL_RECT.y + 4 };
       }
       if (framedAt !== undefined) framed = Math.min(1, (t - framedAt) / 500);
-      paintScene(g, t, { painting, held, framed, tilt, glitchAt, hint, motion, brushAt: flight && brushPos(t - flight.at, flight.to) });
+      paintScene(g, t, { painting, held, framed, tilt, glitchAt, hint, motion, bucketTaken, undoFellAt, brushAt: flight && brushPos(t - flight.at, flight.to) });
     });
 
     /** Where the flying brush's bristles are, `ms` after it left the tin. */
