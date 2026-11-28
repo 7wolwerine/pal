@@ -8,11 +8,12 @@ export interface AssistantKind {
 
 /** The ready-made names offered for the assistant are the three role names (ROLE_NAMES in roles.ts). */
 export const ASSISTANT_KINDS: readonly AssistantKind[] = [
-  { id: 'girl', label: 'holčička' },
+  { id: 'boy', label: 'kluk' },
   { id: 'mom', label: 'máma s dítětem' },
   { id: 'grandma', label: 'babička' },
   { id: 'cat', label: 'kočka' },
   { id: 'dog', label: 'pes' },
+  { id: 'robot', label: 'robot' },
 ];
 
 export const WELCOME = {

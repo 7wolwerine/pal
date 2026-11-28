@@ -5,7 +5,7 @@
  * can blink, do its own little gesture, and look happy or sad the same way.
  */
 
-export const SPRITE_IDS = ['pal', 'girl', 'mom', 'grandma', 'cat', 'dog'] as const;
+export const SPRITE_IDS = ['pal', 'boy', 'mom', 'grandma', 'cat', 'dog', 'robot'] as const;
 export type SpriteId = (typeof SPRITE_IDS)[number];
 
 export const SPRITE_SIZE = 20;
@@ -43,6 +43,8 @@ const PALETTE: Record<string, string> = {
   a: '#7fc4f0',
   q: '#d9a066',
   u: '#7a4a2a',
+  i: '#4a8fd0',
+  M: '#6e6b63',
 };
 
 interface Look {
@@ -145,34 +147,35 @@ const LOOKS: Record<SpriteId, Look> = {
     mouth: 'smile',
     quirk: [[9, 15, 'r'], [10, 15, 'r'], [9, 16, 'r'], [10, 16, 'r']],
   },
-  girl: {
+  boy: {
     half: [
       '.....kkkkk',
-      '...kkHHhhh',
+      '...kkHhhhh',
       '..kHhhhhhh',
-      'ppkhhhhhhh',
-      'pPkhhhhhhh',
-      'ppkhhhshhh',
+      '.kHhhhhhhh',
+      '.kHhhhhhhh',
+      '.kHhhhhhhs',
       '.kHhssssss',
       'kHhsssssss',
       'kHhsssssss',
       'kHhsssssss',
       'kHhsssssss',
-      'kHhksssssss'.slice(0, 10),
+      'kHhkssssss',
       'kHk.kSssss',
       '.kk..kSSSS',
       '......kkss',
-      '.....kPppp',
-      '....kPpppp',
-      '...kPppppp',
-      '...kPppppp',
+      '.....kiaaa',
+      '....kiaaaa',
+      '...kiaaaaa',
+      '...kiaaaaa',
       '...kkkkkkk',
     ],
     eyes: 8,
-    extra: [[5, 2, 'y'], [6, 2, 'y'], [7, 2, 'y']],
+    // A tuft of hair that will not lie down.
+    extra: [[9, 0, 'H'], [10, 0, 'H']],
     cheeks: true,
     mouth: 'smile',
-    quirk: [[0, 3, '.'], [0, 4, '.'], [0, 5, '.'], [19, 3, '.'], [19, 4, '.'], [19, 5, '.'], [0, 2, 'p'], [19, 2, 'p']],
+    quirk: [[9, 0, '.'], [10, 0, '.'], [9, 1, 'H'], [10, 1, 'H']],
   },
   mom: {
     half: [
@@ -243,6 +246,36 @@ const LOOKS: Record<SpriteId, Look> = {
     cheeks: true,
     mouth: 'smile',
     quirk: [[8, 11, 'm'], [9, 11, 'm'], [10, 11, 'm'], [11, 11, 'm'], [9, 12, 'w'], [10, 12, 'w']],
+  },
+  robot: {
+    half: [
+      '.........k',
+      '.........k',
+      '......kkkk',
+      '.....kkggg',
+      '....kggggg',
+      '...kgGGGGG',
+      '...kgGGGGG',
+      '...kgGGGGG',
+      '...kgGGGGG',
+      '...kgGGGGG',
+      '...kgGGGGG',
+      '...kgGGGGG',
+      '...kgGGGGG',
+      '...kgggggg',
+      '...kkkkkkk',
+      '......kggg',
+      '.....kgMMM',
+      '....kgMMMM',
+      '...kgMMMMM',
+      '...kkkkkkk',
+    ],
+    eyes: 8,
+    // A lamp on the aerial: red while it is only a machine.
+    extra: [[9, 0, 'r'], [10, 0, 'r']],
+    // It turns green for a moment, as if something registered.
+    quirk: [[9, 0, 't'], [10, 0, 't']],
+    mouth: 'smile',
   },
 };
 

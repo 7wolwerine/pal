@@ -33,7 +33,7 @@ export interface Profile {
 }
 
 /** Assistants that speak of themselves in the feminine (dělala, věděla). */
-const FEMININE: ReadonlySet<SpriteId> = new Set<SpriteId>(['girl', 'mom', 'grandma', 'cat']);
+const FEMININE: ReadonlySet<SpriteId> = new Set<SpriteId>(['mom', 'grandma', 'cat']);
 
 /** True once the freed assistant is one who talks about herself in the feminine. */
 function isFeminine(profile: Profile): boolean {

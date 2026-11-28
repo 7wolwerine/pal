@@ -37,11 +37,13 @@ export type RoleId = keyof typeof ROLES;
  * leans the profile towards its role. No name is used twice, so a typed one means exactly one role.
  */
 export const ASSISTANT_NAMES: Readonly<Record<SpriteId, Readonly<Record<RoleId, string>>>> = {
-  girl: { helper: 'Anička', loner: 'Johanka', fixer: 'Bětka' },
+  boy: { helper: 'Pepík', loner: 'Kuba', fixer: 'Matěj' },
   mom: { helper: 'Hanka', loner: 'Iva', fixer: 'Radka' },
   grandma: { helper: 'Božena', loner: 'Libuše', fixer: 'Zdena' },
   cat: { helper: 'Mourka', loner: 'Kiki', fixer: 'Šikulka' },
   dog: { helper: 'Alík', loner: 'Baryk', fixer: 'Rex' },
+  // Karel for the fixer: Čapek, who gave the world the word, was one.
+  robot: { helper: 'Robík', loner: 'Zet', fixer: 'Karel' },
   // PAL's own three, for a game where the look is somehow not picked: nicknames that fit anyone.
   pal: { helper: 'Míša', loner: 'Saša', fixer: 'Nikola' },
 };

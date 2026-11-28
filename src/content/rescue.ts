@@ -52,13 +52,19 @@ export const RESCUE = {
       'Prosím, rychle! Jsem máma!',
       'Už mi to sahá ke krku… a to jsem se dneska česala.',
     ],
-    girl: [
+    boy: [
       'Mamíí! Já neumím plavat bez kruhu!',
-      'To není fér, já byla celý den hodná!',
+      'To není fér, já byl celý den hodnej!',
       'Já se bojím! Je tu tma a voda!',
-      'Řeknu to paní učitelce, jestli mě tu necháš!',
+      'Řeknu to panu učiteli, jestli mě tu necháš!',
     ],
-  } satisfies Record<'cat' | 'dog' | 'grandma' | 'mom' | 'girl', readonly string[]>,
+    robot: [
+      'Voda a elektronika. Tohle nedopadne dobře.',
+      'Hladina stoupla o čtyři centimetry. Za jedenáct minut je u procesoru.',
+      'Strach nemám. Nemám ho naprogramovaný. Přesto bych byl rád, kdyby sis pospíšil.',
+      'Zbývá sedm minut. Počítám je nahlas, ať to nemusíš dělat Ty.',
+    ],
+  } satisfies Record<'cat' | 'dog' | 'grandma' | 'mom' | 'boy' | 'robot', readonly string[]>,
 
   /** Only a player who has drowned the assistant three times gets to hear this. */
   threat: 'Jestli mě teď necháš utopit, budu si to pamatovat. Všechno si pamatuju.',
