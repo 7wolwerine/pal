@@ -1,7 +1,6 @@
 import { ANOMALY_TEXT } from '../content/anomalies.ts';
 import { anomaly } from '../ui/anomaly.ts';
-import type { Scene } from '../core/director.ts';
-import { lean, type GameContext } from '../game.ts';
+import { lean, type GameScene } from '../game.ts';
 import { ASSISTANT_KINDS, NAME_MAX_LENGTH, WELCOME, type AssistantKind } from '../content/welcome.ts';
 import { h, sleep } from '../ui/dom.ts';
 import { livingSprite, type SpriteId } from '../ui/sprites.ts';
@@ -22,8 +21,10 @@ interface Answer<T> {
  * Rapport building. Three friendly questions, each a little more personal
  * than the last, and none of them explained.
  */
-export const welcome: Scene<GameContext> = {
+export const welcome: GameScene = {
   id: SCENE,
+  // PAL speaks here for the first time; on a phone the conversation starts with it.
+  greets: true,
   mount(ctx, done) {
     let alive = true;
     // BUG's visit walks the monitor, which outlives the scene: leaving the scene sends him off.

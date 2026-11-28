@@ -4,59 +4,142 @@ import { paintGrid, px } from '../../pixel/stage.ts';
 
 type G = CanvasRenderingContext2D;
 
-export const STAGE_WIDTH = 160;
-export const STAGE_HEIGHT = 100;
+/**
+ * Where everything stands. The room has two shapes. On a wide screen it is a desk seen from the
+ * front: monitor in the middle, the computer's case standing on the desk to the right. On a
+ * phone held upright the same room is stacked instead — the cage on top of a much bigger
+ * monitor, the desk across the picture, and the case on the floor under it. Picked once, when
+ * the scene starts, by `layoutDesk`.
+ */
+interface Spot {
+  readonly x: number;
+  readonly y: number;
+}
+interface Box {
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+  readonly h: number;
+}
 
-/* ---------- where everything stands ---------- */
-
+export let STAGE_WIDTH = 160;
+export let STAGE_HEIGHT = 100;
 /** The glass of the monitor: page content is laid over this area. */
-export const SCREEN_RECT = { x: 18, y: 12, w: 90, h: 54 };
-/** Top left corners of the things on the desk; each has a `paint…(g, x, y, …)` of its own. */
-/** The keyboard sits at the very front of the desk: only its two back rows show, the rest runs off the picture. */
-const KEYBOARD_AT = { x: 33, y: 90 };
-/** The part of the keyboard that shows (and takes clicks). */
-export const KEYBOARD_SIZE = { w: 62, h: 10 };
-const MOUSE_AT = { x: 98, y: 88 };
-const MUG_AT = { x: 3, y: 82 };
+export let SCREEN_RECT: Box = { x: 18, y: 12, w: 90, h: 54 };
+/** The monitor's dark surround, and the neck and foot it stands on. */
+let BEZEL: Box = { x: 14, y: 8, w: 98, h: 64 };
+let NECK: Box = { x: 56, y: 72, w: 14, h: 6 };
+let FOOT: Box = { x: 46, y: 78, w: 34, h: 3 };
+/** Where the wall stops and the desk begins. */
+let DESK_Y = 80;
+/** Where the desk's front edge ends and the floor under it begins; off the picture on a wide screen. */
+let FLOOR_Y = 100;
+/** The keyboard: on a wide screen only its two back rows show, the rest runs off the picture. */
+let KEYBOARD_AT: Spot = { x: 33, y: 90 };
+export let KEYBOARD_SIZE = { w: 62, h: 10 };
+let MOUSE_AT: Spot = { x: 98, y: 88 };
+let MUG_AT: Spot = { x: 3, y: 82 };
 /** Mostly off the left edge: only a piece of the fan and its ribbon peeks in. */
-const FAN_AT = { x: -10, y: 68 };
-const NOTE_AT = { x: 100, y: 2 };
-export const CASE_AT = { x: 123, y: 19 };
+let FAN_AT: Spot = { x: -10, y: 68 };
+let NOTE_AT: Spot = { x: 100, y: 2 };
+export let CASE_AT: Spot = { x: 123, y: 19 };
 export const CASE_SIZE = { w: 30, h: 64 };
-/** The hamster's cage stands on top of the computer case. */
-const CAGE_AT = { x: 123, y: 1 };
+/** The hamster's cage: on top of the case on a wide screen, on top of the monitor upright. */
+let CAGE_AT: Spot = { x: 123, y: 1 };
 export const CAGE_SIZE = { w: 30, h: 18 };
 
 /** Where the drive lies when the scene starts. */
-export const DRIVE_ON_DESK = { x: 105, y: 87 };
+export let DRIVE_ON_DESK: Spot = { x: 105, y: 87 };
 export const DRIVE_W = 20;
 export const DRIVE_H = 9;
 /** How many of the drive's pixels (from its right end) are the metal plug. */
 const DRIVE_PLUG = 5;
 /** The upper port, seen from the front: the drive's plug goes in at its left edge. */
-const PORT = { x: 130, y: 57, w: 8, h: 5 };
-const PORT_LOW = { x: 130, y: 64, w: 8, h: 5 };
+let PORT: Box = { x: 130, y: 57, w: 8, h: 5 };
+let PORT_LOW: Box = { x: 130, y: 64, w: 8, h: 5 };
 /** Lined up just left of the upper port, then pushed in until only the pink body sticks out. */
-const DRIVE_READY = { x: PORT.x + 1 - DRIVE_W, y: PORT.y - 2 };
-const DRIVE_IN_PORT = { x: PORT.x + 1 - (DRIVE_W - DRIVE_PLUG), y: PORT.y - 2 };
+let DRIVE_READY: Spot = { x: PORT.x + 1 - DRIVE_W, y: PORT.y - 2 };
+let DRIVE_IN_PORT: Spot = { x: PORT.x + 1 - (DRIVE_W - DRIVE_PLUG), y: PORT.y - 2 };
 
 /** Click areas. */
-export const USB_RECT = { x: 124, y: 52, w: 28, h: 19 };
-export const POWER_RECT = { x: 131, y: 38, w: 13, h: 13 };
-export const TRAY_RECT = { x: 126, y: 22, w: 24, h: 9 };
-export const VENT_RECT = { x: 126, y: 72, w: 24, h: 10 };
-export const CAGE_RECT = { x: 123, y: 1, w: 30, h: 18 };
-export const KEYBOARD_RECT = { x: KEYBOARD_AT.x, y: KEYBOARD_AT.y, w: KEYBOARD_SIZE.w, h: KEYBOARD_SIZE.h };
-export const MOUSE_RECT = { x: 96, y: 86, w: 10, h: 10 };
-export const LED_RECT = { x: 103, y: 66, w: 8, h: 6 };
+export let USB_RECT: Box = { x: 124, y: 52, w: 28, h: 19 };
+export let POWER_RECT: Box = { x: 131, y: 38, w: 13, h: 13 };
+export let TRAY_RECT: Box = { x: 126, y: 22, w: 24, h: 9 };
+export let VENT_RECT: Box = { x: 126, y: 72, w: 24, h: 10 };
+export let CAGE_RECT: Box = { x: 123, y: 1, w: 30, h: 18 };
+export let KEYBOARD_RECT: Box = { x: KEYBOARD_AT.x, y: KEYBOARD_AT.y, w: KEYBOARD_SIZE.w, h: KEYBOARD_SIZE.h };
+export let MOUSE_RECT: Box = { x: 96, y: 86, w: 10, h: 10 };
+export let LED_RECT: Box = { x: 103, y: 66, w: 8, h: 6 };
 /** The visible piece of the fan. */
-export const FAN_RECT = { x: 0, y: 68, w: 12, h: 30 };
+export let FAN_RECT: Box = { x: 0, y: 68, w: 12, h: 30 };
 export const MUG_SIZE = { w: 16, h: 16 };
-export const MUG_RECT = { x: MUG_AT.x - 1, y: MUG_AT.y - 1, w: MUG_SIZE.w + 2, h: MUG_SIZE.h + 2 };
-export const NOTE_RECT = { x: 98, y: 0, w: 13, h: 12 };
+export let MUG_RECT: Box = { x: MUG_AT.x - 1, y: MUG_AT.y - 1, w: MUG_SIZE.w + 2, h: MUG_SIZE.h + 2 };
+export let NOTE_RECT: Box = { x: 98, y: 0, w: 13, h: 12 };
+
+/** Everything a click area is worked out from, once the room's shape is known. */
+function derive(): void {
+  CASE_AT = CASE_AT;
+  USB_RECT = { x: CASE_AT.x + 1, y: CASE_AT.y + 33, w: 28, h: 19 };
+  POWER_RECT = { x: CASE_AT.x + 8, y: CASE_AT.y + 19, w: 13, h: 13 };
+  TRAY_RECT = { x: CASE_AT.x + 3, y: CASE_AT.y + 3, w: 24, h: 9 };
+  VENT_RECT = { x: CASE_AT.x + 3, y: CASE_AT.y + 53, w: 24, h: 10 };
+  CAGE_RECT = { x: CAGE_AT.x, y: CAGE_AT.y, w: CAGE_SIZE.w, h: CAGE_SIZE.h };
+  KEYBOARD_RECT = { x: KEYBOARD_AT.x, y: KEYBOARD_AT.y, w: KEYBOARD_SIZE.w, h: KEYBOARD_SIZE.h };
+  MOUSE_RECT = { x: MOUSE_AT.x - 2, y: MOUSE_AT.y - 2, w: 10, h: 10 };
+  LED_RECT = { x: BEZEL.x + BEZEL.w - 9, y: BEZEL.y + BEZEL.h - 6, w: 8, h: 6 };
+  FAN_RECT = { x: 0, y: FAN_AT.y, w: 12, h: 30 };
+  MUG_RECT = { x: MUG_AT.x - 1, y: MUG_AT.y - 1, w: MUG_SIZE.w + 2, h: MUG_SIZE.h + 2 };
+  NOTE_RECT = { x: NOTE_AT.x - 2, y: NOTE_AT.y - 2, w: 13, h: 12 };
+  PORT = { x: CASE_AT.x + 7, y: CASE_AT.y + 38, w: 8, h: 5 };
+  PORT_LOW = { x: CASE_AT.x + 7, y: CASE_AT.y + 45, w: 8, h: 5 };
+  DRIVE_READY = { x: PORT.x + 1 - DRIVE_W, y: PORT.y - 2 };
+  DRIVE_IN_PORT = { x: PORT.x + 1 - (DRIVE_W - DRIVE_PLUG), y: PORT.y - 2 };
+}
+
+/** Lays the room out for the screen it is about to be drawn on. Called once, before the scene starts. */
+export function layoutDesk(upright: boolean): void {
+  if (upright) {
+    STAGE_WIDTH = 96;
+    STAGE_HEIGHT = 204;
+    CAGE_AT = { x: 33, y: 6 };
+    BEZEL = { x: 4, y: 24, w: 88, h: 92 };
+    SCREEN_RECT = { x: 10, y: 30, w: 76, h: 80 };
+    NECK = { x: 43, y: 116, w: 10, h: 18 };
+    FOOT = { x: 34, y: 134, w: 28, h: 16 };
+    DESK_Y = 150;
+    FLOOR_Y = 166;
+    NOTE_AT = { x: 8, y: 8 };
+    MUG_AT = { x: 24, y: 132 };
+    FAN_AT = { x: -10, y: 126 };
+    KEYBOARD_AT = { x: 4, y: 152 };
+    KEYBOARD_SIZE = { w: 46, h: 10 };
+    MOUSE_AT = { x: 52, y: 152 };
+    DRIVE_ON_DESK = { x: 2, y: 138 };
+    CASE_AT = { x: 64, y: 140 };
+  } else {
+    STAGE_WIDTH = 160;
+    STAGE_HEIGHT = 100;
+    CAGE_AT = { x: 123, y: 1 };
+    BEZEL = { x: 14, y: 8, w: 98, h: 64 };
+    SCREEN_RECT = { x: 18, y: 12, w: 90, h: 54 };
+    NECK = { x: 56, y: 72, w: 14, h: 6 };
+    FOOT = { x: 46, y: 78, w: 34, h: 3 };
+    DESK_Y = 80;
+    FLOOR_Y = 100;
+    NOTE_AT = { x: 100, y: 2 };
+    MUG_AT = { x: 3, y: 82 };
+    FAN_AT = { x: -10, y: 68 };
+    KEYBOARD_AT = { x: 33, y: 90 };
+    KEYBOARD_SIZE = { w: 62, h: 10 };
+    MOUSE_AT = { x: 98, y: 88 };
+    DRIVE_ON_DESK = { x: 105, y: 87 };
+    CASE_AT = { x: 123, y: 19 };
+  }
+  derive();
+}
 
 /** Click area of the drive lying at `at`. */
-export function driveRect(at: { readonly x: number; readonly y: number }): { x: number; y: number; w: number; h: number } {
+export function driveRect(at: Spot): Box {
   return { x: at.x - 2, y: at.y - 3, w: DRIVE_W + 4, h: DRIVE_H + 6 };
 }
 
@@ -81,6 +164,8 @@ const C = {
   metal: '#c9c9d1',
   yellow: '#ffd23f',
   note: '#ffe88a',
+  floor: '#6f4b2c',
+  floorLine: '#5d3e24',
 } as const;
 
 /* ---------- the flash drive ---------- */
@@ -488,18 +573,25 @@ export const BOOT_MS = 1800;
 export function paintDesk(g: G, t: number, look: DeskLook, motion: boolean): void {
   const blink = motion ? Math.floor(t / 400) % 2 === 0 : true;
 
-  px(g, C.wall, 0, 0, 160, 80);
-  for (let x = 4; x < 160; x += 12) px(g, C.wallStripe, x, 0, 2, 80);
+  px(g, C.wall, 0, 0, STAGE_WIDTH, DESK_Y);
+  for (let x = 4; x < STAGE_WIDTH; x += 12) px(g, C.wallStripe, x, 0, 2, DESK_Y);
 
-  px(g, C.desk, 0, 80, 160, 20);
-  px(g, C.deskLight, 0, 80, 160, 1);
-  px(g, C.deskDark, 0, 98, 160, 2);
+  px(g, C.desk, 0, DESK_Y, STAGE_WIDTH, FLOOR_Y - DESK_Y);
+  px(g, C.deskLight, 0, DESK_Y, STAGE_WIDTH, 1);
+  px(g, C.deskDark, 0, FLOOR_Y - 2, STAGE_WIDTH, 2);
+  // Upright there is room under the desk, and a floor for the case to stand on.
+  if (FLOOR_Y < STAGE_HEIGHT) {
+    px(g, C.floor, 0, FLOOR_Y, STAGE_WIDTH, STAGE_HEIGHT - FLOOR_Y);
+    // the shadow the desk throws on the floor behind it
+    px(g, '#4e331d', 0, FLOOR_Y, STAGE_WIDTH, 2);
+    for (let y = FLOOR_Y + 5; y < STAGE_HEIGHT; y += 6) px(g, C.floorLine, 0, y, STAGE_WIDTH, 1);
+  }
 
-  // Monitor.
-  px(g, C.bezelDark, 56, 72, 14, 6);
-  px(g, C.bezelDark, 46, 78, 34, 3);
-  px(g, C.bezel, 14, 8, 98, 64);
-  px(g, look.off ? '#6a6658' : (look.lamp ?? C.green), 106, 68, 2, 2);
+  // Monitor: its neck and foot first, then the bezel over them.
+  px(g, C.bezelDark, NECK.x, NECK.y, NECK.w, NECK.h);
+  px(g, C.bezelDark, FOOT.x, FOOT.y, FOOT.w, FOOT.h);
+  px(g, C.bezel, BEZEL.x, BEZEL.y, BEZEL.w, BEZEL.h);
+  px(g, look.off ? '#6a6658' : (look.lamp ?? C.green), BEZEL.x + BEZEL.w - 6, BEZEL.y + BEZEL.h - 4, 2, 2);
   paintNote(g, NOTE_AT.x, NOTE_AT.y);
 
   // What the monitor shows: an ordinary, pretty desktop — or nothing, or the boot screen.

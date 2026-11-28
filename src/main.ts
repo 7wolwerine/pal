@@ -111,6 +111,8 @@ function boot(): void {
   let winWasHidden = true;
   /** The scenery scene the thread is holding, and how many times the player has backed out of it. */
   let held: { id: string; backs: number } | undefined;
+  /** False until PAL says hello: before that there is no conversation for a scene to arrive in. */
+  let met = false;
 
   /**
    * PAL sends the scene and waits. The scene is already running behind the layer, so it is given
@@ -172,7 +174,8 @@ function boot(): void {
     journey.show(scene.id);
     if (journey.left(scene.id) === 3) witness.record({ scene: scene.id, kind: 'near-goal', trick: 'goal-gradient' });
     // On a phone a pixel scene does not simply appear: PAL sends it, and the player opens it.
-    if (onScenery && threaded()) {
+    if (scene.greets) met = true;
+    if (onScenery && threaded() && met) {
       // Out of sight before the first frame: nobody sees the scene until they open it themselves.
       thread.park();
       held = { id: scene.id, backs: 0 };

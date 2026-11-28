@@ -76,4 +76,9 @@ export interface GameContext {
 export interface GameScene extends Scene<GameContext> {
   /** What the scene plays on: a full pixel picture, or PAL's window (the default). */
   readonly surface?: 'scenery' | 'window';
+  /**
+   * The scene where PAL says hello. Before it there is nobody to have a conversation with, so
+   * on a phone the scenes before it simply play; from it on they arrive as PAL's attachments.
+   */
+  readonly greets?: boolean;
 }
