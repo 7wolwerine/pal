@@ -473,8 +473,11 @@
 /* ---------- PAL's window never blinks ----------
    On the computer the window appears with the CRT boot (win--boot). Its plain entry animation
    (win-in, from transparent) must not run again when the boot class is taken off at the end, or
-   the window vanishes for a moment and fades back in: the blink after every return to it. */
-:root:not([data-theme='revealed']) .pc__screen > .win:not(.win--boot):not(.win--nope) {
+   the window vanishes for a moment and fades back in: the blink after every return to it.
+   The window's own animations are let through: the shake when it refuses to close (win--nope)
+   and the drop into the taskbar when it is minimised (win--min), which this rule used to cancel
+   because it is more specific than the one that sets them. */
+:root:not([data-theme='revealed']) .pc__screen > .win:not(.win--boot):not(.win--nope):not(.win--min) {
   animation: none;
 }
 
