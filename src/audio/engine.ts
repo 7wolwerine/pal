@@ -25,7 +25,13 @@ function whenIdle(job: () => void): void {
 
 const LOOKAHEAD_S = 0.15;
 const TICK_MS = 30;
-const FADE_S = 2.2;
+/**
+ * Crossfade. The song going out leaves quickly and the one coming in takes its time, so the two
+ * are never both at full: 2.2 seconds of each at once sounded like two pieces of music playing
+ * together, which between songs as unalike as these they very nearly were.
+ */
+const FADE_OUT_S = 0.9;
+const FADE_IN_S = 1.6;
 const MASTER = 0.16;
 /** The recordings are mastered loud; this sits them under the game at about the synth's weight. */
 const TRACK_LEVEL = 1.2;
@@ -75,7 +81,9 @@ class AudioEngine {
   get state(): { context: string; themes: string[] } {
     return {
       context: this.#ctx?.state ?? 'locked',
-      themes: this.#voices.filter((v) => v.stopAt === undefined).map((v) => v.id),
+      // A voice that is still fading out is listed with a tilde: two of them at once is a
+      // crossfade, and more than one without a tilde would be two scenes playing together.
+      themes: this.#voices.map((v) => (v.stopAt === undefined ? v.id : `~${v.id}`)),
     };
   }
 
@@ -333,8 +341,8 @@ class AudioEngine {
       if (v.stopAt !== undefined) continue;
       v.bus.gain.cancelScheduledValues(now);
       v.bus.gain.setValueAtTime(v.bus.gain.value, now);
-      v.bus.gain.linearRampToValueAtTime(0, now + FADE_S);
-      v.stopAt = now + FADE_S;
+      v.bus.gain.linearRampToValueAtTime(0, now + FADE_OUT_S);
+      v.stopAt = now + FADE_OUT_S;
     }
     const bus = ctx.createGain();
     bus.gain.setValueAtTime(0, now);
@@ -349,7 +357,7 @@ class AudioEngine {
   #fadeIn(ctx: AudioContext, voice: Voice): void {
     const now = ctx.currentTime;
     voice.bus.gain.setValueAtTime(0, now);
-    voice.bus.gain.linearRampToValueAtTime(1, now + FADE_S);
+    voice.bus.gain.linearRampToValueAtTime(1, now + FADE_IN_S);
   }
 
   #startTheme(ctx: AudioContext, voice: Voice, theme: Theme): void {
