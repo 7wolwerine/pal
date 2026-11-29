@@ -192,6 +192,14 @@ export const mailbox: GameScene = {
     slot.append(paper);
     let letterRead: (() => void) | undefined;
     paper.addEventListener('click', () => letterRead?.());
+    // While the scene waits on the letter it is also a button: Enter or Space puts it
+    // away, like a click. Without this the very first scene cannot be finished at all
+    // by someone who does not use a mouse.
+    paper.addEventListener('keydown', (event) => {
+      if (!letterRead || (event.key !== 'Enter' && event.key !== ' ')) return;
+      event.preventDefault();
+      letterRead();
+    });
     slot.hidden = true;
 
     const doorSpot = stage.hotspot(DOOR_RECT, MAILBOX.doorLabel, () => {
@@ -306,10 +314,15 @@ export const mailbox: GameScene = {
       sender.hidden = true;
       slot.hidden = false;
       // The player reads at their own pace; a click on the letter puts it away.
+      paper.tabIndex = 0;
+      paper.setAttribute('aria-label', MAILBOX.letterGo);
+      paper.focus();
       await new Promise<void>((resolve) => {
         letterRead = resolve;
       });
       letterRead = undefined;
+      paper.removeAttribute('tabindex');
+      paper.setAttribute('aria-label', MAILBOX.letterLabel);
       if (!alive) return;
       slot.classList.add('mb-slot--away');
       audio.click(70, 0.3);

@@ -5,6 +5,8 @@ export const MAILBOX = {
   doorLabel: 'Dveře domu',
   sealLabel: 'Srdíčková pečeť na obálce',
   letterLabel: 'Dopis',
+  /** The letter while the scene waits on it: reading it is how the player goes on. */
+  letterGo: 'Dopis — přečteno, pokračovat',
   /** What the character says, in bubbles over its head. */
   post: '?',
   sender: ['Bella Gothová', 'Krasohlídkov 162'],
