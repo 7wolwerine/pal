@@ -13,6 +13,7 @@
     "build": "tsc --noEmit && vite build && node tools/single-file.mjs dist",
     "preview": "vite preview",
     "test": "vitest run",
+    "playthrough": "node tools/playthrough.mjs",
     "check": "npm run typecheck && npm test && vite build && npm run single",
     "marker": "node tools/make-framed-marker.ts",
     "single": "node tools/single-file.mjs dist"

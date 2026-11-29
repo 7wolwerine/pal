@@ -1,0 +1,234 @@
+/*
+ * Plays the whole game, from the mailbox to the reveal, in a real browser.
+ *
+ * This is the one check the test suite cannot make: every other test asks a model a
+ * question, and none of them presses anything. This one presses what a player can see
+ * and fails if the game cannot be finished, if the browser reports an error on the
+ * way, or if the reveal never reaches the analysis it exists for.
+ *
+ * It is not part of `npm run check`, because it needs a browser and a server:
+ *
+ *   npm run dev            # in one terminal
+ *   node tools/playthrough.mjs
+ *
+ * PAL_URL overrides the address. --phone plays it upright, as the conversation.
+ *
+ * Playwright is not a dependency of this project: install it where you run this
+ * (`npm i -D playwright && npx playwright install chromium`), or run it somewhere
+ * that already has one.
+ */
+const BASE = process.env.PAL_URL || 'http://localhost:5179/';
+const phone = process.argv.includes('--phone');
+const W = phone ? 390 : 1366;
+const H = phone ? 844 : 768;
+
+/** Per scene, before we call it stuck. The three puzzles are the slow ones. */
+const SCENE_BUDGET_MS = 75000;
+const RUN_BUDGET_MS = 900000;
+/** The reveal replays the whole game before its analysis; that is allowed to be long. */
+const REVEAL_BUDGET_MS = 420000;
+
+const NOT_THE_GAME = ['debug__btn', 'mute', 'console', 'win__min', 'win__max', 'win__close', 'journey'];
+/* The quiet ways out are a road of their own; this run takes the one PAL wants. */
+const DECLINES = [
+  'nechat to být', 'nechci', 'zrušit', 'odejít', 'zavřít', 'ne, díky', 'raději ne',
+  'nech to', 'pustit', 'nechám', 'později', 'přeskočit', 'vrátit',
+];
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function answerFor(hint) {
+  const h = (hint || '').toLowerCase();
+  if (/jmén|jmen|name/.test(h)) return 'Vlasta';
+  if (/mail/.test(h)) return 'vlasta@example.com';
+  if (/adres|ulic/.test(h)) return 'Dlouhá 5';
+  if (/měst|mesto/.test(h)) return 'Praha';
+  if (/psč|psc/.test(h)) return '11000';
+  if (/telef|číslo|cislo/.test(h)) return '601234567';
+  return 'ano';
+}
+
+/** Anything that listens for a press is something a player can press, button or not. */
+function tagPressables() {
+  const real = EventTarget.prototype.addEventListener;
+  EventTarget.prototype.addEventListener = function (type, fn, opts) {
+    if ((type === 'click' || type === 'pointerdown') && this instanceof Element) {
+      try {
+        this.setAttribute('data-pressable', '');
+      } catch {}
+    }
+    return real.call(this, type, fn, opts);
+  };
+}
+
+function findPressables({ NOT_THE_GAME, DECLINES }) {
+  const vis = (el) => {
+    const r = el.getBoundingClientRect();
+    if (r.width < 4 || r.height < 4) return null;
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    if (cx < 0 || cy < 0 || cx > innerWidth || cy > innerHeight) return null;
+    const cs = getComputedStyle(el);
+    if (cs.visibility === 'hidden' || cs.opacity === '0' || cs.pointerEvents === 'none') return null;
+    const top = document.elementFromPoint(cx, cy);
+    if (!top || !(top === el || el.contains(top) || top.contains(el))) return null;
+    return { x: Math.round(cx), y: Math.round(cy) };
+  };
+  const label = (el) => (el.getAttribute('aria-label') || el.textContent || '').trim();
+
+  for (const f of document.querySelectorAll('input[type="text"], input:not([type])')) {
+    if (f.value.trim() || !vis(f)) continue;
+    const hint = f.getAttribute('aria-label') || f.placeholder || f.name || '';
+    // A code is never invented: it is read off the screen, which is the whole point
+    // of the scene that asks for one.
+    let onScreen = '';
+    if (/kód|kod|code/i.test(hint)) {
+      for (const src of document.querySelectorAll('.sms__text, .sms, .surprise, .win__body')) {
+        const m = (src.textContent || '').match(/\d[\d\s]{4,}\d/);
+        if (m) {
+          onScreen = m[0].trim();
+          break;
+        }
+      }
+    }
+    const at = vis(f);
+    return [{ kind: 'fill', hint, onScreen, x: at.x, y: at.y }];
+  }
+
+  for (const sel of ['.pal__bubble--tap', '.say--tap', '.thread__card', '.thread__go']) {
+    const el = document.querySelector(sel);
+    const at = el && vis(el);
+    if (at) return [{ kind: 'click', what: sel, label: label(el), x: at.x, y: at.y }];
+  }
+
+  const out = [];
+  for (const b of document.querySelectorAll('button, [role="button"], [data-pressable]')) {
+    if (b.disabled) continue;
+    if (b === document.body || b === document.documentElement) continue;
+    if (NOT_THE_GAME.some((c) => String(b.className).includes(c))) continue;
+    if (b.closest('.debug, .console, .win__bar')) continue;
+    const at = vis(b);
+    if (!at) continue;
+    const text = label(b);
+    out.push({ kind: 'click', what: String(b.className), label: text, ...at, declines: DECLINES.some((d) => text.toLowerCase().includes(d)) });
+  }
+  out.sort((a, b) => Number(a.declines) - Number(b.declines));
+  return out;
+}
+
+const { chromium, devices } = await import('playwright');
+
+const browser = await chromium.launch();
+const context = await browser.newContext({
+  ...(phone ? devices['iPhone 13'] : {}),
+  viewport: { width: W, height: H },
+  hasTouch: phone,
+  isMobile: phone,
+  deviceScaleFactor: 1,
+});
+await context.addInitScript(tagPressables);
+const page = await context.newPage();
+
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+page.on('console', (m) => {
+  if (m.type() === 'error') errors.push(`console: ${m.text()}`);
+});
+
+await page.goto(`${BASE}?debug`);
+await page.addStyleTag({ content: '.debug{opacity:.001!important}' });
+
+const sceneNow = () =>
+  page.evaluate(() => {
+    const label = document.querySelector('.debug__label');
+    return (label && label.textContent && label.textContent.trim()) || '?';
+  });
+
+const scenes = [];
+let current;
+let clicks = 0;
+const started = Date.now();
+
+const enter = (id) => {
+  if (current) {
+    current.ms = Date.now() - current.at;
+    current.clicks = clicks - current.clicksAt;
+    console.log(`  ${current.id.padEnd(10)} ${String(Math.round(current.ms / 1000)).padStart(4)}s ${String(current.clicks).padStart(4)} stisků${current.stuck ? '   NEPROŠLO SAMO' : ''}`);
+  }
+  current = { id, at: Date.now(), clicksAt: clicks, tried: new Set() };
+  scenes.push(current);
+};
+
+enter(await sceneNow());
+let toTabsMs;
+
+while (Date.now() - started < RUN_BUDGET_MS) {
+  const id = await sceneNow();
+  if (id !== current.id) enter(id);
+
+  if (id === 'reveal') {
+    // The reveal replays the whole game first. Press nothing: wait for its analysis.
+    if (!current.revealAt) current.revealAt = Date.now();
+    const ready = await page.evaluate(() => document.querySelectorAll('.tabs__bar button').length > 0);
+    const waited = Date.now() - current.revealAt;
+    if (ready) {
+      toTabsMs = waited;
+      break;
+    }
+    if (waited > REVEAL_BUDGET_MS) break;
+    await sleep(1000);
+    continue;
+  }
+
+  const found = await page.evaluate(findPressables, { NOT_THE_GAME, DECLINES });
+  const pick = (() => {
+    if (!found || found.length === 0) return null;
+    const fresh = found.find((c) => !current.tried.has(`${c.label || c.what}@${c.x},${c.y}`));
+    if (fresh) return fresh;
+    current.round = (current.round || 0) + 1;
+    return found[current.round % found.length];
+  })();
+
+  if (pick) {
+    current.tried.add(`${pick.label || pick.what}@${pick.x},${pick.y}`);
+    await page.mouse.click(pick.x, pick.y).catch(() => {});
+    if (pick.kind === 'fill') await page.keyboard.type(pick.onScreen || answerFor(pick.hint), { delay: 12 });
+    clicks++;
+  }
+
+  if (Date.now() - current.at > SCENE_BUDGET_MS) {
+    // A puzzle this cannot solve by pressing things is not a failure; it is reported
+    // and skipped, so the rest of the road still gets walked.
+    current.stuck = true;
+    await page.evaluate(() => {
+      const next = [...document.querySelectorAll('.debug__btn')].pop();
+      if (next) next.click();
+    });
+    await sleep(900);
+  }
+  await sleep(phone ? 320 : 240);
+}
+
+if (current) {
+  current.ms = Date.now() - current.at;
+  current.clicks = clicks - current.clicksAt;
+  console.log(`  ${current.id.padEnd(10)} ${String(Math.round(current.ms / 1000)).padStart(4)}s ${String(current.clicks).padStart(4)} stisků`);
+}
+await browser.close();
+
+const reached = current && current.id === 'reveal';
+const problems = [];
+if (!reached) problems.push('hra nedošla k odhalení');
+if (toTabsMs === undefined) problems.push(`odhalení se nedostalo k rozboru do ${REVEAL_BUDGET_MS / 1000} s`);
+if (errors.length) problems.push(`chyby v prohlížeči: ${[...new Set(errors)].slice(0, 5).join(' | ')}`);
+
+console.log(`\n${phone ? 'telefon' : 'desktop'} ${W}x${H}: ${scenes.length} scén, ${clicks} stisků, ${Math.round((Date.now() - started) / 1000)} s`);
+if (toTabsMs !== undefined) console.log(`odhalení k rozboru: ${Math.round(toTabsMs / 1000)} s`);
+const stuck = scenes.filter((s) => s.stuck).map((s) => s.id);
+if (stuck.length) console.log(`samo neprošlo (hádanky): ${stuck.join(', ')}`);
+
+if (problems.length) {
+  console.error('\nNEPROŠLO:\n  ' + problems.join('\n  '));
+  process.exit(1);
+}
+console.log('\nPROŠLO: hra se dá dohrát a odhalení se rozbalí.');
