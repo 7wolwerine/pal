@@ -81,7 +81,7 @@ export const welcome: GameScene = {
       await pal.say(ROLES[role].affirm);
       if (!alive) return;
       // Long enough to read the praise before PAL moves on to the name.
-      await sleep(1200 + ROLES[role].affirm.length * 25);
+      await pal.rest(1200 + ROLES[role].affirm.length * 25);
       if (!alive) return;
 
       // The name is praised, and only now does PAL say who it is and what it is for.

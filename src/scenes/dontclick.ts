@@ -11,7 +11,12 @@ const SCENE = 'dontclick';
 const BOARD_H = 200;
 const FLOOR_Y = BOARD_H - 8;
 /** How long before the quiet way out appears. */
-const LEAVE_AFTER_MS = 7000;
+/**
+ * How long the button is left alone with the player before the way out is offered. Long enough
+ * that walking away is their own idea: the whole scene is about whether a sign that says do not
+ * is reason enough, and a button offering to end it spoils the question.
+ */
+const LEAVE_AFTER_MS = 26000;
 
 /**
  * A button on a nail that begs not to be pressed. PAL tells the player that
@@ -81,7 +86,8 @@ export const dontclick: GameScene = {
 
     const leaveTimer = window.setTimeout(() => {
       if (!alive || finished) return;
-      const leave = h('button', { class: 'btn btn--quiet', text: DONTCLICK.leave, attrs: { type: 'button' }, on: { click: leaveAlone } });
+      // Quieter than anything else on the screen: it is a way out, not a suggestion.
+      const leave = h('button', { class: 'btn btn--quiet btn--whisper', text: DONTCLICK.leave, attrs: { type: 'button' }, on: { click: leaveAlone } });
       actions.replaceChildren(leave);
     }, LEAVE_AFTER_MS);
 

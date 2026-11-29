@@ -167,6 +167,21 @@ export class Dialogue {
     });
   }
 
+  /**
+   * Time to read a finished line before the next one comes, which a click on the bubble cuts
+   * short — like the wait between two bubbles of one long line, and marked the same way, so
+   * there is never a moment where the bubble looks finished and a click does nothing.
+   */
+  rest(ms: number): Promise<void> {
+    if (this.speaker) return sleep(Math.min(ms, 600));
+    this.#bubble.classList.add('pal__bubble--more');
+    this.#light();
+    return this.#pause(ms).then(() => {
+      this.#bubble.classList.remove('pal__bubble--more');
+      this.#dim(this.#typed.textContent ?? '', this.#line);
+    });
+  }
+
   /** Stops waiting for a tap (as if it happened), when something else moved the story on. */
   cancelTap(): void {
     this.#cancelTap?.();

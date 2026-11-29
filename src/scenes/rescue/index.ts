@@ -200,7 +200,7 @@ export const rescue: GameScene = {
         const line = RESCUE.died[Math.min(deaths, RESCUE.died.length) - 1]?.(masculine) ?? '';
         await say(line);
         // Time to read it before the water comes back.
-        await sleep(1400 + line.length * 35);
+        await speech.rest(1400 + line.length * 35);
         if (!alive || phase !== 'dead') return;
         scramble(layout);
         relabel();
@@ -224,7 +224,7 @@ export const rescue: GameScene = {
           const last = i === lines.length - 1;
           await say(line, last);
           if (!alive || phase !== 'won') return;
-          if (!last) await sleep(1200 + line.length * 30);
+          if (!last) await speech.rest(1200 + line.length * 30);
         }
         if (alive && phase === 'won') done();
       })();

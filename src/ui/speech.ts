@@ -93,6 +93,25 @@ export class Speech {
     }
   }
 
+  /**
+   * Time to read a finished line before the next one comes, which a click cuts short: the
+   * bubble shows it is waiting, so there is never a moment where a click does nothing.
+   */
+  rest(ms: number): Promise<void> {
+    return new Promise((resolve) => {
+      const bubble = this.#bubble;
+      bubble.classList.add('say--more');
+      const done = (): void => {
+        window.clearTimeout(timer);
+        if (this.#tap === done) this.#tap = undefined;
+        bubble.classList.remove('say--more');
+        resolve();
+      };
+      const timer = window.setTimeout(done, ms);
+      this.#tap = done;
+    });
+  }
+
   /** True while a line is being typed out. */
   #typing = false;
 

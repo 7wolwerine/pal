@@ -491,16 +491,20 @@
    Bubbles the story waits on (and PAL's bubble with more of the same line to come) show a small
    triangle inside their right edge, half-way down, nudging to the right. A scene bubble keeps its
    ordinary tail to its speaker; the arrow is no longer the tail or a mark after the last word. */
-.say--tap:not(.say--below)::before {
+.say--tap:not(.say--below)::before,
+.say--more:not(.say--below)::before {
   display: block;
 }
 
 .say--tap:not(.say--below)::after,
-.say--tap.say--below::after {
+.say--tap.say--below::after,
+.say--more:not(.say--below)::after,
+.say--more.say--below::after {
   animation: none;
 }
 
 .say.say--tap,
+.say.say--more,
 .pal__bubble.pal__bubble--tap,
 .pal__bubble.pal__bubble--more {
   padding-right: 30px;
@@ -508,7 +512,8 @@
 
 .pal__bubble--tap > span:first-child::after,
 .pal__bubble--more > span:first-child::after,
-.say--tap.say--below > span::after {
+.say--tap.say--below > span::after,
+.say--more.say--below > span::after {
   content: none;
 }
 
@@ -610,4 +615,64 @@
    kept here so the revealed theme, which has no shadows at all, is not given one. */
 :root:not([data-theme='revealed']) .pc__screen > .win {
   box-shadow: 0 6px 20px rgb(75 21 40 / 26%);
+}
+
+/* ---------- what a scene shows sits in the middle of the window ----------
+   The window is one size now, so whatever a scene puts in it has room left over. That room used
+   to pile up under the content, which left the picture pressed against the conversation at the
+   top and the window's bottom edge far below it — and when a scene swapped one thing for
+   another, the body scrolled. The conversation keeps its place at the top and the stage takes
+   everything under it, with its content centred in whatever is left. A scene that genuinely has
+   more than fits (the terms, the record) scrolls inside its own box, as it always did. */
+:root:not([data-theme='revealed']) .pc__screen > .win > .win__body {
+  display: flex;
+  flex-direction: column;
+}
+
+:root:not([data-theme='revealed']) .pc__screen > .win > .win__body > .pal {
+  flex: none;
+}
+
+:root:not([data-theme='revealed']) .pc__screen > .win > .win__body > .stage {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  /* The gap under the conversation is the stage's own margin; centred content needs less of it. */
+  margin-top: 6px;
+  min-height: 0;
+}
+
+/* The row of buttons under a scene keeps its own gap, not the window's whole bottom. */
+:root:not([data-theme='revealed']) .pc__screen > .win > .win__body > .stage > .loot > .scene__actions {
+  margin-top: 0;
+}
+
+/* Anything the scene lays out for itself keeps its own width inside that column. */
+:root:not([data-theme='revealed']) .pc__screen > .win > .win__body > .stage > * {
+  width: 100%;
+}
+
+/* The chests were the one scene that still did not fit the window, by about forty pixels: the
+   gold chest, the meter, the three small ones and the buttons, under a conversation that takes
+   a hundred. The gold chest gives up a tenth of its height and the gaps close up; it is still
+   half again the size of the small ones, which is what says which one matters. */
+.loot {
+  gap: 4px;
+}
+
+.loot .chest--gold .chest__art {
+  width: 78px;
+  height: 73px;
+}
+
+.loot .chest--gold .chest__lock {
+  top: 35px;
+}
+
+/* The small chests beside it come down the same amount, so the three still read as a row. */
+.loot .chests .chest__art {
+  width: 56px;
+  height: 52px;
 }

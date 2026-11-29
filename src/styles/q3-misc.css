@@ -826,3 +826,21 @@ body:has(> .debug) .console {
 .shelter__pick--quiet:focus-visible {
   opacity: 1;
 }
+
+/* A way out that does not ask to be taken: no frame, no weight, and only the colour of a note
+   to itself until the pointer or the keyboard finds it. */
+.btn--whisper {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink-soft);
+  font-weight: 400;
+  opacity: 0.7;
+}
+
+.btn--whisper:hover,
+.btn--whisper:focus-visible {
+  color: var(--ink);
+  opacity: 1;
+  text-decoration: underline;
+}
