@@ -10,6 +10,8 @@ body {
   margin: 0;
   /* Entry animations overshoot a little; never let them scroll the page sideways on a phone. */
   overflow-x: clip;
+  /* A game is tapped a lot and quickly. Double tap must not zoom — two fingers still do. */
+  touch-action: manipulation;
 }
 
 body {
