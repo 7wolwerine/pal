@@ -596,6 +596,16 @@
   /* `--view-h` is what the browser says is really visible (src/ui/viewport.ts). On a phone
      `100svh` can still come back as the full height, and then the foot of a tall picture — where
      the things worth pressing are — sits under the bar at the bottom of the screen. */
+  /* The letter's size is set from the window on a wide screen, where it is a small card in a
+     big picture. Held upright it is nearly the width of the phone, so it takes its size from
+     that width instead — at 1.75vw of a 390px screen the handwriting came out at 8px. */
+  body:not(.on-pc) .mb-letter {
+    left: 7%;
+    right: 7%;
+    padding: 6% 7% 10% 9%;
+    font-size: clamp(13px, 4.3vw, 19px);
+  }
+
   body:not(.on-pc) .scenery > .scene {
     width: min(100%, calc(var(--view-h, 100svh) * var(--scene-ar, 1.6)));
     border: 0;

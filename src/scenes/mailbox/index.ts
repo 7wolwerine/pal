@@ -11,8 +11,10 @@ import { Speech } from '../../ui/speech.ts';
 import {
   APPLES,
   BUSH_RECT,
+  behindTree,
   CHARACTER_AT_DOOR,
   layoutMailbox,
+  paintTreeOver,
   CHARACTER_AT_MAILBOX,
   CHARACTER_HOME,
   CHIMNEY_RECT,
@@ -456,6 +458,9 @@ export const mailbox: GameScene = {
       ];
       things.sort((a, b) => a.y - b.y);
       for (const thing of things) thing.paint();
+
+      // Walked up the garden past the tree: it stands between them and us, so it goes on last.
+      if (behindTree(charY, charX, HERO_WIDTH)) paintTreeOver(g, t, motion, treePokes);
 
       // Whatever ran out of the bush dashes off to the left and is gone.
       if (critter && t >= critter.at) {

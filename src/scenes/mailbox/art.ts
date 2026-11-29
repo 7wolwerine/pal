@@ -27,6 +27,8 @@ export let GROUND_RECT = { x: 0, y: 78, w: 160, h: 22 };
 export let FEET_MIN_Y = 81;
 export let FEET_MAX_Y = 99;
 export let TREE_RECT = { x: 132, y: 8, w: 28, h: 30 };
+/** The foot of the trunk: anyone standing above this line is behind the tree. */
+export let TREE_FOOT = 64;
 export let BUSH_RECT = { x: 138, y: 83, w: 20, h: 13 };
 export let POT_RECT = { x: 7, y: 75, w: 14, h: 18 };
 export let CHIMNEY_RECT = { x: 64, y: 0, w: 12, h: 14 };
@@ -56,10 +58,11 @@ let MOVE = {
 };
 
 function group(g: G, by: readonly number[], draw: () => void): void {
-  const [dx = 0, dy = 0] = by;
-  if (dx === 0 && dy === 0) return draw();
+  const [dx = 0, dy = 0, scale = 1] = by;
+  if (dx === 0 && dy === 0 && scale === 1) return draw();
   g.save();
   g.translate(dx, dy);
+  if (scale !== 1) g.scale(scale, scale);
   draw();
   g.restore();
 }
@@ -79,15 +82,16 @@ export function layoutMailbox(upright: boolean): void {
     STAGE_HEIGHT = 204;
     PATH_TOP = 110;
     // The cottage keeps its own drawing, moved down under a quarter of sky.
-    MOVE = { house: [-4, 38], tree: [-128, 106], pot: [66, 43], box: [-50, 100], bush: [-68, 103] };
+    MOVE = { house: [-4, 38], tree: [-177, 92, 1.35], pot: [66, 43], box: [-50, 100], bush: [-132, 103] };
     CHIMNEY_RECT = { x: 60, y: 40, w: 12, h: 16 };
     ROOF_SPOT = { x: 32, y: 52 };
     DOOR_RECT = { x: 38, y: 85, w: 16, h: 26 };
-    TREE_RECT = { x: 4, y: 118, w: 28, h: 30 };
+    TREE_RECT = { x: 3, y: 108, w: 36, h: 42 };
+    TREE_FOOT = 178;
     POT_RECT = { x: 73, y: 118, w: 14, h: 18 };
     MAILBOX_RECT = { x: 62, y: 154, w: 28, h: 32 };
     MAIL_SLOT = { x: 71, y: 166 };
-    BUSH_RECT = { x: 70, y: 186, w: 20, h: 13 };
+    BUSH_RECT = { x: 6, y: 186, w: 20, h: 13 };
     GROUND_RECT = { x: 0, y: 110, w: 96, h: 94 };
     FEET_MIN_Y = 114;
     FEET_MAX_Y = 198;
@@ -95,10 +99,11 @@ export function layoutMailbox(upright: boolean): void {
     CHARACTER_HOME = { x: 38, y: 124 };
     CHARACTER_AT_DOOR = { x: 38, y: 116 };
     CHARACTER_AT_MAILBOX = { x: 42, y: 172 };
-    // The close-up fills the width of the phone and stands tall: the letter needs the room.
-    ENVELOPE = { x: 4, y: 58, w: 88, h: 60 };
-    SEAL = { x: 44, y: 88 };
-    SEAL_RECT = { x: 32, y: 74, w: 28, h: 28 };
+    // The envelope keeps its own shape and sits low, so the letter has the whole upper half of
+    // the phone to slide up into: that room is the point of holding it this way round.
+    ENVELOPE = { x: 4, y: 134, w: 88, h: 34 };
+    SEAL = { x: 48, y: 150 };
+    SEAL_RECT = { x: 34, y: 138, w: 28, h: 26 };
     return;
   }
   STAGE_WIDTH = 160;
@@ -114,6 +119,7 @@ export function layoutMailbox(upright: boolean): void {
   FEET_MIN_Y = 81;
   FEET_MAX_Y = 99;
   TREE_RECT = { x: 132, y: 8, w: 28, h: 30 };
+  TREE_FOOT = 64;
   BUSH_RECT = { x: 138, y: 83, w: 20, h: 13 };
   POT_RECT = { x: 7, y: 75, w: 14, h: 18 };
   CHIMNEY_RECT = { x: 64, y: 0, w: 12, h: 14 };
@@ -263,14 +269,14 @@ export function paintBackdrop(g: G, t: number, motion: boolean, picked = 0): voi
 }
 
 /** The cottage itself: chimney, smoke, roof, walls, windows and door, at its own numbers. */
-function cottage(g: G, time: number): void {
+function cottage(g: G, time: number, rise = 16): void {
   // Chimney and smoke.
   px(g, C.chimney, 66, 8, 8, 14);
   px(g, C.roofDark, 65, 7, 10, 2);
   for (let i = 0; i < 3; i++) {
     const phase = (time / 2400 + i / 3) % 1;
     const size = 2 + Math.round(phase * 3);
-    px(g, C.smoke, 69 + Math.sin(phase * 6 + i) * 2, 4 - phase * 16, size, size);
+    px(g, C.smoke, 69 + Math.sin(phase * 6 + i) * 2.5, 4 - phase * rise, size, size);
   }
 
   // Roof, drawn as rows of shingles that widen towards the eaves.
@@ -295,6 +301,24 @@ function cottage(g: G, time: number): void {
   px(g, C.pink, 48, 43, 5, 1);
   px(g, C.pink, 49, 44, 3, 1);
   px(g, C.pink, 50, 45, 1, 1);
+}
+
+/** Rolling country behind the cottage: soft mounds along the horizon, not a stepped band. */
+function hills(g: G, width: number, baseY: number): void {
+  px(g, C.hill, 0, baseY - 6, width, 8);
+  for (const [at, w, h] of [
+    [12, 38, 12],
+    [44, 50, 17],
+    [84, 32, 10],
+  ] as const) {
+    for (let i = -w / 2; i <= w / 2; i++) {
+      // A dome, so the skyline curves instead of stepping.
+      const k = 1 - (2 * i / w) ** 2;
+      if (k <= 0) continue;
+      const top = Math.round(baseY - 6 - h * k);
+      px(g, C.hill, at + i, top, 1, baseY - top);
+    }
+  }
 }
 
 /** Grass tufts and flowers for the upright garden, scattered clear of the path. */
@@ -340,9 +364,7 @@ function paintBackdropUpright(g: G, time: number, motion: boolean, picked: numbe
   cloud(g, ((54 + time * 0.0025) % (W + 40)) - 20, 22);
   cloud(g, ((30 + time * 0.0016) % (W + 40)) - 20, 38);
 
-  px(g, C.hill, 0, SKY_H - 2, W, 10);
-  px(g, C.hill, 54, SKY_H - 6, 42, 5);
-  px(g, C.hill, 0, SKY_H - 5, 26, 4);
+  hills(g, W, SKY_H + 4);
 
   px(g, C.grass, 0, SKY_H + 4, W, H - SKY_H - 4);
   for (const [x, y] of UP_TUFTS) {
@@ -366,12 +388,13 @@ function paintBackdropUpright(g: G, time: number, motion: boolean, picked: numbe
     px(g, colour === C.white ? C.yellow : C.white, x + nod, y, 1, 1);
   });
 
-  group(g, MOVE.tree, () => paintTree(g, time, motion, picked));
   group(g, MOVE.house, () => {
     fence(g, 4, 20);
     fence(g, 84, 100);
-    cottage(g, time);
+    cottage(g, time, 34);
   });
+  // Down the garden from the cottage, so it stands in front of it and of its fence.
+  group(g, MOVE.tree, () => paintTree(g, time, motion, picked));
 }
 
 /** A mailbox on a post that stands on the top edge of the path. */
@@ -828,4 +851,19 @@ export function paintDriveOut(g: G, u: number, t: number): void {
     paintTwinkle(g, dx + 26, dy + 14, on ? 2 : 3);
     paintTwinkle(g, dx + 22, dy - 3, on ? 1 : 2, C.white);
   }
+}
+
+/**
+ * True when the character has walked further up the garden than the foot of the tree and stands
+ * within its spread: the tree is then between them and whoever is looking, and has to be drawn
+ * again over the top of them. Only upright, where the garden has depth to walk into.
+ */
+export function behindTree(feetY: number, x: number, width: number): boolean {
+  if (!UPRIGHT) return false;
+  return feetY <= TREE_FOOT && x + width >= TREE_RECT.x - 2 && x <= TREE_RECT.x + TREE_RECT.w + 2;
+}
+
+/** The tree once more, over whoever is standing behind it. */
+export function paintTreeOver(g: G, t: number, motion: boolean, picked = 0): void {
+  group(g, MOVE.tree, () => paintTree(g, motion ? t : 0, motion, picked));
 }
