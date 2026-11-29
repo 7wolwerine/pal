@@ -2136,6 +2136,18 @@ body {
   animation: mb-letter-up 1100ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
 }
 
+/* The letter takes focus when the scene hands it over, so that it can be read and put away
+   without a mouse. The browser's own ring is a hard black box around a sheet of paper in a
+   picture scaled four times over; keyboard users get one in the game's own red instead. */
+.mb-letter:focus {
+  outline: none;
+}
+
+.mb-letter:focus-visible {
+  outline: 3px solid #e24b4a;
+  outline-offset: 3px;
+}
+
 .mb-letter__sig::after {
   content: ' \2665';
   color: #e24b4a;

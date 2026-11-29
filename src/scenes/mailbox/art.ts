@@ -101,9 +101,9 @@ export function layoutMailbox(upright: boolean): void {
     CHARACTER_AT_MAILBOX = { x: 42, y: 172 };
     // The envelope keeps its own shape and sits low, so the letter has the whole upper half of
     // the phone to slide up into: that room is the point of holding it this way round.
-    ENVELOPE = { x: 4, y: 134, w: 88, h: 34 };
-    SEAL = { x: 48, y: 150 };
-    SEAL_RECT = { x: 34, y: 138, w: 28, h: 26 };
+    ENVELOPE = { x: 10, y: 150, w: 76, h: 26 };
+    SEAL = { x: 48, y: 162 };
+    SEAL_RECT = { x: 34, y: 150, w: 28, h: 24 };
     return;
   }
   STAGE_WIDTH = 160;

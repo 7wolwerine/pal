@@ -173,9 +173,14 @@ export const mailbox: GameScene = {
     });
     mailboxSpot.hidden = true;
 
+    /* Set when the seal was broken with the keyboard (a click with no pointer behind it carries
+     * detail 0). Only then does the letter take focus: a pointer user who has just tapped it
+     * does not need a focus ring drawn around the paper. */
+    let byKeys = false;
     // The close-up only opens when the player breaks the seal.
-    const sealSpot = stage.hotspot(SEAL_RECT, MAILBOX.sealLabel, () => {
+    const sealSpot = stage.hotspot(SEAL_RECT, MAILBOX.sealLabel, (event) => {
       if (phase !== 'sealed') return;
+      byKeys = event.detail === 0;
       sealSpot.hidden = true;
       audio.click(76, 0.4);
       enter('opening');
@@ -322,7 +327,7 @@ export const mailbox: GameScene = {
       // The player reads at their own pace; a click on the letter puts it away.
       paper.tabIndex = 0;
       paper.setAttribute('aria-label', MAILBOX.letterGo);
-      paper.focus();
+      if (byKeys) paper.focus({ preventScroll: true });
       await new Promise<void>((resolve) => {
         letterRead = resolve;
       });
