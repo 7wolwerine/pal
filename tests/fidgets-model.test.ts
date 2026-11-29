@@ -231,6 +231,56 @@ describe('light puzzle', () => {
     expect(press(press(123, 5), 5)).toBe(123);
   });
 
+  it('can be solved from every one of the 512 patterns, so no start can be a dead end', () => {
+    // On a 3x3 grid the nine presses span the whole space, so every pattern is reachable from
+    // every other one. Checked here rather than taken on trust: if it were ever not so, a player
+    // could press for ever and never open the lock.
+    const stuck: number[] = [];
+    for (let state = 0; state < 1 << 9; state++) {
+      let solvable = false;
+      for (let mask = 0; mask < 1 << 9 && !solvable; mask++) {
+        let s = state;
+        for (let i = 0; i < 9; i++) if (mask & (1 << i)) s = press(s, i);
+        solvable = isSolved(s);
+      }
+      if (!solvable) stuck.push(state);
+    }
+    expect(stuck).toEqual([]);
+  });
+
+  it('every start the game can deal out is unsolved and solvable', () => {
+    // What startState can produce: the solved grid with some `presses` distinct lights pressed.
+    const starts = new Set<number>();
+    const walk = (from: number, left: number, state: number): void => {
+      if (left === 0) {
+        starts.add(state);
+        return;
+      }
+      for (let i = from; i < SIZE * SIZE; i++) walk(i + 1, left - 1, press(state, i));
+    };
+    for (const presses of [1, 2, 3, 4, 5]) walk(0, presses, (1 << (SIZE * SIZE)) - 1);
+    expect(starts.size).toBeGreaterThan(100);
+    for (const start of starts) {
+      if (isSolved(start)) continue; // the generator throws these away and deals again
+      let solvable = false;
+      for (let mask = 0; mask < 1 << 9 && !solvable; mask++) {
+        let s = start;
+        for (let i = 0; i < 9; i++) if (mask & (1 << i)) s = press(s, i);
+        solvable = isSolved(s);
+      }
+      expect(solvable).toBe(true);
+    }
+  });
+
+  it('never deals a grid that is already solved, whatever the dice say', () => {
+    // Every start of the random sequence, including the ones that keep landing on the same cell.
+    for (let seed = 0; seed < 200; seed++) {
+      let n = seed * 7919 + 13;
+      const random = (): number => ((n = (n * 9301 + 49297) % 233280) / 233280);
+      for (const presses of [1, 2, 3, 4]) expect(isSolved(startState(random, presses))).toBe(false);
+    }
+  });
+
   it('starts unsolved and can always be solved by undoing the presses', () => {
     for (let seed = 0; seed < 20; seed++) {
       let n = seed;
