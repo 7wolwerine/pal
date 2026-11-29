@@ -2,11 +2,14 @@ import { audio } from '../../audio/engine.ts';
 import { BUG_FLOWER, pickLine } from '../../content/bug.ts';
 import { FLOWER } from '../../content/flower.ts';
 import type { GameScene } from '../../game.ts';
+import { isUpright } from '../../ui/upright.ts';
 import { PixelStage } from '../../pixel/stage.ts';
 import { BUG_PX, Beetle } from '../../ui/beetle.ts';
 import { h, prefersReducedMotion, sleep } from '../../ui/dom.ts';
 import { Speech } from '../../ui/speech.ts';
-import { CAN_RECT, DOME_RECT, FLOWER_RECT, GROW_MS, PLATE_RECT, STAGE_H, STAGE_W, TABLE_Y, WATER_MS, paintFlower } from './art.ts';
+import { CAN_RECT, DOME_RECT, FLOWER_RECT, GROW_MS, PLATE_RECT, STAGE_H, STAGE_W, TABLE_Y, WATER_MS, paintFlower,
+  layoutFlower,
+} from './art.ts';
 import { EATEN_MS, FlowerModel, PESTS_MS, eatenAt, PEST_COUNT } from './model.ts';
 
 const SCENE = 'flower';
@@ -31,6 +34,7 @@ export const flower: GameScene = {
   surface: 'scenery',
   mount(ctx, done) {
     const motion = !prefersReducedMotion();
+    layoutFlower(isUpright());
     const stage = new PixelStage(STAGE_W, STAGE_H, FLOWER.sceneLabel);
     ctx.scenery.replaceChildren(stage.el);
     const speech = new Speech(stage.el, STAGE_W, STAGE_H);

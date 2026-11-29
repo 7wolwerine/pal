@@ -4,17 +4,53 @@ import { BLOOM_SIZE, DRIED_ROWS, FLOWER_PALETTE, bloomRows, chewedRows } from '.
 
 type G = CanvasRenderingContext2D;
 
-export const STAGE_W = 160;
-export const STAGE_H = 100;
+/**
+ * The room has two shapes: a windowsill seen across on a wide screen, and the same sill upright
+ * on a phone, where the dome stands tall in the middle with the can beside it. `layoutFlower`
+ * picks one before the scene starts; everything else is worked out from these.
+ */
+export let STAGE_W = 160;
+export let STAGE_H = 100;
 
-export const DOME_RECT: Rect = { x: 58, y: 12, w: 45, h: 68 };
-export const CAN_RECT: Rect = { x: 104, y: 54, w: 36, h: 26 };
-export const FLOWER_RECT: Rect = { x: 66, y: 32, w: 28, h: 34 };
+export let DOME_RECT: Rect = { x: 58, y: 12, w: 45, h: 68 };
+export let CAN_RECT: Rect = { x: 104, y: 54, w: 36, h: 26 };
+export let FLOWER_RECT: Rect = { x: 66, y: 32, w: 28, h: 34 };
 
 /** Base of the plant, on the soil in the pot. */
-const PLANT_X = 80;
-const SOIL_Y = 66;
-export const TABLE_Y = 79;
+let PLANT_X = 80;
+let SOIL_Y = 66;
+export let TABLE_Y = 79;
+/** The window and the framed heart on the wall behind it. */
+let WINDOW: Rect = { x: 8, y: 6, w: 50, h: 58 };
+let HEART_AT = { x: 120, y: 16 };
+
+export function layoutFlower(upright: boolean): void {
+  if (upright) {
+    STAGE_W = 96;
+    STAGE_H = 204;
+    TABLE_Y = 162;
+    DOME_RECT = { x: 10, y: 104, w: 54, h: 58 };
+    FLOWER_RECT = { x: 20, y: 116, w: 36, h: 36 };
+    CAN_RECT = { x: 62, y: 136, w: 34, h: 26 };
+    PLANT_X = 37;
+    SOIL_Y = 148;
+    WINDOW = { x: 6, y: 14, w: 60, h: 64 };
+    HEART_AT = { x: 72, y: 26 };
+    PLATE_RECT = { x: 12, y: 168, w: 52, h: 9 };
+  } else {
+    STAGE_W = 160;
+    STAGE_H = 100;
+    TABLE_Y = 79;
+    DOME_RECT = { x: 58, y: 12, w: 45, h: 68 };
+    FLOWER_RECT = { x: 66, y: 32, w: 28, h: 34 };
+    CAN_RECT = { x: 104, y: 54, w: 36, h: 26 };
+    PLANT_X = 80;
+    SOIL_Y = 66;
+    WINDOW = { x: 8, y: 6, w: 50, h: 58 };
+    HEART_AT = { x: 120, y: 16 };
+    PLATE_RECT = { x: 57, y: 84, w: 46, h: 9 };
+  }
+}
 
 /** How long the watering and the growing take, in ms. */
 export const WATER_MS = 1300;
@@ -107,30 +143,34 @@ function paintRoom(g: G): void {
     for (let x = (y / 8) % 2 ? 4 : 0; x < STAGE_W; x += 8) px(g, '#ead3e6', x, y, 1, 1);
   }
   // The window with a bit of sky.
-  px(g, '#ffffff', 8, 6, 50, 58);
-  px(g, '#bfe6ff', 11, 9, 44, 26);
-  px(g, '#e2f4ff', 11, 35, 44, 26);
-  px(g, '#ffffff', 32, 9, 2, 52);
-  px(g, '#ffffff', 11, 33, 44, 2);
-  px(g, '#ffffff', 16, 15, 9, 2);
-  px(g, '#ffffff', 18, 13, 4, 2);
+  const w = WINDOW;
+  const half = Math.round(w.h / 2);
+  px(g, '#ffffff', w.x, w.y, w.w, w.h);
+  px(g, '#bfe6ff', w.x + 3, w.y + 3, w.w - 6, half - 5);
+  px(g, '#e2f4ff', w.x + 3, w.y + half + 1, w.w - 6, half - 5);
+  px(g, '#ffffff', w.x + Math.round(w.w / 2) - 1, w.y + 3, 2, w.h - 6);
+  px(g, '#ffffff', w.x + 3, w.y + half - 1, w.w - 6, 2);
+  px(g, '#ffffff', w.x + 8, w.y + 9, 9, 2);
+  px(g, '#ffffff', w.x + 10, w.y + 7, 4, 2);
   // Curtains.
-  px(g, '#f5a9c8', 4, 4, 6, 64);
-  px(g, '#e58db2', 8, 4, 2, 64);
-  px(g, '#f5a9c8', 56, 4, 6, 64);
-  px(g, '#e58db2', 56, 4, 2, 64);
-  px(g, '#d98b40', 2, 3, 62, 2);
+  px(g, '#f5a9c8', w.x - 4, w.y - 2, 6, w.h + 6);
+  px(g, '#e58db2', w.x, w.y - 2, 2, w.h + 6);
+  px(g, '#f5a9c8', w.x + w.w - 2, w.y - 2, 6, w.h + 6);
+  px(g, '#e58db2', w.x + w.w - 2, w.y - 2, 2, w.h + 6);
+  px(g, '#d98b40', w.x - 6, w.y - 3, w.w + 12, 2);
   // A little framed heart on the wall.
-  px(g, '#d98b40', 120, 16, 20, 16);
-  px(g, '#fff5fa', 122, 18, 16, 12);
-  px(g, '#ff8fb8', 126, 21, 3, 2);
-  px(g, '#ff8fb8', 131, 21, 3, 2);
-  px(g, '#ff8fb8', 125, 22, 10, 2);
-  px(g, '#ff8fb8', 126, 24, 8, 1);
-  px(g, '#ff8fb8', 127, 25, 6, 1);
-  px(g, '#ff8fb8', 128, 26, 4, 1);
-  px(g, '#ff8fb8', 129, 27, 2, 1);
-  px(g, '#8a5a3b', 129, 12, 2, 4);
+  const hx = HEART_AT.x;
+  const hy = HEART_AT.y;
+  px(g, '#d98b40', hx, hy, 20, 16);
+  px(g, '#fff5fa', hx + 2, hy + 2, 16, 12);
+  px(g, '#ff8fb8', hx + 6, hy + 5, 3, 2);
+  px(g, '#ff8fb8', hx + 11, hy + 5, 3, 2);
+  px(g, '#ff8fb8', hx + 5, hy + 6, 10, 2);
+  px(g, '#ff8fb8', hx + 6, hy + 8, 8, 1);
+  px(g, '#ff8fb8', hx + 7, hy + 9, 6, 1);
+  px(g, '#ff8fb8', hx + 8, hy + 10, 4, 1);
+  px(g, '#ff8fb8', hx + 9, hy + 11, 2, 1);
+  px(g, '#8a5a3b', hx + 9, hy - 4, 2, 4);
   // The windowsill.
   px(g, '#c98f5e', 0, TABLE_Y, STAGE_W, 3);
   px(g, '#a8744d', 0, TABLE_Y + 3, STAGE_W, 1);
@@ -139,7 +179,7 @@ function paintRoom(g: G): void {
 }
 
 /** The little brass plate on the sill in front of the glass; its words are laid over it as text. */
-export const PLATE_RECT: Rect = { x: 57, y: 84, w: 46, h: 9 };
+export let PLATE_RECT: Rect = { x: 57, y: 84, w: 46, h: 9 };
 
 function paintPlate(g: G): void {
   const { x, y, w, h } = PLATE_RECT;
@@ -154,14 +194,15 @@ function paintPlate(g: G): void {
 }
 
 function paintPot(g: G): void {
-  for (let y = 67; y < TABLE_Y; y++) {
-    const half = 10 - Math.floor((y - 67) / 4);
+  const rim = SOIL_Y + 1;
+  for (let y = rim; y < TABLE_Y; y++) {
+    const half = 10 - Math.floor((y - rim) / 4);
     px(g, '#d9764f', PLANT_X - half, y, half * 2, 1);
     px(g, '#b85f3c', PLANT_X + half - 3, y, 3, 1);
   }
   px(g, '#5a3a2a', PLANT_X - 10, SOIL_Y, 20, 1);
-  px(g, '#e88b62', PLANT_X - 12, 67, 24, 3);
-  px(g, '#cf6c47', PLANT_X - 12, 69, 24, 1);
+  px(g, '#e88b62', PLANT_X - 12, rim, 24, 3);
+  px(g, '#cf6c47', PLANT_X - 12, rim + 2, 24, 1);
 }
 
 function paintPlant(g: G, t: number, s: FlowerArt, chew: number): void {
@@ -240,11 +281,11 @@ function paintSparkles(g: G, since: number): void {
 
 /** The bell jar: a pale glass column with a rounded top, a knob and highlights. */
 function paintDome(g: G, cracks: number): void {
-  const left = 60;
-  const right = 100;
+  const left = DOME_RECT.x + 2;
+  const right = DOME_RECT.x + DOME_RECT.w - 2;
   const cx = (left + right) / 2;
   const rx = (right - left) / 2;
-  const topY = 20;
+  const topY = DOME_RECT.y + 8;
   const shoulder = topY + 12;
   g.globalAlpha = 0.3;
   for (let y = topY; y < TABLE_Y; y++) {
@@ -329,8 +370,8 @@ function paintShards(g: G, since: number, motion: boolean): void {
 
 function paintCan(g: G, t: number, s: FlowerArt): void {
   const pouring = s.waterAt !== undefined && s.motion && t >= s.waterAt && t < s.waterAt + WATER_MS;
-  const ox = pouring ? 96 : 116;
-  const oy = pouring ? 40 : 66;
+  const ox = pouring ? PLANT_X + 16 : CAN_RECT.x + 12;
+  const oy = pouring ? SOIL_Y - 26 : CAN_RECT.y + 12;
   // Body, handle and spout.
   px(g, '#7cc4e8', ox, oy, 16, 12);
   px(g, '#5aa8d0', ox + 12, oy, 4, 12);
