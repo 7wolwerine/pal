@@ -101,9 +101,9 @@ export function layoutMailbox(upright: boolean): void {
     CHARACTER_AT_MAILBOX = { x: 42, y: 172 };
     // The envelope keeps its own shape and sits low, so the letter has the whole upper half of
     // the phone to slide up into: that room is the point of holding it this way round.
-    ENVELOPE = { x: 10, y: 150, w: 76, h: 26 };
-    SEAL = { x: 48, y: 162 };
-    SEAL_RECT = { x: 34, y: 150, w: 28, h: 24 };
+    ENVELOPE = { x: 8, y: 146, w: 80, h: 32 };
+    SEAL = { x: 48, y: 160 };
+    SEAL_RECT = { x: 34, y: 148, w: 28, h: 26 };
     return;
   }
   STAGE_WIDTH = 160;
@@ -663,19 +663,21 @@ export function paintSmallEnvelope(g: G, x: number, y: number): void {
  */
 const ENV = {
   paper: '#fff6e0',
-  shade: '#f3e4c2',
-  inside: '#e9d3a3',
-  edge: '#d4b67c',
+  shade: '#ecd9b2',
+  inside: '#b99a63',
+  seam: '#c2a271',
+  edge: '#a98a55',
   red: '#e24b4a',
   blue: '#4f8fd6',
 } as const;
 
-/** The red-and-blue airmail stripes along an edge. */
-function airmail(g: G, x: number, y: number, w: number, h: number): void {
-  for (let i = 0; i < w; i++) {
-    const c = Math.floor((i + 0) / 3) % 2 ? ENV.blue : ENV.red;
+/** The red-and-blue airmail stripes along an edge, across or down it. */
+function airmail(g: G, x: number, y: number, len: number, thick: number, down = false): void {
+  for (let i = 0; i < len; i++) {
+    const c = Math.floor(i / 3) % 2 ? ENV.blue : ENV.red;
     if (i % 3 === 2) continue;
-    px(g, c, x + i, y, 1, h);
+    if (down) px(g, c, x, y + i, thick, 1);
+    else px(g, c, x + i, y, 1, thick);
   }
 }
 
@@ -744,30 +746,75 @@ function paintEnvelopeBody(g: G, fromY: number, toY: number): void {
   g.globalAlpha = 0.22;
   px(g, INK, x + 2, y + 4, w, h);
   g.globalAlpha = 1;
-  px(g, ENV.edge, x - 1, y, w + 2, h);
-  px(g, ENV.edge, x, y - 1, w, h + 2);
-  px(g, ENV.paper, x, y, w, h);
-  airmail(g, x + 3, y + h - 3, w - 6, 2);
-  airmail(g, x + 3, y + 1, w - 6, 2);
-  // the side flaps folded in, meeting the bottom flap
-  for (let i = 2; i < 22; i++) {
-    const hh = Math.round(i * 0.8);
-    px(g, ENV.shade, x + i, y + h - 4 - hh, 1, hh);
-    px(g, ENV.shade, x + w - 1 - i, y + h - 4 - hh, 1, hh);
+
+  /*
+   * The back of an envelope: three flaps folded in to a point, one from each side and one up
+   * from the bottom. The fourth, the one that was sealed, has been torn up and is gone, so the
+   * top is the pocket's own mouth — which is where the letter comes out.
+   *
+   * The flaps have to differ in value or the whole thing reads as one pale slab: the bottom one
+   * catches the light, the side ones lie a shade darker under it, and the mouth is properly
+   * dark, because it is a hole. The seams are drawn as runs rather than a pixel a row, or at
+   * these shallow angles they break into dots.
+   */
+  /*
+   * Side flaps are narrow: they lap over the edges, they do not meet in the middle. Running
+   * them to a point at the centre makes a great X across the whole thing, which is what a
+   * ribbon looks like, not an envelope. The bottom flap is the big one, with sloping shoulders.
+   */
+  const reachMax = Math.round(w * 0.3);
+  const apex = Math.round(h * 0.52);
+  const reachAt = (row: number): number => {
+    const t = row <= apex ? row / apex : (h - 1 - row) / Math.max(1, h - 1 - apex);
+    return Math.round(reachMax * Math.max(0, Math.min(1, t)));
+  };
+
+  // The body, then the pocket's mouth across the top: a hole, so properly dark.
+  px(g, ENV.shade, x, y, w, h);
+  px(g, ENV.inside, x + 1, y + 1, w - 2, 3);
+  px(g, ENV.seam, x + 1, y + 4, w - 2, 1);
+
+  let was = reachAt(0);
+  for (let row = 4; row < h; row++) {
+    const reach = reachAt(row);
+    const middle = w - reach * 2;
+    // Below the shoulders the bottom flap lies over everything and catches the light.
+    if (row >= apex && middle > 0) px(g, ENV.paper, x + reach, y + row, middle, 1);
+    // The seams, carried across however far each fold moved since the row above.
+    const run = Math.max(1, Math.abs(reach - was));
+    const from = Math.min(reach, was);
+    if (middle > 0 && reach > 0) {
+      px(g, ENV.seam, x + from, y + row, run, 1);
+      px(g, ENV.seam, x + w - from - run, y + row, run, 1);
+    }
+    was = reach;
   }
-  // round the corners: two steps of edge colour, the tips cut away
+
+  // A printed border just inside the edge: one pixel, or at this size it reads as sweet wrapper.
+  airmail(g, x + 4, y + 2, w - 8, 1);
+  airmail(g, x + 4, y + h - 3, w - 8, 1);
+  airmail(g, x + 2, y + 4, h - 8, 1, true);
+  airmail(g, x + w - 3, y + 4, h - 8, 1, true);
+
+  // The edge itself, and the corners stepped in.
+  px(g, ENV.edge, x, y, w, 1);
+  px(g, ENV.edge, x, y + h - 1, w, 1);
+  px(g, ENV.edge, x, y, 1, h);
+  px(g, ENV.edge, x + w - 1, y, 1, h);
   for (const [cx, cy, sx, sy] of [
     [x, y, 1, 1],
     [x + w - 1, y, -1, 1],
     [x, y + h - 1, 1, -1],
     [x + w - 1, y + h - 1, -1, -1],
   ] as const) {
-    px(g, ENV.edge, cx, cy, 1, 1);
+    px(g, ENV.shade, cx, cy, 1, 1);
     px(g, ENV.edge, cx + sx, cy, 1, 1);
     px(g, ENV.edge, cx, cy + sy, 1, 1);
   }
   g.restore();
 }
+
+
 
 const HEART = ['.rr..rr.', 'rrrrrrrr', 'rrrrrrrr', 'rrrrrrrr', '.rrrrrr.', '..rrrr..', '...rr...'];
 
