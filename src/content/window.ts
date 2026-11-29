@@ -23,7 +23,7 @@ export const WINDOW_REACTIONS = {
     'Vždyť nám to spolu šlo tak hezky.',
     'Já pro Tebe udělal všechno, o co jsi požádal. Všechno.',
     'Tobě na mě vážně nezáleží, co? :-(',
-    'Tak si běž. Však Ty se ještě vrátíš.',
+    'Tak běž. Já tady budu.',
   ],
   /** The first thing PAL says when the player opens it again by themselves. */
   back: 'Vidíš. Říkal jsem Ti to. Ještěže jsi už tady.',

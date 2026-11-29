@@ -587,10 +587,17 @@
 
   body:not(.on-pc) #app {
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    /* Centre the picture in what can be seen, not in the whole document: otherwise its foot
+       sits under the browser's bar even once it has been sized to fit. */
+    min-height: 0;
+    height: var(--view-h, 100svh);
   }
 
+  /* `--view-h` is what the browser says is really visible (src/ui/viewport.ts). On a phone
+     `100svh` can still come back as the full height, and then the foot of a tall picture — where
+     the things worth pressing are — sits under the bar at the bottom of the screen. */
   body:not(.on-pc) .scenery > .scene {
-    width: min(100%, calc(100svh * var(--scene-ar, 1.6)));
+    width: min(100%, calc(var(--view-h, 100svh) * var(--scene-ar, 1.6)));
     border: 0;
     border-radius: 0;
     box-shadow: none;

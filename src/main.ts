@@ -10,6 +10,7 @@ import { h } from './ui/dom.ts';
 import { attachConsole } from './ui/console.ts';
 import { createJourney } from './ui/journey.ts';
 import { leaveWindow } from './ui/leave.ts';
+import { watchViewport } from './ui/viewport.ts';
 import { minimizeWindow } from './ui/minimize.ts';
 import { createPc } from './ui/pc.ts';
 import { attachPcBug } from './ui/pc-bug.ts';
@@ -26,6 +27,9 @@ const TURN_MS = 1600;
 function boot(): void {
   const app = document.getElementById('app');
   if (!app) throw new Error('Missing #app.');
+
+  // What the player can really see, before anything is sized from it.
+  watchViewport();
 
   const witness = new Witness();
   const profile: Profile = {};

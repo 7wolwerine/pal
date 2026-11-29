@@ -103,7 +103,21 @@ async function bugCameo(host: HTMLElement, line: string, opts: CameoOptions = {}
 
   const base = (): number => opts.track?.().left ?? 0;
   const width = (): number => opts.track?.().width ?? (host.clientWidth || 320);
-  const floor = (): number => opts.track?.().y ?? (host.clientHeight || 240) - BUG_PX - 4;
+  /*
+   * A phone held upright gives him a tall picture, and the foot of it is a long way from
+   * everything worth standing next to. In a scene taller than it is wide he turns up somewhere
+   * in the lower half instead — a different height every visit — and moves to another before he
+   * goes, so a tall scene is not a tall scene with a beetle stuck along the very bottom of it.
+   * Along a monitor's edge (`track`) he keeps to the edge, which is the whole point of it.
+   */
+  const tall = (): boolean => !opts.track && host.clientHeight > host.clientWidth * 1.2;
+  const band = (): number => (tall() ? Math.round((host.clientHeight || 240) * (0.04 + Math.random() * 0.4)) : 0);
+  let lift: number | undefined;
+  const floor = (): number => {
+    if (opts.track) return opts.track().y;
+    lift ??= band();
+    return (host.clientHeight || 240) - BUG_PX - 4 - lift;
+  };
   // Along the monitor he comes and goes at its corners; in a scene, from beyond its sides.
   const off = (left: boolean): number => (opts.track ? base() + (left ? 0 : width() - BUG_PX) : left ? -BUG_PX - 10 : width() + 10);
   /** Still on stage: not flown off, and the scene he walked into is still there. */
@@ -153,6 +167,12 @@ async function bugCameo(host: HTMLElement, line: string, opts: CameoOptions = {}
       beetle.setMood(opts.mood && opts.mood !== 'panic' ? opts.mood : 'smug');
       beetle.say(line);
       await hold(opts.ms ?? Math.max(2600, 1500 + line.length * 55));
+    }
+
+    // In a tall picture he hops to another height before leaving, so he is seen to use it.
+    if (here() && motion && tall()) {
+      lift = band();
+      await beetle.stroll(stopAt(), floor(), 56);
     }
 
     // And off he goes, by himself, across the rest of the scene.

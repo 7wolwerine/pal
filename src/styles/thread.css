@@ -122,6 +122,10 @@
   body:not(.on-pc) .thread__layer {
     position: fixed;
     inset: 0;
+    /* Only as tall as the player can see: a picture centred in the whole document puts its
+       foot under the browser's bar, and that is where a tall scene keeps its hotspots. */
+    bottom: auto;
+    height: var(--view-h, 100svh);
     z-index: 40;
     display: grid;
     place-items: center;
