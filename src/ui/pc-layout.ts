@@ -235,14 +235,19 @@ function desktop(gw: number, gh: number, s: number): Desktop {
  * icons on the left (two columns of them) so they can still be clicked.
  */
 /** The tallest PAL's window gets on a big screen; more would only be empty space. */
-const WIN_MAX_H = 540;
+/**
+ * The tallest the window gets, band included. Set so that on a full-size screen the window ends
+ * up the same height it has always been and the room left over is shared more evenly above and
+ * below it, rather than piling up under the band.
+ */
+const WIN_MAX_H = 532;
 
 /**
  * The band kept free above the window for PAL's floating bubble. It is kept in every scene, not
  * only the ones that use it, so that the window is the same box throughout the game and nothing
  * jumps under the player's hand when a scene hands over to the next.
  */
-const FLOAT_BAND = 66;
+const FLOAT_BAND = 58;
 
 function windowPlace(gw: number, gh: number, s: number, { u }: Desktop, roomy: boolean): PcLayout['win'] {
   const glassW = gw * s;

@@ -673,6 +673,6 @@
 
 /* The small chests beside it come down the same amount, so the three still read as a row. */
 .loot .chests .chest__art {
-  width: 56px;
-  height: 52px;
+  width: 54px;
+  height: 50px;
 }

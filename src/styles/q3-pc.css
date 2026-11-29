@@ -342,7 +342,7 @@
 .pal.pal--float {
   position: absolute;
   /* In the band the layout keeps above the window (FLOAT_BAND in pc-layout.ts). */
-  top: max(8px, calc(var(--pc-win-top, 74px) - 66px));
+  top: max(8px, calc(var(--pc-win-top, 66px) - 58px));
   left: var(--pc-win-left, 8px);
   right: 8px;
   max-width: 372px;
