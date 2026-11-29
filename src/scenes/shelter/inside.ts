@@ -228,14 +228,20 @@ function paintCave(g: G, t: number, s: InsideLook, doneOf: (id: TaskId) => numbe
 
 /** The dry clothes on the assistant once found: a red sweater in the hut, a fur in the cave. */
 export function paintWorn(g: G, path: ShelterPath, x: number, y: number, size: number): void {
+  // Over the clothes the sprite already wears, not over its chin: the band used to start a third
+  // of the way up the face, which read as a hat rather than as something to keep warm in.
+  const shirt = Math.round(size * 0.7);
   if (path === 'hut') {
-    px(g, '#d9483f', x + 3, y + size - 9, size - 6, 7);
-    px(g, '#f07a6e', x + 3, y + size - 9, size - 6, 1);
-    px(g, '#b8362f', x + 5, y + size - 12, size - 10, 3);
+    // a red jumper: sleeves out to the edges, a collar, and a ribbed hem
+    px(g, '#d9483f', x + 1, y + shirt, size - 2, size - shirt);
+    px(g, '#f07a6e', x + 1, y + shirt, size - 2, 1);
+    px(g, '#b8362f', x + 1, y + size - 2, size - 2, 2);
+    px(g, '#b8362f', x + Math.round(size * 0.33), y + shirt - 1, Math.round(size * 0.34), 1);
   } else {
-    px(g, '#e8d6b6', x + 1, y + size - 11, size - 2, 9);
-    px(g, '#f6ead4', x + 1, y + size - 11, size - 2, 2);
-    px(g, '#c9b28e', x + 3, y + size - 4, size - 6, 1);
+    // a fur: the same shape, lighter, with a woolly top edge
+    px(g, '#e8d6b6', x + 1, y + shirt, size - 2, size - shirt);
+    px(g, '#f6ead4', x + 1, y + shirt, size - 2, 2);
+    px(g, '#c9b28e', x + 1, y + size - 2, size - 2, 2);
   }
 }
 
