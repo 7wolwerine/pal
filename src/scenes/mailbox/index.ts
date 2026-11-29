@@ -6,11 +6,13 @@ import type { GameScene } from '../../game.ts';
 import { HERO_HEIGHT, HERO_WIDTH, heroHands, paintHero, type HeroPose } from '../../pixel/hero.ts';
 import { PixelStage, progress, px } from '../../pixel/stage.ts';
 import { h, prefersReducedMotion, sleep } from '../../ui/dom.ts';
+import { isUpright } from '../../ui/upright.ts';
 import { Speech } from '../../ui/speech.ts';
 import {
   APPLES,
   BUSH_RECT,
   CHARACTER_AT_DOOR,
+  layoutMailbox,
   CHARACTER_AT_MAILBOX,
   CHARACTER_HOME,
   CHIMNEY_RECT,
@@ -92,6 +94,8 @@ export const mailbox: GameScene = {
   surface: 'scenery',
   mount(ctx, done) {
     const motion = !prefersReducedMotion();
+    // Across or down the slope: chosen once, before anything is measured from it.
+    layoutMailbox(isUpright());
     const stage = new PixelStage(STAGE_WIDTH, STAGE_HEIGHT, MAILBOX.sceneLabel);
     ctx.scenery.replaceChildren(stage.el);
     const speech = new Speech(stage.el, STAGE_WIDTH, STAGE_HEIGHT);
@@ -107,7 +111,7 @@ export const mailbox: GameScene = {
     const free = (): boolean => phase === 'quiet' || phase === 'waiting' || phase === 'home';
 
     let charX: number = CHARACTER_HOME.x;
-    let charY: number = FEET_Y;
+    let charY: number = CHARACTER_HOME.y;
     let walk: Walk | null = null;
     const head = (): { x: number; y: number } => ({ x: charX + HERO_WIDTH / 2, y: charY - HERO_HEIGHT - 1 });
 
@@ -158,7 +162,7 @@ export const mailbox: GameScene = {
       speech.hide();
       ctx.witness.record({ scene: SCENE, kind: 'opened-mail', trick: 'baiting', data: { ms: Math.round(now - arrivedAt) } });
       enter('walking');
-      walkTo(CHARACTER_AT_MAILBOX.x, FEET_Y, () => {
+      walkTo(CHARACTER_AT_MAILBOX.x, CHARACTER_AT_MAILBOX.y, () => {
         facing = 0;
         enter('sealed');
         sealSpot.hidden = false;
@@ -208,8 +212,8 @@ export const mailbox: GameScene = {
       speech.hide();
       enter('walking');
       // Along the path to the doorstep, then up to the door.
-      walkTo(CHARACTER_AT_DOOR.x + 1, FEET_Y - 2, () =>
-        walkTo(CHARACTER_AT_DOOR.x + 1, 77, () => {
+      walkTo(CHARACTER_AT_DOOR.x + 1, CHARACTER_AT_DOOR.y, () =>
+        walkTo(CHARACTER_AT_DOOR.x + 1, DOOR_RECT.y + DOOR_RECT.h - 4, () => {
           facing = 0;
           enter('entering');
           window.setTimeout(() => {

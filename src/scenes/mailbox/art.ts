@@ -3,34 +3,126 @@ import { px } from '../../pixel/stage.ts';
 
 type G = CanvasRenderingContext2D;
 
-export const STAGE_WIDTH = 160;
-export const STAGE_HEIGHT = 100;
+/*
+ * The garden has two shapes. Across, on a wide screen, the path runs from the door to the
+ * mailbox on the right. Upright, on a phone, the same garden is seen down the slope: a quarter
+ * of sky at the top, the cottage under it, and the path winding down the picture to the mailbox
+ * at the bottom, with the tree and the flowerpot standing along it. `layoutMailbox` picks one
+ * before the scene is mounted; everything below is in picture pixels of whichever is current.
+ */
+export let STAGE_WIDTH = 160;
+export let STAGE_HEIGHT = 100;
 
 /** Where things are, in picture pixels. */
-export const MAILBOX_RECT = { x: 112, y: 54, w: 28, h: 32 };
-export const MAIL_SLOT = { x: 121, y: 66 };
+export let MAILBOX_RECT = { x: 112, y: 54, w: 28, h: 32 };
+export let MAIL_SLOT = { x: 121, y: 66 };
 /** The character's feet rest on the path at this height. */
-export const FEET_Y = 91;
-export const CHARACTER_HOME = { x: 62 };
-export const CHARACTER_AT_MAILBOX = { x: 98 };
-export const CHARACTER_AT_DOOR = { x: 42 };
+export let FEET_Y = 91;
+export let CHARACTER_HOME = { x: 62, y: 91 };
+export let CHARACTER_AT_MAILBOX = { x: 98, y: 91 };
+export let CHARACTER_AT_DOOR = { x: 42, y: 91 };
 /** The grass and the path: anywhere here the character can be sent by a click. */
-export const GROUND_RECT = { x: 0, y: 78, w: 160, h: 22 };
+export let GROUND_RECT = { x: 0, y: 78, w: 160, h: 22 };
 /** How far up and down the garden the feet may go. */
-export const FEET_MIN_Y = 81;
-export const FEET_MAX_Y = 99;
-export const TREE_RECT = { x: 132, y: 8, w: 28, h: 30 };
-export const BUSH_RECT = { x: 138, y: 83, w: 20, h: 13 };
-export const POT_RECT = { x: 7, y: 75, w: 14, h: 18 };
-export const CHIMNEY_RECT = { x: 64, y: 0, w: 12, h: 14 };
+export let FEET_MIN_Y = 81;
+export let FEET_MAX_Y = 99;
+export let TREE_RECT = { x: 132, y: 8, w: 28, h: 30 };
+export let BUSH_RECT = { x: 138, y: 83, w: 20, h: 13 };
+export let POT_RECT = { x: 7, y: 75, w: 14, h: 18 };
+export let CHIMNEY_RECT = { x: 64, y: 0, w: 12, h: 14 };
 /** Where an animal stands when it turns up on the ridge of the roof (its feet). */
-export const ROOF_SPOT = { x: 36, y: 14 };
-export const DOOR_RECT = { x: 42, y: 47, w: 16, h: 26 };
+export let ROOF_SPOT = { x: 36, y: 14 };
+export let DOOR_RECT = { x: 42, y: 47, w: 16, h: 26 };
 
 /** The close-up envelope, seen from the back: body, flap and the heart seal on it. */
-export const ENVELOPE = { x: 36, y: 50, w: 88, h: 44 };
-const SEAL = { x: 80, y: 74 };
-export const SEAL_RECT = { x: 68, y: 62, w: 24, h: 22 };
+export let ENVELOPE = { x: 36, y: 50, w: 88, h: 44 };
+let SEAL = { x: 80, y: 74 };
+export let SEAL_RECT = { x: 68, y: 62, w: 24, h: 22 };
+
+/** True while the garden is the upright one. */
+let UPRIGHT = false;
+
+/**
+ * Every piece of the garden is drawn at the numbers it was first drawn at. Rather than move a
+ * thousand pixels by hand, each piece is drawn through its own offset, which is zero across and
+ * whatever the upright garden needs on a phone.
+ */
+let MOVE = {
+  house: [0, 0],
+  tree: [0, 0],
+  pot: [0, 0],
+  box: [0, 0],
+  bush: [0, 0],
+};
+
+function group(g: G, by: readonly number[], draw: () => void): void {
+  const [dx = 0, dy = 0] = by;
+  if (dx === 0 && dy === 0) return draw();
+  g.save();
+  g.translate(dx, dy);
+  draw();
+  g.restore();
+}
+
+/** Where the middle of the winding path is at this height, upright. */
+export function pathAt(y: number): number {
+  const u = (y - PATH_TOP) / (STAGE_HEIGHT - PATH_TOP);
+  return Math.round(46 + Math.sin(u * Math.PI * 1.15) * 11);
+}
+let PATH_TOP = 110;
+const PATH_W = 17;
+
+export function layoutMailbox(upright: boolean): void {
+  UPRIGHT = upright;
+  if (upright) {
+    STAGE_WIDTH = 96;
+    STAGE_HEIGHT = 204;
+    PATH_TOP = 110;
+    // The cottage keeps its own drawing, moved down under a quarter of sky.
+    MOVE = { house: [-4, 38], tree: [-128, 106], pot: [66, 43], box: [-50, 100], bush: [-68, 103] };
+    CHIMNEY_RECT = { x: 60, y: 40, w: 12, h: 16 };
+    ROOF_SPOT = { x: 32, y: 52 };
+    DOOR_RECT = { x: 38, y: 85, w: 16, h: 26 };
+    TREE_RECT = { x: 4, y: 118, w: 28, h: 30 };
+    POT_RECT = { x: 73, y: 118, w: 14, h: 18 };
+    MAILBOX_RECT = { x: 62, y: 154, w: 28, h: 32 };
+    MAIL_SLOT = { x: 71, y: 166 };
+    BUSH_RECT = { x: 70, y: 186, w: 20, h: 13 };
+    GROUND_RECT = { x: 0, y: 110, w: 96, h: 94 };
+    FEET_MIN_Y = 114;
+    FEET_MAX_Y = 198;
+    FEET_Y = 128;
+    CHARACTER_HOME = { x: 38, y: 124 };
+    CHARACTER_AT_DOOR = { x: 38, y: 116 };
+    CHARACTER_AT_MAILBOX = { x: 42, y: 172 };
+    // The close-up fills the width of the phone and stands tall: the letter needs the room.
+    ENVELOPE = { x: 4, y: 58, w: 88, h: 60 };
+    SEAL = { x: 44, y: 88 };
+    SEAL_RECT = { x: 32, y: 74, w: 28, h: 28 };
+    return;
+  }
+  STAGE_WIDTH = 160;
+  STAGE_HEIGHT = 100;
+  MOVE = { house: [0, 0], tree: [0, 0], pot: [0, 0], box: [0, 0], bush: [0, 0] };
+  MAILBOX_RECT = { x: 112, y: 54, w: 28, h: 32 };
+  MAIL_SLOT = { x: 121, y: 66 };
+  FEET_Y = 91;
+  CHARACTER_HOME = { x: 62, y: 91 };
+  CHARACTER_AT_MAILBOX = { x: 98, y: 91 };
+  CHARACTER_AT_DOOR = { x: 42, y: 91 };
+  GROUND_RECT = { x: 0, y: 78, w: 160, h: 22 };
+  FEET_MIN_Y = 81;
+  FEET_MAX_Y = 99;
+  TREE_RECT = { x: 132, y: 8, w: 28, h: 30 };
+  BUSH_RECT = { x: 138, y: 83, w: 20, h: 13 };
+  POT_RECT = { x: 7, y: 75, w: 14, h: 18 };
+  CHIMNEY_RECT = { x: 64, y: 0, w: 12, h: 14 };
+  ROOF_SPOT = { x: 36, y: 14 };
+  DOOR_RECT = { x: 42, y: 47, w: 16, h: 26 };
+  ENVELOPE = { x: 36, y: 50, w: 88, h: 44 };
+  SEAL = { x: 80, y: 74 };
+  SEAL_RECT = { x: 68, y: 62, w: 24, h: 22 };
+}
 
 const C = {
   sky: '#bfe6f5',
@@ -130,6 +222,7 @@ function fence(g: G, from: number, to: number): void {
 /** Sky, hills, garden, tree and cottage. `motion` false keeps clouds and smoke still. */
 export function paintBackdrop(g: G, t: number, motion: boolean, picked = 0): void {
   const time = motion ? t : 0;
+  if (UPRIGHT) return paintBackdropUpright(g, time, motion, picked);
   px(g, C.sky, 0, 0, 160, 60);
   px(g, C.skyLow, 0, 44, 160, 16);
   cloud(g, ((20 + time * 0.004) % 200) - 20, 10);
@@ -166,6 +259,11 @@ export function paintBackdrop(g: G, t: number, motion: boolean, picked = 0): voi
   fence(g, 88, 110);
   fence(g, 140, 160);
 
+  cottage(g, time);
+}
+
+/** The cottage itself: chimney, smoke, roof, walls, windows and door, at its own numbers. */
+function cottage(g: G, time: number): void {
   // Chimney and smoke.
   px(g, C.chimney, 66, 8, 8, 14);
   px(g, C.roofDark, 65, 7, 10, 2);
@@ -199,8 +297,89 @@ export function paintBackdrop(g: G, t: number, motion: boolean, picked = 0): voi
   px(g, C.pink, 50, 45, 1, 1);
 }
 
+/** Grass tufts and flowers for the upright garden, scattered clear of the path. */
+const UP_TUFTS = [
+  [8, 126],
+  [84, 122],
+  [14, 160],
+  [80, 150],
+  [26, 190],
+  [88, 174],
+  [6, 144],
+  [70, 134],
+] as const;
+
+const UP_FLOWERS = [
+  [10, 120, C.pink],
+  [86, 130, C.yellow],
+  [18, 140, C.lilac],
+  [78, 160, C.pink],
+  [8, 172, C.yellow],
+  [90, 190, C.lilac],
+  [28, 200, C.pink],
+  [66, 196, C.white],
+  [4, 190, C.white],
+  [92, 148, C.pink],
+  [24, 114, C.yellow],
+  [72, 116, C.lilac],
+] as const;
+
+/**
+ * The same garden seen down the slope. A quarter of sky with weather in it, the cottage under it,
+ * and the path winding down the picture to the mailbox, the tree and the pot standing along it.
+ */
+function paintBackdropUpright(g: G, time: number, motion: boolean, picked: number): void {
+  const W = STAGE_WIDTH;
+  const H = STAGE_HEIGHT;
+  const SKY_H = Math.round(H * 0.26);
+
+  px(g, C.sky, 0, 0, W, SKY_H + 6);
+  px(g, C.skyLow, 0, SKY_H - 12, W, 18);
+  // A sky with things in it: three clouds at their own heights and their own speeds.
+  cloud(g, ((6 + time * 0.004) % (W + 40)) - 20, 9);
+  cloud(g, ((54 + time * 0.0025) % (W + 40)) - 20, 22);
+  cloud(g, ((30 + time * 0.0016) % (W + 40)) - 20, 38);
+
+  px(g, C.hill, 0, SKY_H - 2, W, 10);
+  px(g, C.hill, 54, SKY_H - 6, 42, 5);
+  px(g, C.hill, 0, SKY_H - 5, 26, 4);
+
+  px(g, C.grass, 0, SKY_H + 4, W, H - SKY_H - 4);
+  for (const [x, y] of UP_TUFTS) {
+    px(g, C.grassDark, x, y, 1, 2);
+    px(g, C.grassDark, x + 2, y - 1, 1, 3);
+    px(g, C.grassLight, x + 4, y, 1, 2);
+  }
+
+  // The path, a row at a time, so it bends instead of stepping.
+  for (let y = PATH_TOP; y < H; y++) {
+    const mid = pathAt(y);
+    px(g, C.path, mid - PATH_W / 2, y, PATH_W, 1);
+    px(g, C.pathEdge, mid - PATH_W / 2 - 1, y, 1, 1);
+    px(g, C.pathEdge, mid + PATH_W / 2, y, 1, 1);
+  }
+
+  UP_FLOWERS.forEach(([x, y, colour], i) => {
+    const nod = motion && Math.floor(time / 900 + i * 0.37) % 4 === 0 ? 1 : 0;
+    px(g, C.grassDark, x, y + 2, 1, 2);
+    px(g, colour, x - 1 + nod, y, 3, 2);
+    px(g, colour === C.white ? C.yellow : C.white, x + nod, y, 1, 1);
+  });
+
+  group(g, MOVE.tree, () => paintTree(g, time, motion, picked));
+  group(g, MOVE.house, () => {
+    fence(g, 4, 20);
+    fence(g, 84, 100);
+    cottage(g, time);
+  });
+}
+
 /** A mailbox on a post that stands on the top edge of the path. */
 export function paintMailbox(g: G, flagUp: boolean): void {
+  group(g, MOVE.box, () => paintMailboxAt(g, flagUp));
+}
+
+function paintMailboxAt(g: G, flagUp: boolean): void {
   // post, planted at the path's upper edge, with a little shadow
   px(g, C.grassDark, 120, 84, 10, 1);
   px(g, C.doorDark, 123, 72, 4, 13);
@@ -367,6 +546,10 @@ export function paintTwinkle(g: G, x: number, y: number, size: number, colour: s
 
 /** A little potted plant on the grass, bottom-left. `blooms` adds flowers to it. */
 export function paintPlant(g: G, blooms = 0): void {
+  group(g, MOVE.pot, () => paintPlantAt(g, blooms));
+}
+
+function paintPlantAt(g: G, blooms = 0): void {
   px(g, C.doorDark, 9, 90, 10, 2);
   px(g, '#c56a4a', 9, 85, 10, 6);
   px(g, '#b05638', 9, 85, 2, 6);
