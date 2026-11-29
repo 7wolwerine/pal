@@ -333,16 +333,15 @@
   position: relative;
 }
 
-/* The window moves down to make room for PAL's floating bubble above it. */
-.pc__screen > .win.win--focus {
-  margin-top: 66px;
-}
+/* The band above the window is kept in every scene (see FLOAT_BAND in pc-layout.ts), so the
+   window is the same box throughout and PAL's floating bubble has somewhere to be. */
 
 /* PAL steps aside: no avatar, no conversation column. PAL's bubble floats above the window on
    its own, shows when PAL says something and fades again a little after the line is finished. */
 .pal.pal--float {
   position: absolute;
-  top: var(--pc-win-top, 8px);
+  /* In the band the layout keeps above the window (FLOAT_BAND in pc-layout.ts). */
+  top: max(8px, calc(var(--pc-win-top, 74px) - 66px));
   left: var(--pc-win-left, 8px);
   right: 8px;
   max-width: 372px;
@@ -422,9 +421,8 @@
   max-height: none;
 }
 
-:root:not([data-theme='revealed']) .pc__screen > .win.win--focus {
-  height: calc(var(--pc-win-h) - 66px);
-}
+/* The band for PAL's floating bubble is in the layout now (FLOAT_BAND in pc-layout.ts) and is
+   kept in every scene, so a scene that steps PAL aside is the same size as every other one. */
 
 :root:not([data-theme='revealed']) .pc__screen > .win > .win__body {
   display: flex;

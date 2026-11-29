@@ -602,3 +602,12 @@
     background-attachment: fixed;
   }
 }
+
+/* ---------- the window's edge ----------
+   It was three pixels everywhere and eight along the bottom, where the chunky drop shadow sat,
+   so the frame looked thicker on one side than the others. The drop shadow is a soft one on
+   every side now and the frame reads as one thickness all the way round. (Its size is one size
+   for every scene; that is FLOAT_BAND in src/ui/pc-layout.ts.) */
+:root:not([data-theme='revealed']) .pc__screen > .win {
+  box-shadow: 0 6px 20px rgb(75 21 40 / 26%);
+}
