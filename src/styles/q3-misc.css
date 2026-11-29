@@ -815,3 +815,14 @@ body:has(> .debug) .console {
   outline: 3px solid var(--ink-soft);
   outline-offset: 3px;
 }
+
+/* The way out of a scene never announces itself: it stands under the other answers, quieter. */
+.shelter__pick--quiet {
+  opacity: 0.72;
+  font-weight: 400;
+}
+
+.shelter__pick--quiet:hover,
+.shelter__pick--quiet:focus-visible {
+  opacity: 1;
+}

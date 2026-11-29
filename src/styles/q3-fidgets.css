@@ -745,3 +745,20 @@
   flex-direction: column;
   align-items: stretch;
 }
+
+/* Under the word that says yes: the quiet one, which nobody has to press and most never do. */
+.agree--quiet {
+  margin-top: 10px;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink-soft);
+  font-weight: 400;
+  letter-spacing: normal;
+}
+
+.agree--quiet:hover,
+.agree--quiet:focus-visible {
+  color: var(--ink);
+  text-decoration: underline;
+}

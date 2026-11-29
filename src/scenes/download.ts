@@ -109,6 +109,17 @@ export const download: GameScene = {
       no.addEventListener('click', () => {
         witness.record({ scene: SCENE, kind: 'uac-declined', data: { asked } });
         box.remove();
+        // PAL has three ways of asking again. Past them it stops: a player who keeps saying no
+        // is let go, and PAL Pro is simply never installed.
+        if (asked >= DOWNLOAD.uac.coax.length) {
+          witness.record({ scene: SCENE, kind: 'walked-away', trick: 'reward-to-install', data: { refusals: asked + 1 } });
+          void pal.say(DOWNLOAD.relent).then(async () => {
+            if (!alive) return;
+            await pal.tapToContinue();
+            if (alive) done();
+          });
+          return;
+        }
         void pal.say(DOWNLOAD.uac.coax[Math.min(asked, DOWNLOAD.uac.coax.length - 1)] ?? '').then(() => {
           if (alive) void ask(asked + 1);
         });

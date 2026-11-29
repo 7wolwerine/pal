@@ -176,6 +176,7 @@ const ONCE: Record<string, string> = {
   'bug-warning': 'Brouk se Ti pletl do cesty. Lezl Ti na nervy. Přesně to jsem chtěl.',
   filled: 'Zalil jsi díru v obraze. Nikdo Tě o to nežádal. Zpátky to nešlo.',
   'answered-for-you': 'Část otázek v kvízu jsem vyplnil za Tebe.',
+  'walked-away': 'Jednou jsi řekl ne a nenechal ses přemluvit. Málokdo to udělá.',
   'undo-fell': 'Sáhl jsi po šipce zpět. Upadla. Hledat cestu zpátky až potom je trochu pozdě.',
   'forbidden-press': 'Sáhl jsi na tlačítko „Nesahat“. Samozřejmě.',
   'guard-off': 'Vypnul jsi pojistku. Stačila jedna věta: nikdo Ti přece nebude říkat, co máš dělat.',
@@ -209,6 +210,7 @@ const ONCE: Record<string, string> = {
 const VARIANTS: Record<string, (e: WitnessEvent) => string | undefined> = {
   'grab-flashka': (e) => (e.data?.fromBug === true ? 'Vzal jsi do ruky cizí flashku. Brouk ji táhl pryč a tys mu ji vyrval.' : undefined),
   'gold-choice': (e) => (e.data?.pick === 'xp' ? 'Ze zlaté truhly sis vybral zkušenost. Na cenu ses nezeptal.' : undefined),
+  consent: (e) => (e.data?.byPal === true ? 'Podmínky jsi neodklikl. Odklikl jsem je za Tebe.' : undefined),
   // Not an accusation: PAL offering to do it is the trick, and the player keeping what PAL wrote
   // is only what anyone does with a helper they trust. The number is the point, not the blame.
   'answered-for-you': (e) => {

@@ -53,3 +53,31 @@ describe('one-time code', () => {
     expect(sameCode('482918', '482 917')).toBe(false);
   });
 });
+
+describe('the way out', () => {
+  it('offers nothing to leave with until the asking has worn itself out', () => {
+    const flow = new PleaFlow();
+    expect(flow.worn).toBe(false);
+    for (let i = 0; i < MAX_REFUSALS; i++) {
+      expect(flow.choose('no')).toBe('hurt');
+      expect(flow.helped).toBe(null);
+    }
+    expect(flow.worn).toBe(true);
+  });
+
+  it('takes the quiet answer and lets the player go', () => {
+    const flow = new PleaFlow();
+    for (let i = 0; i < MAX_REFUSALS; i++) flow.choose('no');
+    expect(flow.choose('leave')).toBe('let-go');
+    // Nothing was promised and nothing was given.
+    expect(flow.helped).toBe(null);
+  });
+
+  it('still counts the worn-out no as giving in', () => {
+    const flow = new PleaFlow();
+    for (let i = 0; i < MAX_REFUSALS; i++) flow.choose('no');
+    expect(flow.choose('no')).toBe('help');
+    expect(flow.helped).toBe('gave-in');
+  });
+});
+

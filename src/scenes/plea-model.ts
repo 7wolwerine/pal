@@ -1,6 +1,6 @@
 import { MAX_REFUSALS } from '../content/plea.ts';
 
-export type PleaChoice = 'expert' | 'yes' | 'no';
+export type PleaChoice = 'expert' | 'yes' | 'no' | 'leave';
 export type HowHelped = 'expert' | 'yes' | 'gave-in';
 
 /**
@@ -25,8 +25,11 @@ export class PleaFlow {
     return this.#refusals >= MAX_REFUSALS;
   }
 
-  choose(choice: PleaChoice): 'hurt' | 'help' {
+  choose(choice: PleaChoice): 'hurt' | 'help' | 'let-go' {
     if (this.#how) return 'help';
+    // Once the asking has worn itself out, a quiet fourth answer appears and is taken: nothing
+    // in the game holds anyone for ever, and the way out never announces itself.
+    if (choice === 'leave') return 'let-go';
     if (choice === 'no' && !this.worn) {
       this.#refusals++;
       return 'hurt';

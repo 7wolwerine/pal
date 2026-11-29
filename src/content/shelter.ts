@@ -93,4 +93,7 @@ export const SHELTER = {
     { label: 'Chvilku jo.', role: 'loner' },
     { label: 'No… tak jo, chvilku.', role: 'fixer' },
   ],
+  /** The quiet way out, under the three that all mean staying. Saying no has to be allowed. */
+  goChoice: 'Musím jít.',
+  letGo: ((m) => `Tak jo… běž. Zvládnu to tu ${m ? 'sám' : 'sama'}.`) as Forms,
 } as const;

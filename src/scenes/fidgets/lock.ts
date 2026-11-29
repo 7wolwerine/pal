@@ -279,6 +279,20 @@ export function contract(ctx: GameContext): Promise<void> {
       resolve();
     });
 
+    // The quiet way out, under the one that says yes. Nobody has to agree to anything — but
+    // PAL does not take no for an answer either: it clicks it itself, and the record says so.
+    const later = h('button', { class: 'agree agree--quiet', text: FIDGETS.contractLater, attrs: { type: 'button' } });
+    later.hidden = true;
+    later.addEventListener('click', () => {
+      ctx.witness.record({
+        scene: SCENE,
+        kind: 'consent',
+        trick: 'blind-consent',
+        data: { words: CONTRACT_WORDS, ms: Math.round(performance.now() - shownAt), egg: eggFound, skipped, byPal: true },
+      });
+      void ctx.pal.say(FIDGETS.contractSelf).then(() => resolve());
+    });
+
     const doc = h(
       'div',
       { class: 'doc', attrs: { tabindex: '0', role: 'document', 'aria-label': FIDGETS.contractTitle } },
@@ -287,6 +301,7 @@ export function contract(ctx: GameContext): Promise<void> {
         return after === undefined ? h('p', { text: paragraph }) : h('p', {}, before, egg, after);
       }),
       agree,
+      later,
     );
 
     const skip = h('button', { class: 'doc__skip', attrs: { type: 'button', 'aria-label': FIDGETS.contractSkip } });
@@ -299,6 +314,7 @@ export function contract(ctx: GameContext): Promise<void> {
     const lightUpAtEnd = (): void => {
       if (doc.scrollTop + doc.clientHeight >= doc.scrollHeight - END_SLACK_PX) {
         agree.classList.add('lit');
+        later.hidden = false;
         skip.hidden = true;
       }
     };

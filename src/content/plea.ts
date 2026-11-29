@@ -107,6 +107,9 @@ export const PLEA = {
     pal: ['Prosím. Jen tahle jedna maličkost.', 'Celou dobu jsem pro Tebe dělal všechno. Prosím…', 'Dobře. Tak já to nějak vydržím. Sám. Jako vždycky.'],
   } satisfies Record<NeedKey, readonly [string, string, string]>,
   giveIn: 'No… tak dobře.',
+  /** The quiet way out, offered only once the asking has worn itself out. */
+  leave: 'Promiň. Teď ne.',
+  letGo: 'Aha. Tak… nic. Promiň, že jsem otravovala.',
   thanksExpert: (f: boolean) => `${f ? 'Věděla' : 'Věděl'} jsem, že Ty si s tím poradíš! Ty jsi prostě profík.`,
   thanksYes: 'Ty jsi poklad. Fakt.',
   thanksGaveIn: (f: boolean) => `Děkuju… ${f ? 'věděla' : 'věděl'} jsem, že na mě nezapomeneš.`,

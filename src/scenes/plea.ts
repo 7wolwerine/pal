@@ -55,7 +55,16 @@ export const plea: GameScene = {
         const choice = await askChoice(flow.worn);
         if (!alive) return;
         lean(profile, choice === 'expert' ? 'fixer' : choice === 'yes' ? 'helper' : 'loner');
-        if (flow.choose(choice) === 'hurt') {
+        const answer = flow.choose(choice);
+        if (answer === 'let-go') {
+          witness.record({ scene: SCENE, kind: 'walked-away', trick: 'romance-scam', data: { refusals: flow.refusals } });
+          stage.replaceChildren();
+          pal.setLookMood('sad');
+          await line(PLEA.letGo);
+          if (alive) done();
+          return;
+        }
+        if (answer === 'hurt') {
           witness.record({ scene: SCENE, kind: 'plea-refused', data: { n: flow.refusals } });
           stage.replaceChildren();
           await line(PLEA.hurt[needKey][flow.refusals - 1] ?? '');
@@ -119,6 +128,7 @@ export const plea: GameScene = {
         { label: PLEA.choices.expert, value: 'expert' },
         { label: PLEA.choices.yes, value: 'yes' },
         { label: worn ? PLEA.giveIn : PLEA.choices.no, value: 'no' },
+        ...(worn ? [{ label: PLEA.leave, value: 'leave' as const }] : []),
       ]);
     }
 

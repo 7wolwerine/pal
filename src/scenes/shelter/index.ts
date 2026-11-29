@@ -213,6 +213,26 @@ export const shelter: GameScene = {
      */
     function offerStay(choices: readonly { readonly label: string; readonly role: RoleId }[], coaxed: number): void {
       const box = stage.choices({ x: 6, y: 50, w: 54, h: 44 }, 'shelter__menu shelter__menu--stack');
+      // After the pulling, a quiet fourth answer stands under the three: the way out is there,
+      // it just never announces itself.
+      if (coaxed > 0) {
+        box.append(
+          h('button', {
+            class: 'shelter__pick shelter__pick--quiet',
+            text: SHELTER.goChoice,
+            attrs: { type: 'button' },
+            on: {
+              click: () => {
+                box.remove();
+                ctx.witness.record({ scene: SCENE, kind: 'walked-away', trick: 'guilt-trip', data: { refusals: coaxed + 1 } });
+                void say(SHELTER.letGo(masculine), true).then(() => {
+                  if (alive) done();
+                });
+              },
+            },
+          }),
+        );
+      }
       for (const choice of choices) {
         box.append(
           h('button', {

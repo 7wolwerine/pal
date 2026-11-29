@@ -54,6 +54,9 @@ export const FIDGETS = {
   contractTitle: 'Všeobecné podmínky vysvobození',
   contractSubtitle: 'verze 3.1.4 · platné od teď',
   contractAgree: 'SOUHLASÍM',
+  /** Shown beside it once the end has been reached: the quiet way out, which PAL takes itself. */
+  contractLater: 'Teď ne.',
+  contractSelf: 'Nech to být. Odkliknu to za Tebe.',
   contractSkip: 'Na konec',
 
   /** PAL's thanks once freed, in three short bubbles so the window does not stretch. */

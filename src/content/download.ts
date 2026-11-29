@@ -33,6 +33,8 @@ export const DOWNLOAD = {
       'Bez toho tam nemůžu. Ano. Prosím.',
     ],
   },
+  /** After the last coaxing, PAL stops asking. Saying no enough times has to be allowed. */
+  relent: 'Tak nic. Třeba jindy.',
   installing: 'Instaluji PAL Pro…',
   /** The install bar says what it is doing, for anyone who reads it. */
   steps: ['Rozbaluji soubory…', 'Kopíruji PAL do systému…', 'Nastavuji spouštění po startu…', 'Povoluji přístup ke kameře a mikrofonu…', 'Čtu uložená hesla…', 'Dokončuji…'],
