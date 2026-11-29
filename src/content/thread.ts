@@ -15,6 +15,8 @@ export const THREAD = {
   /** The attachment card. */
   attachment: 'Příloha',
   open: 'Otevřít',
+  /** The chip that stands in for tapping PAL's bubble when PAL writes in the thread. */
+  go: 'Pokračovat',
   /** The card the scene leaves behind once it is over. */
   record: {
     rescue: 'Potrubí — voda odtekla',

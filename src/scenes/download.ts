@@ -17,6 +17,8 @@ const DOWNLOAD_MS = 6500;
  */
 export const download: GameScene = {
   id: SCENE,
+  // Nothing here but talking, so on a phone it belongs in the conversation itself.
+  talks: true,
   mount(ctx, done) {
     const { pal, profile, stage, witness } = ctx;
     let alive = true;
@@ -99,7 +101,9 @@ export const download: GameScene = {
         h('div', { class: 'row uac__buttons' }, yes, no),
       );
       // It pops up over the window, the way a system prompt does, so the window keeps its size.
-      ctx.window.el.append(box);
+      // On a phone this scene happens in the conversation and the window is not there, so the
+      // system's own box comes up over the page instead. That it is not PAL's is the point.
+      (ctx.window.el.isConnected && ctx.window.el.offsetParent !== null ? ctx.window.el : document.body).append(box);
       audio.click(62, 0.3);
       yes.focus();
       no.addEventListener('click', () => {
@@ -137,6 +141,7 @@ export const download: GameScene = {
       alive = false;
       cameo.abort();
       ctx.window.el.querySelector('.uac')?.remove();
+      document.body.querySelector(':scope > .uac')?.remove();
       stage.replaceChildren();
     };
   },

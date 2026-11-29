@@ -81,4 +81,9 @@ export interface GameScene extends Scene<GameContext> {
    * on a phone the scenes before it simply play; from it on they arrive as PAL's attachments.
    */
   readonly greets?: boolean;
+  /**
+   * A scene that is nothing but a conversation: PAL asks, the player answers. On a phone it is
+   * not shown in the computer's window at all — it happens in the thread.
+   */
+  readonly talks?: boolean;
 }

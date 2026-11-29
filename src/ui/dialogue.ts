@@ -13,6 +13,11 @@ const CONTINUE = 'Pokračovat';
  */
 export class Dialogue {
   readonly el: HTMLElement;
+  /**
+   * Where PAL's words go. By default its own bubble; in a conversation on a phone, the thread,
+   * which writes them as messages the player can scroll back through.
+   */
+  speaker: { say(text: string): Promise<void>; tap(): Promise<void> } | undefined;
   readonly #avatar: HTMLElement;
   readonly #name: HTMLElement;
   readonly #bubble: HTMLElement;
@@ -110,6 +115,7 @@ export class Dialogue {
 
   /** Blinks a cursor a few times, then types the line. For the very first greeting. */
   async blinkThenSay(text: string, blinks = 2): Promise<void> {
+    if (this.speaker) return this.speaker.say(text);
     const line = ++this.#line;
     this.#supersede();
     this.#skip = false;
@@ -135,6 +141,7 @@ export class Dialogue {
    * focusing it brings it into view if the window had scrolled away from it.
    */
   tapToContinue(): Promise<void> {
+    if (this.speaker) return this.speaker.tap();
     const line = this.#line;
     const bubble = this.#bubble;
     this.#cancelTap?.();
@@ -176,6 +183,7 @@ export class Dialogue {
 
   /** Types a line into the bubble and resolves when it is fully shown. */
   async say(text: string, msPerChar = 26): Promise<void> {
+    if (this.speaker) return this.speaker.say(text);
     const line = ++this.#line;
     this.#supersede();
     // A long line comes as a few bubbles, one after another; screen readers get it whole.

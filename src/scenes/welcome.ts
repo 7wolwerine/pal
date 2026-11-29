@@ -25,6 +25,8 @@ export const welcome: GameScene = {
   id: SCENE,
   // PAL speaks here for the first time; on a phone the conversation starts with it.
   greets: true,
+  // Nothing here but talking, so on a phone it belongs in the conversation itself.
+  talks: true,
   mount(ctx, done) {
     let alive = true;
     // BUG's visit walks the monitor, which outlives the scene: leaving the scene sends him off.

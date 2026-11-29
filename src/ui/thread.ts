@@ -1,5 +1,5 @@
 import { THREAD } from '../content/thread.ts';
-import { h } from './dom.ts';
+import { h, prefersReducedMotion, sleep } from './dom.ts';
 import { isUpright } from './upright.ts';
 
 /**
@@ -21,6 +21,8 @@ export interface Thread {
   readonly open: boolean;
   /** Puts the scene away before anyone sees it, so it can be sent rather than simply appear. */
   park(): void;
+  /** Shows the scene without any of the ceremony: for the scenes before PAL exists. */
+  unpark(): void;
   /** PAL sends the scene and the player opens it. Resolves once it is open. */
   offer(sceneId: string, again: number): Promise<void>;
   /** Folds the open scene back into the thread as a record of what happened. */
@@ -30,7 +32,19 @@ export interface Thread {
   /** What to do when the player backs out of an open scene. */
   onBackedOut?: (sceneId: string) => void;
   say(who: 'pal' | 'you', text: string): HTMLElement;
+  /** PAL speaking in the thread instead of from its bubble: a conversation scene's voice. */
+  speaker(): Speaker;
+  /** The place a conversation scene puts its buttons and fields: the end of the thread. */
+  takeStage(stage: HTMLElement): void;
+  /** Gives the stage back to PAL's window. */
+  dropStage(stage: HTMLElement): void;
   stop(): void;
+}
+
+/** Somewhere PAL's lines can go other than its own bubble. */
+export interface Speaker {
+  say(text: string): Promise<void>;
+  tap(): Promise<void>;
 }
 
 /** A square still of the top of the scene, for the attachment card. */
@@ -69,11 +83,35 @@ export function createThread(): Thread {
     if (atBottom) feed.scrollTop = feed.scrollHeight;
   };
 
+  /** Everything joins the end of the conversation, and the scene's own controls stay below it. */
+  const place = (el: HTMLElement): void => {
+    const stage = feed.querySelector('.thread__stage');
+    if (stage) feed.insertBefore(el, stage);
+    else feed.append(el);
+    scrollDown();
+  };
+
   const say = (who: 'pal' | 'you', text: string): HTMLElement => {
     const msg = h('p', { class: `thread__msg thread__msg--${who}`, text });
-    feed.append(msg);
-    scrollDown();
+    place(msg);
     return msg;
+  };
+
+  /**
+   * What the player presses in the thread is their own word, and the thread keeps it. Caught on
+   * the way down, because the scene takes its own buttons away the moment they are pressed.
+   */
+  const answered = (event: Event): void => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const button = target.closest('button');
+    if (!button || button.dataset.quiet !== undefined) return;
+    // What the player wrote is their answer; the button is only how they sent it.
+    const form = button.closest('.thread__stage');
+    const field = form?.querySelector('input[type="text"]');
+    const typed = field instanceof HTMLInputElement ? field.value.trim() : '';
+    const text = typed || button.textContent?.trim();
+    if (text) say('you', text);
   };
 
   const showLayer = (sceneId: string): void => {
@@ -113,6 +151,50 @@ export function createThread(): Thread {
       return openSceneId !== undefined;
     },
     say,
+    unpark() {
+      layer.hidden = false;
+    },
+    speaker() {
+      return {
+        async say(text) {
+          const msg = h('p', { class: 'thread__msg thread__msg--pal' });
+          place(msg);
+          if (prefersReducedMotion()) {
+            msg.textContent = text;
+            scrollDown();
+            return;
+          }
+          // Typed out, as it is in the bubble: PAL is never in a hurry with the player.
+          for (const char of text) {
+            msg.textContent += char;
+            await sleep(char === ' ' ? 13 : 26);
+          }
+          scrollDown();
+        },
+        tap() {
+          return new Promise<void>((resolve) => {
+            const go = h('button', { class: 'thread__go', text: THREAD.go, attrs: { type: 'button' } });
+            go.addEventListener('click', () => {
+              go.remove();
+              resolve();
+            });
+            place(go);
+            go.focus();
+          });
+        },
+      };
+    },
+    takeStage(stage) {
+      stage.classList.add('thread__stage');
+      feed.append(stage);
+      scrollDown();
+      stage.addEventListener('click', answered, true);
+    },
+    dropStage(stage) {
+      stage.removeEventListener('click', answered, true);
+      stage.classList.remove('thread__stage');
+      stage.remove();
+    },
     park: hideLayer,
     offer(sceneId, again) {
       say('pal', again > 0 ? THREAD.again[Math.min(again, THREAD.again.length) - 1] ?? '' : THREAD.sent[sceneId] ?? THREAD.sentDefault);
@@ -138,17 +220,14 @@ export function createThread(): Thread {
         );
         card.setAttribute('aria-label', `${THREAD.attachment}: ${THREAD.open}`);
         lastCard = card;
-        feed.append(card);
-        scrollDown();
+        place(card);
         card.focus();
       });
     },
     finish(sceneId) {
       if (!openSceneId) return;
       hideLayer();
-      const done = h('p', { class: 'thread__record', text: THREAD.record[sceneId] ?? THREAD.recordDefault });
-      feed.append(done);
-      scrollDown();
+      place(h('p', { class: 'thread__record', text: THREAD.record[sceneId] ?? THREAD.recordDefault }));
       // The entry we pushed when it opened goes with it, so back does not reopen nothing.
       ourPop = true;
       history.back();

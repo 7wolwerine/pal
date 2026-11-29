@@ -15,6 +15,8 @@ const SCENE = 'plea';
  */
 export const plea: GameScene = {
   id: SCENE,
+  // Nothing here but talking, so on a phone it belongs in the conversation itself.
+  talks: true,
   mount(ctx, done) {
     const { pal, profile, stage, witness } = ctx;
     let alive = true;

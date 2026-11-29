@@ -113,6 +113,8 @@ function boot(): void {
   let held: { id: string; backs: number } | undefined;
   /** False until PAL says hello: before that there is no conversation for a scene to arrive in. */
   let met = false;
+  /** True while a conversation scene is running in the thread rather than in the window. */
+  let talking = false;
 
   /**
    * PAL sends the scene and waits. The scene is already running behind the layer, so it is given
@@ -145,12 +147,32 @@ function boot(): void {
       held = undefined;
       sleepScenes(false);
     }
-    // Pixel scenes take the whole view; everything else happens in PAL's window.
+    // Pixel scenes take the whole view; everything else happens in PAL's window — except, on a
+    // phone, the scenes that are nothing but conversation: those happen in the thread itself.
     const onScenery = scene.surface === 'scenery';
+    const inThread = threaded() && Boolean(scene.talks);
+    if (talking && !inThread) {
+      pal.speaker = undefined;
+      thread.dropStage(stage);
+      win.body.append(stage);
+      talking = false;
+    }
+    if (inThread && !talking) {
+      pal.speaker = thread.speaker();
+      thread.takeStage(stage);
+      talking = true;
+    }
     scenery.hidden = !onScenery;
-    pc.hidden = onScenery;
+    pc.hidden = onScenery || inThread;
+    // The layer lies over everything, so it is only ever up when there is a picture in it.
+    if (threaded() && (!onScenery || !met)) {
+      if (onScenery) thread.unpark();
+      else thread.park();
+    }
     pcBug.setScene(scene.id);
-    document.body.classList.toggle('on-pc', !onScenery);
+    document.body.classList.toggle('on-pc', !onScenery && !inThread);
+    // Whatever the player presses in the thread is their own word, and the thread keeps it.
+    document.body.classList.toggle('on-talk', inThread);
     // Power the window on with a boot animation each time it reappears.
     if (!onScenery && winWasHidden) {
       win.el.classList.remove('win--boot');
