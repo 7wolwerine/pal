@@ -23,7 +23,8 @@
     flex-direction: column;
     gap: 10px;
     overflow-y: auto;
-    padding: max(16px, env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));
+    /* Room at the end for the music button, which floats over the bottom right corner. */
+    padding: max(16px, env(safe-area-inset-top)) 16px calc(64px + env(safe-area-inset-bottom));
     overscroll-behavior: contain;
     background-color: var(--desk);
     background-image: radial-gradient(var(--desk-dot) 1.5px, transparent 1.5px);
@@ -268,5 +269,28 @@ body.on-talk > .uac {
 
   body.on-turn .pc {
     visibility: hidden;
+  }
+}
+
+/* ---------- the card growing into the scene ----------
+   Both are the same picture, so the browser grows one into the other. Nothing here runs for a
+   player who asked for less motion: the scene simply opens. */
+::view-transition-group(pal-scene) {
+  animation-duration: 320ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+::view-transition-old(pal-scene),
+::view-transition-new(pal-scene) {
+  /* The two are different shapes; let the picture fill its frame at both ends. */
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }

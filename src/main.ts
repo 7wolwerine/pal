@@ -232,7 +232,11 @@ function boot(): void {
   const jumper = makeJumper(director, profile, pal, ctx);
   if (debug) showScene = addDebugArrows(director, jumper);
   // The cheat console: a semicolon opens it, in the real game too.
-  attachConsole({ window: win.el, profile, journey, jump: jumper });
+  // The cheat console opens with a semicolon, so a phone has no way in and no business with
+  // one. Where there is no hardware keyboard it is never built, not merely hidden.
+  if (matchMedia('(any-hover: hover) and (any-pointer: fine)').matches) {
+    attachConsole({ window: win.el, profile, journey, jump: jumper });
+  }
   if (jump) {
     fillDebugProfile(profile);
     debugBond(director.sceneIds, jump, profile, pal);

@@ -41,6 +41,9 @@ export interface Thread {
   stop(): void;
 }
 
+/** The one name the card and the open scene share while one grows into the other. */
+const SHARED = 'pal-scene';
+
 /** Somewhere PAL's lines can go other than its own bubble. */
 export interface Speaker {
   say(text: string): Promise<void>;
@@ -114,18 +117,38 @@ export function createThread(): Thread {
     if (text) say('you', text);
   };
 
-  const showLayer = (sceneId: string): void => {
-    openSceneId = sceneId;
-    layer.hidden = false;
-    feed.inert = true;
-    document.body.classList.add('on-thread-scene');
-    layer.focus();
+  const showLayer = (sceneId: string, from?: HTMLElement): void => {
+    const open = (): void => {
+      openSceneId = sceneId;
+      layer.hidden = false;
+      feed.inert = true;
+      document.body.classList.add('on-thread-scene');
+      layer.focus();
+    };
     ourPop = false;
     history.pushState({ pal: 'scene' }, '');
+    // The card and the scene are the same picture, so the browser can simply grow the one into
+    // the other. Where it cannot, or where the player asked for less motion, it just opens.
+    const start = document.startViewTransition?.bind(document);
+    if (!start || !from || prefersReducedMotion()) {
+      open();
+      return;
+    }
+    from.style.viewTransitionName = SHARED;
+    const shown = start(() => {
+      from.style.viewTransitionName = '';
+      layer.style.viewTransitionName = SHARED;
+      open();
+    });
+    void shown.finished.catch(() => {}).finally(() => {
+      layer.style.viewTransitionName = '';
+      from.style.viewTransitionName = '';
+    });
   };
 
   const hideLayer = (): void => {
     openSceneId = undefined;
+    layer.style.viewTransitionName = '';
     layer.hidden = true;
     feed.inert = false;
     document.body.classList.remove('on-thread-scene');
@@ -210,7 +233,7 @@ export function createThread(): Thread {
             attrs: { type: 'button' },
             on: {
               click: () => {
-                showLayer(sceneId);
+                showLayer(sceneId, card);
                 resolve();
               },
             },
