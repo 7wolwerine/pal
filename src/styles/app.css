@@ -48,7 +48,9 @@ body {
   background: var(--win);
   border: 3px solid var(--line);
   border-radius: var(--radius);
-  box-shadow: 0 var(--edge) 0 var(--line);
+  /* Even all the way round: a soft shadow lifts it off the page where a thick pink line along
+     the bottom used to, which read as a frame three pixels at the top and eight underneath. */
+  box-shadow: 0 6px 20px rgb(75 21 40 / 26%);
   overflow: hidden;
   animation: win-in 420ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
 }
@@ -871,7 +873,8 @@ body {
   position: relative;
   border: 3px solid var(--line);
   border-radius: var(--radius);
-  box-shadow: 0 var(--edge) 0 var(--line);
+  /* The same even edge as PAL's window: see .win. */
+  box-shadow: 0 6px 20px rgb(75 21 40 / 26%);
   background: var(--win);
   overflow: hidden;
 }

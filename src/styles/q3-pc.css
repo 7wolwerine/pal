@@ -66,7 +66,8 @@
   height: var(--pc-h);
   border: 3px solid var(--line);
   border-radius: var(--radius);
-  box-shadow: 0 var(--edge) 0 var(--line);
+  /* An even edge, like the window and the picture frame. */
+  box-shadow: 0 6px 20px rgb(75 21 40 / 26%);
   background: #f3e3c7;
 }
 

@@ -67,7 +67,7 @@
     overflow: hidden;
     border: 3px solid var(--line);
     border-radius: var(--radius);
-    box-shadow: 0 var(--edge) 0 var(--line);
+    box-shadow: 0 6px 20px rgb(75 21 40 / 26%);
     background: var(--win);
     color: var(--btn-ink);
     cursor: var(--cursor-hand);
@@ -75,7 +75,7 @@
 
   .thread__card:active {
     transform: translateY(2px);
-    box-shadow: 0 calc(var(--edge) - 2px) 0 var(--line);
+    box-shadow: 0 3px 12px rgb(75 21 40 / 26%);
   }
 
   .thread__shot {
