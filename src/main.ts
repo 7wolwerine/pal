@@ -19,6 +19,9 @@ import { createWindow } from './ui/window.ts';
 
 const THEME_COLOURS: Record<Theme, string> = { harmless: '#FBEAF0', revealed: '#060806' };
 
+/** How long the conversation is left in sight, in its new colours, before the reveal covers it. */
+const TURN_MS = 1600;
+
 function boot(): void {
   const app = document.getElementById('app');
   if (!app) throw new Error('Missing #app.');
@@ -171,6 +174,15 @@ function boot(): void {
     }
     pcBug.setScene(scene.id);
     document.body.classList.toggle('on-pc', !onScenery && !inThread);
+    // The reveal changes every colour in the game. On a phone the conversation is shown for a
+    // moment first, in the new cold ones, before the record takes the screen: everything the
+    // player read as friendly, in the light it was written in.
+    if (scene.final && threaded()) {
+      document.body.classList.add('on-turn');
+      window.setTimeout(() => document.body.classList.remove('on-turn'), TURN_MS);
+    } else {
+      document.body.classList.remove('on-turn');
+    }
     // Whatever the player presses in the thread is their own word, and the thread keeps it.
     document.body.classList.toggle('on-talk', inThread);
     // Power the window on with a boot animation each time it reappears.

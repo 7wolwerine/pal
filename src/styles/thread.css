@@ -257,3 +257,16 @@ body.on-talk > .uac {
     box-shadow: none;
   }
 }
+
+/* ---------- the turn ----------
+   For a moment at the reveal the conversation is still there and the computer's window is not:
+   the same thread, every colour of it now the cold one. Then the record takes the screen. */
+@media (orientation: portrait) and (max-width: 600px) {
+  body.on-turn .thread {
+    display: flex;
+  }
+
+  body.on-turn .pc {
+    visibility: hidden;
+  }
+}
