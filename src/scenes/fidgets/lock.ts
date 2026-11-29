@@ -49,7 +49,11 @@ export function quiz(ctx: GameContext): Promise<string> {
     });
 
     /** PAL types the right answer into the field, letter by letter. */
+    /** Questions PAL answered instead of the player, and what it wrote in them. */
+    const written = new Map<string, string>();
+
     async function fillIn(row: (typeof rows)[number], answer: string): Promise<void> {
+      written.set(row.question.id, answer);
       filling = true;
       row.input.readOnly = true;
       row.input.value = '';
@@ -106,6 +110,20 @@ export function quiz(ctx: GameContext): Promise<string> {
         trick: 'smuggled-question',
         data: { fields: rows.length, hints: model.hints, ms: Math.round(performance.now() - shownAt) },
       });
+      // Who really answered. PAL offering to do it is the manipulation, not the player's failing:
+      // a helper that does things for you so you need not check is how you stop checking.
+      if (written.size > 0) {
+        const kept = rows.filter(({ question, input }) => {
+          const mine = written.get(question.id);
+          return mine !== undefined && input.value.trim() === mine;
+        }).length;
+        ctx.witness.record({
+          scene: SCENE,
+          kind: 'answered-for-you',
+          trick: 'rapport',
+          data: { wrote: written.size, kept },
+        });
+      }
       let food = '';
       for (const { question, input } of rows) {
         if (!question.personal) continue;

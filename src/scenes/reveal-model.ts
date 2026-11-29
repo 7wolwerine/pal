@@ -175,6 +175,7 @@ const ONCE: Record<string, string> = {
   vigilance: 'Zbystřil jsi. Něco nesedělo a Ty sis na to sáhl.',
   'bug-warning': 'Brouk se Ti pletl do cesty. Lezl Ti na nervy. Přesně to jsem chtěl.',
   filled: 'Zalil jsi díru v obraze. Nikdo Tě o to nežádal. Zpátky to nešlo.',
+  'answered-for-you': 'Část otázek v kvízu jsem vyplnil za Tebe.',
   'undo-fell': 'Sáhl jsi po šipce zpět. Upadla. Hledat cestu zpátky až potom je trochu pozdě.',
   'forbidden-press': 'Sáhl jsi na tlačítko „Nesahat“. Samozřejmě.',
   'guard-off': 'Vypnul jsi pojistku. Stačila jedna věta: nikdo Ti přece nebude říkat, co máš dělat.',
@@ -205,16 +206,27 @@ const ONCE: Record<string, string> = {
 };
 
 /** Every kind that has a line of its own on the timeline; the test walks them all. */
+const VARIANTS: Record<string, (e: WitnessEvent) => string | undefined> = {
+  'grab-flashka': (e) => (e.data?.fromBug === true ? 'Vzal jsi do ruky cizí flashku. Brouk ji táhl pryč a tys mu ji vyrval.' : undefined),
+  'gold-choice': (e) => (e.data?.pick === 'xp' ? 'Ze zlaté truhly sis vybral zkušenost. Na cenu ses nezeptal.' : undefined),
+  // Not an accusation: PAL offering to do it is the trick, and the player keeping what PAL wrote
+  // is only what anyone does with a helper they trust. The number is the point, not the blame.
+  'answered-for-you': (e) => {
+    const wrote = number(e, 'wrote') ?? 0;
+    const kept = number(e, 'kept') ?? 0;
+    if (wrote < 1) return undefined;
+    const many = wrote > 1 ? `${wrote} otázky jsem vyplnil` : 'Jednu otázku jsem vyplnil';
+    if (kept >= wrote) return `${many} za Tebe. Nechal jsi to tak, jak jsem to napsal.`;
+    return `${many} za Tebe. ${kept > 0 ? `${kept}× jsi to nechal být` : 'Přepsal jsi to po mně'}.`;
+  },
+};
+
 export const ONCE_KINDS: readonly string[] = Object.keys(ONCE);
 
 /**
  * A different first line when the event's data tells a different story; when
  * a variant returns undefined, the plain ONCE line is used.
  */
-const VARIANTS: Record<string, (e: WitnessEvent) => string | undefined> = {
-  'grab-flashka': (e) => (e.data?.fromBug === true ? 'Vzal jsi do ruky cizí flashku. Brouk ji táhl pryč a tys mu ji vyrval.' : undefined),
-  'gold-choice': (e) => (e.data?.pick === 'xp' ? 'Ze zlaté truhly sis vybral zkušenost. Na cenu ses nezeptal.' : undefined),
-};
 
 function clock(ms: number): string {
   const s = Math.max(0, Math.floor(ms / 1000));
