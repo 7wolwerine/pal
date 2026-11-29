@@ -9,6 +9,7 @@ import { Dialogue } from './ui/dialogue.ts';
 import { h } from './ui/dom.ts';
 import { attachConsole } from './ui/console.ts';
 import { createJourney } from './ui/journey.ts';
+import { leaveWindow } from './ui/leave.ts';
 import { minimizeWindow } from './ui/minimize.ts';
 import { createPc } from './ui/pc.ts';
 import { attachPcBug } from './ui/pc-bug.ts';
@@ -39,17 +40,45 @@ function boot(): void {
       return;
     }
     if (button === 'close') {
-      // Clingy once the player has bonded with the assistant, playful before.
+      // Clingy once the player has bonded with the assistant, playful before. The lines
+      // are a ladder, not a loop: the last one gives way and the window really closes.
+      // Holding out has to work, or the game teaches that resisting is pointless.
       const lines = profile.bonded ? WINDOW_REACTIONS.closeHard : WINDOW_REACTIONS.closeSoft;
-      void pal.say(lines[closeTries % lines.length] ?? '');
+      const last = closeTries >= lines.length - 1;
+      void pal.say(lines[Math.min(closeTries, lines.length - 1)] ?? '');
       closeTries++;
+      if (!last) return shake();
+      const screen = win.el.closest<HTMLElement>('.pc__screen');
+      if (!screen) return;
+      witness.record({
+        scene: director?.currentId ?? 'boot',
+        kind: 'window-left',
+        trick: 'guilt-trip',
+        data: { tries: closeTries, bonded: Boolean(profile.bonded) },
+      });
+      // Nothing runs while nobody is watching: the scene must not go on without them.
+      sleepScenes(true);
+      leaveWindow(win.el, screen, (awayMs) => {
+        sleepScenes(false);
+        witness.record({
+          scene: director?.currentId ?? 'boot',
+          kind: 'window-back',
+          data: { seconds: Math.round(awayMs / 1000), tries: closeTries },
+        });
+        void pal.say(WINDOW_REACTIONS.back);
+      });
+      return;
     }
-    // Maximize (and every button) gives the window a frustrated shake.
+    shake();
+  });
+
+  /** Maximize (and every button that refuses) gives the window a frustrated shake. */
+  function shake(): void {
     win.el.classList.remove('win--nope', 'win--boot');
     // Reading a layout property restarts the animation when the class comes back.
     void win.el.offsetWidth;
     win.el.classList.add('win--nope');
-  });
+  }
   // The shake is over: drop its class, so it never fights a later animation (minimise, crash).
   win.el.addEventListener('animationend', (event) => {
     if (event.target === win.el && win.el.classList.contains('win--nope')) win.el.classList.remove('win--nope');

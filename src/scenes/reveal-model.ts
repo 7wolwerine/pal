@@ -170,6 +170,8 @@ const ONCE: Record<string, string> = {
   saved: 'Zachránil jsi mě. Teď jsme spolu svázaní.',
   sheltered: 'Zachránil jsi mě před zimou. Bylo Ti u toho hezky, viď?',
   'declined-email': 'E-mail jsi mi nedal. Ale zkoušel jsem to.',
+  'window-left': 'Zavřel jsi mě. Trvalo mi to, než jsem povolil, ale povolil jsem.',
+  'window-back': 'Zavřel jsi mě. A pak sis mě sám otevřel.',
   'saved-image': 'Uložil sis obrázek. Nebyl to jen obrázek.',
   'window-button': 'Chtěl jsi odejít. Nepustil jsem Tě.',
   vigilance: 'Zbystřil jsi. Něco nesedělo a Ty sis na to sáhl.',
@@ -211,6 +213,21 @@ const VARIANTS: Record<string, (e: WitnessEvent) => string | undefined> = {
   'grab-flashka': (e) => (e.data?.fromBug === true ? 'Vzal jsi do ruky cizí flashku. Brouk ji táhl pryč a tys mu ji vyrval.' : undefined),
   'gold-choice': (e) => (e.data?.pick === 'xp' ? 'Ze zlaté truhly sis vybral zkušenost. Na cenu ses nezeptal.' : undefined),
   consent: (e) => (e.data?.byPal === true ? 'Podmínky jsi neodklikl. Odklikl jsem je za Tebe.' : undefined),
+  // Not an accusation either way: holding out worked, and coming back is what anyone
+  // does. The two numbers are the point — that is what it cost and what it took.
+  'window-left': (e) => {
+    const tries = number(e, 'tries');
+    if (tries === undefined) return undefined;
+    return `Zmáčkl jsi křížek ${tries}×, než jsem povolil. Většina lidí to vzdá dřív.`;
+  },
+  'window-back': (e) => {
+    const seconds = number(e, 'seconds');
+    const tries = number(e, 'tries');
+    if (seconds === undefined) return undefined;
+    const away = seconds < 60 ? `${seconds} vteřin` : `${Math.round(seconds / 60)} minut`;
+    const out = tries === undefined ? 'Zavřel jsi mě' : `Zavřel jsi mě na ${tries}. pokus`;
+    return `${out}. Pryč jsi byl ${away}. Pak sis mě otevřel sám — nemusel jsem o to říct.`;
+  },
   // Not an accusation: PAL offering to do it is the trick, and the player keeping what PAL wrote
   // is only what anyone does with a helper they trust. The number is the point, not the blame.
   'answered-for-you': (e) => {

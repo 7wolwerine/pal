@@ -3341,3 +3341,26 @@ body {
   width: min(100%, calc((100svh - 88px) * var(--scene-ar, 1.6)));
   margin-inline: auto;
 }
+
+/* ---------- a real close: the window goes, and nothing calls the player back ----------
+   The counterpart of the minimise above. That one drops into the taskbar and then nags;
+   this one simply leaves, and the button it leaves behind does nothing to draw the eye. */
+
+.win.win--gone {
+  animation: win-gone 240ms ease-in forwards;
+  pointer-events: none;
+}
+
+@keyframes win-gone {
+  to {
+    transform: scale(0.96);
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+/* No pop, no colour: it waits to be noticed rather than asking to be. */
+.pc__tab--quiet {
+  background: #8d8d8d;
+  animation: none;
+}
