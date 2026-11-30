@@ -636,7 +636,7 @@
   /* Granny's hand on the envelope, sized from the envelope rather than the window: at 1.7vw of
      a 390px screen it came out at the 7px floor, which is not handwriting, it is a smudge. */
   body:not(.on-pc) .mb-sender {
-    font-size: clamp(11px, 3.3vw, 15px);
+    font-size: clamp(14px, 4.3vw, 19px);
   }
 
   /*
