@@ -434,6 +434,19 @@ export function createPc(win: HTMLElement): HTMLElement {
     return el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || (el instanceof HTMLElement && el.isContentEditable);
   };
 
+  /*
+   * Centring an odd height in an even one (or the other way about) puts the whole computer on
+   * half a pixel, and then its window's bottom border is drawn across two rows of pixels and
+   * comes out as a pale line under the frame. Nothing above can help: the half comes from the
+   * centring itself. So after each layout the frame is nudged back onto the pixel grid.
+   */
+  function snap(): void {
+    pc.style.transform = '';
+    const top = pc.getBoundingClientRect().top;
+    const off = top - Math.round(top);
+    if (off) pc.style.transform = `translateY(${-off}px)`;
+  }
+
   function relayout(): void {
     const w = viewW();
     const h = viewH();
@@ -489,6 +502,7 @@ export function createPc(win: HTMLElement): HTMLElement {
     }
     // Only while it is seen: the desktop is shared, and painting it here measures it for the PC.
     if (visible()) paint();
+    requestAnimationFrame(snap);
   }
 
   /* ---------- running only while it can be seen ---------- */
