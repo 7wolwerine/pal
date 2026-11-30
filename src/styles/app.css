@@ -1066,9 +1066,26 @@ body {
   opacity: 1;
 }
 
+.mute {
+  display: grid;
+  place-items: center;
+}
+
+/* Muted: the note is struck through, which a drawn one needs drawing. The button is already
+   positioned, so the stroke hangs off it without touching how it is placed. */
 .mute--off {
-  text-decoration: line-through;
   opacity: 0.55;
+}
+
+.mute--off::after {
+  content: '';
+  position: absolute;
+  left: 7px;
+  right: 7px;
+  height: 3px;
+  border-radius: 2px;
+  background: currentColor;
+  transform: rotate(-35deg);
 }
 
 .mute:focus-visible {

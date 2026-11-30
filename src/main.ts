@@ -121,8 +121,13 @@ function boot(): void {
   const mute = h('button', {
     class: 'mute',
     attrs: { type: 'button', 'aria-label': 'Ztlumit hudbu', 'aria-pressed': 'false' },
-    text: '♪',
   });
+  // A drawn note rather than the character: a typeface's own is thin, and whatever weight it is
+  // asked for it stays thin. This one is a head and a stem, and nothing else.
+  mute.innerHTML =
+    '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">' +
+    '<path fill="currentColor" d="M15 3h3v12.2a4.6 4.6 0 1 1-3-4.3V3Z"/>' +
+    '</svg>';
   mute.addEventListener('click', () => {
     audio.setMuted(!audio.muted);
     mute.setAttribute('aria-pressed', String(audio.muted));
