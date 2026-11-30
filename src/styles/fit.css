@@ -475,9 +475,11 @@
    (win-in, from transparent) must not run again when the boot class is taken off at the end, or
    the window vanishes for a moment and fades back in: the blink after every return to it.
    The window's own animations are let through: the shake when it refuses to close (win--nope)
-   and the drop into the taskbar when it is minimised (win--min), which this rule used to cancel
-   because it is more specific than the one that sets them. */
-:root:not([data-theme='revealed']) .pc__screen > .win:not(.win--boot):not(.win--nope):not(.win--min) {
+   the drop into the taskbar when it is minimised (win--min), and its going when PAL finally
+   lets the player close it (win--gone), all of which this rule used to cancel because it is
+   more specific than the one that sets them. Cancelled, the window kept its place and its
+   `pointer-events: none`, so the screen looked whole and answered nothing. */
+:root:not([data-theme='revealed']) .pc__screen > .win:not(.win--boot):not(.win--nope):not(.win--min):not(.win--gone) {
   animation: none;
 }
 
