@@ -639,6 +639,9 @@
 
   body:not(.on-pc) .scenery > .scene {
     width: min(100%, calc(var(--view-h, 100svh) * var(--scene-ar, 1.6)));
+    /* Narrower than the screen whenever the height is what bounds it; without this it sits
+       against the left edge and leaves the whole gap, as one seam, down the right. */
+    margin-inline: auto;
     border: 0;
     border-radius: 0;
     box-shadow: none;

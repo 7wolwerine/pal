@@ -495,7 +495,10 @@ function paintTree(g: G, t: number, motion: boolean, picked: number): void {
     const turn = Math.floor(t / 2600);
     const since = t % 2600;
     const apple = APPLES[picked + (turn % Math.max(1, APPLES.length - picked))];
-    if (apple && since < 420) paintTwinkle(g, apple[0] + 1, apple[1] + 1, since < 140 || since > 280 ? 1 : 2, C.white);
+    // A glint at the apple's shoulder, not over the top of it: the cross is three pixels wide
+    // at its smallest and the apple is three pixels across, so centred it swallows the fruit —
+    // which upright, where the tree is drawn larger again, reads as a white cross in the crown.
+    if (apple && since < 420) paintTwinkle(g, apple[0] + 3, apple[1] - 1, 0, C.white);
   }
 }
 
