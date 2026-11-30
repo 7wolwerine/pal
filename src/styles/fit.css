@@ -637,11 +637,26 @@
     font-size: clamp(11px, 3.3vw, 15px);
   }
 
+  /*
+   * The picture fills the width of the phone, and whatever will not fit in the height is taken
+   * off the top, where there is sky to spare. Fitting it to the height instead left a band of
+   * flat colour down each side with the landscape chopped off against it, and a hairline of the
+   * scene's own background at its edge. A quarter of the picture is sky; a tenth of it is a
+   * cheaper loss than that.
+   */
+  body:not(.on-pc) .scenery {
+    /* Anchored to the foot of what can be seen, overflowing upward into the crop. Grid
+       alignment will not do it: a browser refuses to push an item that overflows its track,
+       and quietly leaves it at the start instead. */
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+  }
+
   body:not(.on-pc) .scenery > .scene {
-    width: min(100%, calc(var(--view-h, 100svh) * var(--scene-ar, 1.6)));
-    /* Narrower than the screen whenever the height is what bounds it; without this it sits
-       against the left edge and leaves the whole gap, as one seam, down the right. */
-    margin-inline: auto;
+    width: 100%;
     border: 0;
     border-radius: 0;
     box-shadow: none;

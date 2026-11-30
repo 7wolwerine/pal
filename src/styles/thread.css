@@ -128,7 +128,10 @@
     height: var(--view-h, 100svh);
     z-index: 40;
     display: grid;
-    place-items: center;
+    /* The picture fills the width and is taller than the screen: the foot of it is what must
+       stay, so the top is what goes. */
+    place-items: end center;
+    overflow: hidden;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     background-color: var(--scene-bg-top, var(--desk));
     background-image: linear-gradient(
