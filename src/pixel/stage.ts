@@ -108,6 +108,34 @@ export class PixelStage {
     const bottom = edge(this.height - 1);
     if (top) root.setProperty('--scene-bg-top', top);
     if (bottom) root.setProperty('--scene-bg-bottom', bottom);
+
+    /*
+     * The same for the sides, which a flat colour cannot do: the left edge of a garden runs
+     * sky, hills, grass from top to bottom. Each side is read at a dozen heights and handed to
+     * the page as a gradient, so the bands beside the picture carry its own horizon on and
+     * there is no line where it stops.
+     */
+    const column = (x: number): string | undefined => {
+      const steps = 12;
+      const stops: string[] = [];
+      for (let i = 0; i <= steps; i++) {
+        const y = Math.min(this.height - 1, Math.round((i / steps) * (this.height - 1)));
+        let pixel: Uint8ClampedArray;
+        try {
+          pixel = this.#g.getImageData(x, y, 1, 1).data;
+        } catch {
+          return undefined;
+        }
+        const [r, g, b, a] = pixel;
+        if (!a) return undefined;
+        stops.push(`rgb(${r} ${g} ${b}) ${Math.round((i / steps) * 1000) / 10}%`);
+      }
+      return `linear-gradient(to bottom, ${stops.join(', ')})`;
+    };
+    const left = column(0);
+    const right = column(this.width - 1);
+    if (left) root.setProperty('--scene-edge-left', left);
+    if (right) root.setProperty('--scene-edge-right', right);
   }
 
   stop(): void {

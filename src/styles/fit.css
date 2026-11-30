@@ -640,28 +640,43 @@
   }
 
   /*
-   * The picture fills the width of the phone, and whatever will not fit in the height is taken
-   * off the top, where there is sky to spare. Fitting it to the height instead left a band of
-   * flat colour down each side with the landscape chopped off against it, and a hairline of the
-   * scene's own background at its edge. A quarter of the picture is sky; a tenth of it is a
-   * cheaper loss than that.
+   * The whole picture is shown: it is fitted to what can be seen of the height, and whatever is
+   * left over at the sides carries the picture's own edges on (src/pixel/stage.ts reads a dozen
+   * colours down each side and hands them over as a gradient). Cropping to fill the width
+   * instead cost a tenth of every scene and made them all look held up to the face.
    */
   body:not(.on-pc) .scenery {
-    /* Anchored to the foot of what can be seen, overflowing upward into the crop. Grid
-       alignment will not do it: a browser refuses to push an item that overflows its track,
-       and quietly leaves it at the start instead. */
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    left: 0;
     width: 100%;
   }
 
   body:not(.on-pc) .scenery > .scene {
-    width: 100%;
+    width: min(100%, calc(var(--view-h, 100svh) * var(--scene-ar, 1.6)));
+    margin-inline: auto;
     border: 0;
     border-radius: 0;
     box-shadow: none;
+  }
+
+  /* The bands beside the picture, each the colour of the edge it stands against. */
+  body:not(.on-pc) .scenery::before,
+  body:not(.on-pc) .scenery::after {
+    content: '';
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    z-index: -1;
+    width: 50vw;
+    pointer-events: none;
+  }
+
+  body:not(.on-pc) .scenery::before {
+    left: 0;
+    background: var(--scene-edge-left, var(--scene-bg-top, var(--desk)));
+  }
+
+  body:not(.on-pc) .scenery::after {
+    right: 0;
+    background: var(--scene-edge-right, var(--scene-bg-top, var(--desk)));
   }
 
   /* No phone is exactly the shape of a picture. What is left over above and below it takes the

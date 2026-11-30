@@ -116,13 +116,13 @@ export function layoutMailbox(upright: boolean): void {
     STAGE_HEIGHT = 204;
     PATH_TOP = 110;
     // The cottage keeps its own drawing, moved down under a quarter of sky.
-    MOVE = { house: [-4, 38], tree: [-177, 92, 1.35], pot: [66, 43], box: [-50, 100], bush: [-132, 103] };
+    MOVE = { house: [-4, 38], tree: [-128, 104], pot: [66, 43], box: [-50, 100], bush: [-132, 103] };
     SOURCE = { tree: [130, 8, 34, 60] };
     CHIMNEY_RECT = { x: 60, y: 40, w: 12, h: 16 };
     ROOF_SPOT = { x: 32, y: 52 };
     DOOR_RECT = { x: 38, y: 85, w: 16, h: 26 };
-    TREE_RECT = { x: 3, y: 108, w: 36, h: 42 };
-    TREE_FOOT = 178;
+    TREE_RECT = { x: 4, y: 116, w: 28, h: 32 };
+    TREE_FOOT = 168;
     POT_RECT = { x: 73, y: 118, w: 14, h: 18 };
     MAILBOX_RECT = { x: 62, y: 154, w: 28, h: 32 };
     MAIL_SLOT = { x: 71, y: 166 };

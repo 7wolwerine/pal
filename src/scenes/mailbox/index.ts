@@ -471,7 +471,7 @@ export const mailbox: GameScene = {
       for (const thing of things) thing.paint();
 
       // Walked up the garden past the tree: it stands between them and us, so it goes on last.
-      if (behindTree(charY, charX, HERO_WIDTH)) paintTreeOver(g, t, motion, treePokes);
+      if (behindTree(charY, charX, HERO_WIDTH)) paintTreeOver(g, t, motion, fallen.length);
 
       // Whatever ran out of the bush dashes off across the garden and is gone. It leaves by
       // whichever side it has room for: upright the bush is on the left, and running left put
