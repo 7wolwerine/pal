@@ -1,7 +1,7 @@
 import { FEMININE, PLEA, type NeedKey } from '../content/plea.ts';
 import { lean, type GameScene } from '../game.ts';
 import { kindlyAsked, kindlyObeyed } from '../core/kindly.ts';
-import { h } from '../ui/dom.ts';
+import { focusField, h } from '../ui/dom.ts';
 import { PleaFlow, makeCode, sameCode, type PleaChoice } from './plea-model.ts';
 
 const SCENE = 'plea';
@@ -164,13 +164,13 @@ export const plea: GameScene = {
           event.preventDefault();
           if (!sameCode(input.value, code)) {
             error.textContent = PLEA.codeWrong;
-            input.focus();
+            focusField(input);
             return;
           }
           resolve();
         });
         stage.replaceChildren(form);
-        input.focus();
+        focusField(input);
       });
     }
 

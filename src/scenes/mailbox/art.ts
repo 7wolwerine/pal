@@ -57,13 +57,45 @@ let MOVE = {
   bush: [0, 0],
 };
 
-function group(g: G, by: readonly number[], draw: () => void): void {
+/** Where a piece that is drawn bigger lives in its own drawing, so it can be copied out of it. */
+let SOURCE: Readonly<Record<string, readonly number[]>> = {};
+const bigger = new Map<string, HTMLCanvasElement>();
+
+function group(g: G, by: readonly number[], draw: (ctx: G) => void, piece = ''): void {
   const [dx = 0, dy = 0, scale = 1] = by;
-  if (dx === 0 && dy === 0 && scale === 1) return draw();
+  const from = SOURCE[piece];
+  if (scale === 1 || !from) {
+    if (dx === 0 && dy === 0) return draw(g);
+    g.save();
+    g.translate(dx, dy);
+    draw(g);
+    g.restore();
+    return;
+  }
+  /*
+   * Pixel art does not take kindly to being scaled by a fraction: every one-pixel rectangle
+   * lands on a fraction of a pixel, so the edges blur and seams open between them. Draw it at
+   * the size it was drawn for, then blow that picture up with the smoothing turned off, which
+   * is the only kind of enlargement pixels survive.
+   */
+  const [sx = 0, sy = 0, sw = 1, sh = 1] = from;
+  let made = bigger.get(piece);
+  if (!made) {
+    made = document.createElement('canvas');
+    made.width = sw;
+    made.height = sh;
+    bigger.set(piece, made);
+  }
+  const small = made.getContext('2d');
+  if (!small) return;
+  small.clearRect(0, 0, sw, sh);
+  small.save();
+  small.translate(-sx, -sy);
+  draw(small);
+  small.restore();
   g.save();
-  g.translate(dx, dy);
-  if (scale !== 1) g.scale(scale, scale);
-  draw();
+  g.imageSmoothingEnabled = false;
+  g.drawImage(made, dx + sx * scale, dy + sy * scale, sw * scale, sh * scale);
   g.restore();
 }
 
@@ -83,6 +115,7 @@ export function layoutMailbox(upright: boolean): void {
     PATH_TOP = 110;
     // The cottage keeps its own drawing, moved down under a quarter of sky.
     MOVE = { house: [-4, 38], tree: [-177, 92, 1.35], pot: [66, 43], box: [-50, 100], bush: [-132, 103] };
+    SOURCE = { tree: [130, 8, 34, 60] };
     CHIMNEY_RECT = { x: 60, y: 40, w: 12, h: 16 };
     ROOF_SPOT = { x: 32, y: 52 };
     DOOR_RECT = { x: 38, y: 85, w: 16, h: 26 };
@@ -101,14 +134,15 @@ export function layoutMailbox(upright: boolean): void {
     CHARACTER_AT_MAILBOX = { x: 42, y: 172 };
     // The envelope keeps its own shape and sits low, so the letter has the whole upper half of
     // the phone to slide up into: that room is the point of holding it this way round.
-    ENVELOPE = { x: 8, y: 146, w: 80, h: 32 };
-    SEAL = { x: 48, y: 160 };
-    SEAL_RECT = { x: 34, y: 148, w: 28, h: 26 };
+    ENVELOPE = { x: 8, y: 142, w: 80, h: 40 };
+    SEAL = { x: 48, y: 162 };
+    SEAL_RECT = { x: 34, y: 150, w: 28, h: 26 };
     return;
   }
   STAGE_WIDTH = 160;
   STAGE_HEIGHT = 100;
   MOVE = { house: [0, 0], tree: [0, 0], pot: [0, 0], box: [0, 0], bush: [0, 0] };
+  SOURCE = {};
   MAILBOX_RECT = { x: 112, y: 54, w: 28, h: 32 };
   MAIL_SLOT = { x: 121, y: 66 };
   FEET_Y = 91;
@@ -303,22 +337,13 @@ function cottage(g: G, time: number, rise = 16): void {
   px(g, C.pink, 50, 45, 1, 1);
 }
 
-/** Rolling country behind the cottage: soft mounds along the horizon, not a stepped band. */
+/** The country behind the cottage: low steps along the horizon, the way the wide garden has it. */
 function hills(g: G, width: number, baseY: number): void {
   px(g, C.hill, 0, baseY - 6, width, 8);
-  for (const [at, w, h] of [
-    [12, 38, 12],
-    [44, 50, 17],
-    [84, 32, 10],
-  ] as const) {
-    for (let i = -w / 2; i <= w / 2; i++) {
-      // A dome, so the skyline curves instead of stepping.
-      const k = 1 - (2 * i / w) ** 2;
-      if (k <= 0) continue;
-      const top = Math.round(baseY - 6 - h * k);
-      px(g, C.hill, at + i, top, 1, baseY - top);
-    }
-  }
+  px(g, C.hill, 52, baseY - 10, 44, 5);
+  px(g, C.hill, 62, baseY - 13, 24, 4);
+  px(g, C.hill, 0, baseY - 9, 30, 4);
+  px(g, C.hill, 6, baseY - 12, 14, 4);
 }
 
 /** Grass tufts and flowers for the upright garden, scattered clear of the path. */
@@ -388,18 +413,18 @@ function paintBackdropUpright(g: G, time: number, motion: boolean, picked: numbe
     px(g, colour === C.white ? C.yellow : C.white, x + nod, y, 1, 1);
   });
 
-  group(g, MOVE.house, () => {
-    fence(g, 4, 20);
-    fence(g, 84, 100);
-    cottage(g, time, 34);
+  group(g, MOVE.house, (ctx) => {
+    fence(ctx, 4, 20);
+    fence(ctx, 84, 100);
+    cottage(ctx, time, 34);
   });
   // Down the garden from the cottage, so it stands in front of it and of its fence.
-  group(g, MOVE.tree, () => paintTree(g, time, motion, picked));
+  group(g, MOVE.tree, (ctx) => paintTree(ctx, time, motion, picked), 'tree');
 }
 
 /** A mailbox on a post that stands on the top edge of the path. */
 export function paintMailbox(g: G, flagUp: boolean): void {
-  group(g, MOVE.box, () => paintMailboxAt(g, flagUp));
+  group(g, MOVE.box, (ctx) => paintMailboxAt(ctx, flagUp));
 }
 
 function paintMailboxAt(g: G, flagUp: boolean): void {
@@ -569,7 +594,7 @@ export function paintTwinkle(g: G, x: number, y: number, size: number, colour: s
 
 /** A little potted plant on the grass, bottom-left. `blooms` adds flowers to it. */
 export function paintPlant(g: G, blooms = 0): void {
-  group(g, MOVE.pot, () => paintPlantAt(g, blooms));
+  group(g, MOVE.pot, (ctx) => paintPlantAt(ctx, blooms));
 }
 
 function paintPlantAt(g: G, blooms = 0): void {
@@ -663,21 +688,19 @@ export function paintSmallEnvelope(g: G, x: number, y: number): void {
  */
 const ENV = {
   paper: '#fff6e0',
-  shade: '#ecd9b2',
-  inside: '#b99a63',
-  seam: '#c2a271',
-  edge: '#a98a55',
+  shade: '#f3e4c2',
+  inside: '#e9d3a3',
+  edge: '#d4b67c',
   red: '#e24b4a',
   blue: '#4f8fd6',
 } as const;
 
-/** The red-and-blue airmail stripes along an edge, across or down it. */
-function airmail(g: G, x: number, y: number, len: number, thick: number, down = false): void {
-  for (let i = 0; i < len; i++) {
-    const c = Math.floor(i / 3) % 2 ? ENV.blue : ENV.red;
+/** The red-and-blue airmail stripes along an edge. */
+function airmail(g: G, x: number, y: number, w: number, h: number): void {
+  for (let i = 0; i < w; i++) {
+    const c = Math.floor((i + 0) / 3) % 2 ? ENV.blue : ENV.red;
     if (i % 3 === 2) continue;
-    if (down) px(g, c, x, y + i, thick, 1);
-    else px(g, c, x + i, y, 1, thick);
+    px(g, c, x + i, y, 1, h);
   }
 }
 
@@ -746,68 +769,25 @@ function paintEnvelopeBody(g: G, fromY: number, toY: number): void {
   g.globalAlpha = 0.22;
   px(g, INK, x + 2, y + 4, w, h);
   g.globalAlpha = 1;
-
-  /*
-   * The back of an envelope: three flaps folded in to a point, one from each side and one up
-   * from the bottom. The fourth, the one that was sealed, has been torn up and is gone, so the
-   * top is the pocket's own mouth — which is where the letter comes out.
-   *
-   * The flaps have to differ in value or the whole thing reads as one pale slab: the bottom one
-   * catches the light, the side ones lie a shade darker under it, and the mouth is properly
-   * dark, because it is a hole. The seams are drawn as runs rather than a pixel a row, or at
-   * these shallow angles they break into dots.
-   */
-  /*
-   * Side flaps are narrow: they lap over the edges, they do not meet in the middle. Running
-   * them to a point at the centre makes a great X across the whole thing, which is what a
-   * ribbon looks like, not an envelope. The bottom flap is the big one, with sloping shoulders.
-   */
-  const reachMax = Math.round(w * 0.3);
-  const apex = Math.round(h * 0.52);
-  const reachAt = (row: number): number => {
-    const t = row <= apex ? row / apex : (h - 1 - row) / Math.max(1, h - 1 - apex);
-    return Math.round(reachMax * Math.max(0, Math.min(1, t)));
-  };
-
-  // The body, then the pocket's mouth across the top: a hole, so properly dark.
-  px(g, ENV.shade, x, y, w, h);
-  px(g, ENV.inside, x + 1, y + 1, w - 2, 3);
-  px(g, ENV.seam, x + 1, y + 4, w - 2, 1);
-
-  let was = reachAt(0);
-  for (let row = 4; row < h; row++) {
-    const reach = reachAt(row);
-    const middle = w - reach * 2;
-    // Below the shoulders the bottom flap lies over everything and catches the light.
-    if (row >= apex && middle > 0) px(g, ENV.paper, x + reach, y + row, middle, 1);
-    // The seams, carried across however far each fold moved since the row above.
-    const run = Math.max(1, Math.abs(reach - was));
-    const from = Math.min(reach, was);
-    if (middle > 0 && reach > 0) {
-      px(g, ENV.seam, x + from, y + row, run, 1);
-      px(g, ENV.seam, x + w - from - run, y + row, run, 1);
-    }
-    was = reach;
+  px(g, ENV.edge, x - 1, y, w + 2, h);
+  px(g, ENV.edge, x, y - 1, w, h + 2);
+  px(g, ENV.paper, x, y, w, h);
+  airmail(g, x + 3, y + h - 3, w - 6, 2);
+  airmail(g, x + 3, y + 1, w - 6, 2);
+  // the side flaps folded in, meeting the bottom flap
+  for (let i = 2; i < 22; i++) {
+    const hh = Math.round(i * 0.8);
+    px(g, ENV.shade, x + i, y + h - 4 - hh, 1, hh);
+    px(g, ENV.shade, x + w - 1 - i, y + h - 4 - hh, 1, hh);
   }
-
-  // A printed border just inside the edge: one pixel, or at this size it reads as sweet wrapper.
-  airmail(g, x + 4, y + 2, w - 8, 1);
-  airmail(g, x + 4, y + h - 3, w - 8, 1);
-  airmail(g, x + 2, y + 4, h - 8, 1, true);
-  airmail(g, x + w - 3, y + 4, h - 8, 1, true);
-
-  // The edge itself, and the corners stepped in.
-  px(g, ENV.edge, x, y, w, 1);
-  px(g, ENV.edge, x, y + h - 1, w, 1);
-  px(g, ENV.edge, x, y, 1, h);
-  px(g, ENV.edge, x + w - 1, y, 1, h);
+  // round the corners: two steps of edge colour, the tips cut away
   for (const [cx, cy, sx, sy] of [
     [x, y, 1, 1],
     [x + w - 1, y, -1, 1],
     [x, y + h - 1, 1, -1],
     [x + w - 1, y + h - 1, -1, -1],
   ] as const) {
-    px(g, ENV.shade, cx, cy, 1, 1);
+    px(g, ENV.edge, cx, cy, 1, 1);
     px(g, ENV.edge, cx + sx, cy, 1, 1);
     px(g, ENV.edge, cx, cy + sy, 1, 1);
   }
@@ -912,5 +892,5 @@ export function behindTree(feetY: number, x: number, width: number): boolean {
 
 /** The tree once more, over whoever is standing behind it. */
 export function paintTreeOver(g: G, t: number, motion: boolean, picked = 0): void {
-  group(g, MOVE.tree, () => paintTree(g, motion ? t : 0, motion, picked));
+  group(g, MOVE.tree, (ctx) => paintTree(ctx, motion ? t : 0, motion, picked), 'tree');
 }

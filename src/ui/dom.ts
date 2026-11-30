@@ -70,3 +70,17 @@ export function prefersReducedMotion(): boolean {
 export function isHandheld(): boolean {
   return navigator.maxTouchPoints > 0 && window.matchMedia('(pointer: coarse)').matches;
 }
+
+/**
+ * Put the cursor in a field, but only where that actually brings up a keyboard.
+ *
+ * A phone raises its keyboard for a field the player touched, not for one the page focused
+ * behind their back. Focus it anyway and they get the worst of both: the field looks ready, and
+ * the tap that should have raised the keyboard does nothing, because the field it would have
+ * focused is focused already. So where the keyboard is on the screen, the tap stays theirs.
+ */
+export function focusField(el: Element | null | undefined): void {
+  if (!(el instanceof HTMLElement)) return;
+  if (window.matchMedia('(hover: none) and (pointer: coarse)').matches) return;
+  el.focus({ preventScroll: true });
+}

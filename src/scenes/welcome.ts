@@ -2,7 +2,7 @@ import { ANOMALY_TEXT } from '../content/anomalies.ts';
 import { anomaly } from '../ui/anomaly.ts';
 import { lean, type GameScene } from '../game.ts';
 import { ASSISTANT_KINDS, NAME_MAX_LENGTH, WELCOME, type AssistantKind } from '../content/welcome.ts';
-import { h, sleep } from '../ui/dom.ts';
+import { focusField, h, sleep } from '../ui/dom.ts';
 import { livingSprite, type SpriteId } from '../ui/sprites.ts';
 import { PAL_DISMISSES } from '../content/bug.ts';
 import { ROLES, ROLE_QUESTION, namesFor, roleForName, type RoleId } from '../content/roles.ts';
@@ -195,7 +195,7 @@ function textForm(question: TextQuestion, resolve: (answer: Answer<string>) => v
     const value = input.value.trim().slice(0, NAME_MAX_LENGTH);
     if (!value) {
       error.textContent = question.empty;
-      input.focus();
+      focusField(input);
       return;
     }
     resolve({ value, ms: Math.round(performance.now() - shownAt) });
@@ -207,7 +207,7 @@ function askText(stage: HTMLElement, question: TextQuestion): Promise<Answer<str
   return new Promise((resolve) => {
     const form = textForm(question, resolve);
     stage.replaceChildren(form);
-    form.querySelector('input')?.focus();
+    focusField(form.querySelector('input'));
   });
 }
 

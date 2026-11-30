@@ -1,7 +1,7 @@
 import { audio } from '../../audio/engine.ts';
 import { CONTRACT, CONTRACT_WORDS, EGG, FIDGETS, QUIZ } from '../../content/fidgets.ts';
 import type { GameContext } from '../../game.ts';
-import { h, prefersReducedMotion, sleep } from '../../ui/dom.ts';
+import { focusField, h, prefersReducedMotion, sleep } from '../../ui/dom.ts';
 import { HELP_AFTER_MS, SIZE, isOn, isSolved, press, startState } from './lights.ts';
 import { QuizModel } from './quiz-model.ts';
 
@@ -87,7 +87,7 @@ export function quiz(ctx: GameContext): Promise<string> {
       for (const r of rows) r.update();
       if (verdict.kind === 'incomplete') {
         error.textContent = FIDGETS.quizIncomplete;
-        row?.input.focus();
+        focusField(row?.input);
         return;
       }
       if (verdict.kind === 'hint') {
@@ -134,7 +134,7 @@ export function quiz(ctx: GameContext): Promise<string> {
     });
 
     ctx.stage.replaceChildren(form);
-    rows[0]?.input.focus();
+    focusField(rows[0]?.input);
   });
 }
 

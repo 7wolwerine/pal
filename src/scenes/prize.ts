@@ -10,7 +10,7 @@ import { certificateCard, drawCertificate, type CertificateFacts } from '../ui/c
 import { PAL_DISMISSES } from '../content/bug.ts';
 import { ROLES } from '../content/roles.ts';
 import { bugWarns } from '../ui/bug-cameo.ts';
-import { h, prefersReducedMotion, sleep } from '../ui/dom.ts';
+import { focusField, h, prefersReducedMotion, sleep } from '../ui/dom.ts';
 import { stepAside } from '../ui/step-aside.ts';
 
 const SCENE = 'prize';
@@ -109,7 +109,7 @@ export const prize: GameScene = {
         const value = input.value.trim();
         if (!EMAIL.test(value)) {
           error.textContent = PRIZE.badEmail;
-          input.focus();
+          focusField(input);
           return;
         }
         sending = true;
@@ -146,7 +146,7 @@ export const prize: GameScene = {
         offerSave();
       });
       actions.replaceChildren(form);
-      input.focus();
+      focusField(input);
     }
 
     /**

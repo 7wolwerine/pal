@@ -14,8 +14,21 @@ import { h, prefersReducedMotion } from './dom.ts';
  */
 export const BUG_PX = typeof window !== 'undefined' ? bugPx(window.innerWidth, window.innerHeight) : 96;
 
-/** How wide a pixel scene comes out (see .scenery > .scene in the styles), and BUG's size for it. */
+/**
+ * How wide a pixel scene comes out (see .scenery > .scene in the styles), and BUG's size for it.
+ *
+ * Held upright the scene is a tall picture the width of the phone, not a wide one limited by the
+ * height, so the old reckoning gave him a size for a picture that is not there: he came out at
+ * two screen pixels to his own, against four in the scene around him, and sat in it like a
+ * sticker from a finer-grained game. Upright he is measured against the tall picture instead.
+ */
 export function bugPx(viewW: number, viewH: number): number {
+  if (viewH > viewW * 1.2) {
+    // The upright stage is 96 picture pixels across; his drawing is 32, so three of his to one
+    // of the scene's keeps him close to its grain without making him bigger than the cottage.
+    const unit = viewW / 96;
+    return unit >= 3.4 ? 96 : unit >= 2.4 ? 80 : 64;
+  }
   const scene = Math.min(viewW - 32, 760, (viewH - 88) * 1.6);
   return scene < 420 ? 64 : scene < 600 ? 80 : 96;
 }

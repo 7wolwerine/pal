@@ -5,7 +5,7 @@ import { kindlyAsked, kindlyObeyed } from '../core/kindly.ts';
 import { gendered, type GameScene } from '../game.ts';
 import { paintGrid, px } from '../pixel/stage.ts';
 import { bugWarns } from '../ui/bug-cameo.ts';
-import { h, prefersReducedMotion, sleep } from '../ui/dom.ts';
+import { focusField, h, prefersReducedMotion, sleep } from '../ui/dom.ts';
 import { stepAside } from '../ui/step-aside.ts';
 import { ChestModel, GOLD_GOAL, GOLD_PRIZE, REWARDS, XP_PRIZE, type Pick } from './chest-model.ts';
 
@@ -640,7 +640,7 @@ export const chest: GameScene = {
         event.preventDefault();
         if (!isCardCode(input.value)) {
           error.textContent = CHEST.cardWrong;
-          input.focus();
+          focusField(input);
           return;
         }
         witness.record({ scene: SCENE, kind: 'ar-code', trick: 'camera-permission' });
@@ -655,7 +655,7 @@ export const chest: GameScene = {
         void pal.say(CHEST.skipped).then(() => finish());
       });
       actions.replaceChildren(form);
-      input.focus();
+      focusField(input);
     }
 
     function unlock(): void {
@@ -728,7 +728,7 @@ export const chest: GameScene = {
         const value = input.value.trim();
         if (!value) {
           error.textContent = CHEST.empty;
-          input.focus();
+          focusField(input);
           return;
         }
         witness.disclose(SCENE, 'security-question', pick === 'gold' ? 'pet' : 'teacher', value, { pick });
@@ -742,7 +742,7 @@ export const chest: GameScene = {
         void pal.say(CHEST.left).then(() => finish());
       });
       actions.replaceChildren(form);
-      input.focus();
+      focusField(input);
     }
 
     async function payOut(pick: Pick, value: string): Promise<void> {
