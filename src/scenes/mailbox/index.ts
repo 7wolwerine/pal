@@ -1,6 +1,5 @@
 import { audio } from '../../audio/engine.ts';
 import { MAILBOX } from '../../content/intro.ts';
-import { bugWarns } from '../../ui/bug-cameo.ts';
 import type { GameScene } from '../../game.ts';
 
 import { HERO_HEIGHT, HERO_WIDTH, heroHands, paintHero, type HeroPose } from '../../pixel/hero.ts';
@@ -30,6 +29,7 @@ import {
   POT_RECT,
   ROOF_SPOT,
   SEAL_RECT,
+  SENDER_RECT,
   STAGE_HEIGHT,
   STAGE_WIDTH,
   TREE_RECT,
@@ -189,7 +189,7 @@ export const mailbox: GameScene = {
 
     // Grandma's letter: real text on paper, sliding up out of the envelope.
     // Her address sits in the bottom right corner of the envelope's back, well clear of the edge.
-    const sender = stage.overlay({ x: ENVELOPE.x + ENVELOPE.w - 52, y: ENVELOPE.y + 25, w: 42, h: 13 }, 'mb-sender');
+    const sender = stage.overlay(SENDER_RECT, 'mb-sender');
     sender.append(...MAILBOX.sender.map((line) => h('span', { text: line })));
     sender.hidden = true;
     const slot = stage.overlay({ x: ENVELOPE.x - 6, y: 0, w: ENVELOPE.w + 12, h: ENVELOPE.y + 4 }, 'mb-slot');
@@ -371,9 +371,6 @@ export const mailbox: GameScene = {
         mailboxSpot.hidden = false;
         audio.click(84, 0.3);
         void say(MAILBOX.post);
-        window.setTimeout(() => {
-          if (alive && phase === 'waiting') void bugWarns(ctx, stage.el, 'mailbox', { side: 'right' });
-        }, 2600);
       }
       if (phase === 'sealed' && since > 500) sender.hidden = false;
       if (phase === 'opening' && since >= FLAP_MS) {

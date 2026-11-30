@@ -40,6 +40,8 @@ export let DOOR_RECT = { x: 42, y: 47, w: 16, h: 26 };
 export let ENVELOPE = { x: 36, y: 50, w: 88, h: 44 };
 let SEAL = { x: 80, y: 74 };
 export let SEAL_RECT = { x: 68, y: 62, w: 24, h: 22 };
+/** Where the sender's hand sits on the back of the envelope. */
+export let SENDER_RECT = { x: 72, y: 75, w: 42, h: 13 };
 
 /** True while the garden is the upright one. */
 let UPRIGHT = false;
@@ -137,6 +139,7 @@ export function layoutMailbox(upright: boolean): void {
     ENVELOPE = { x: 8, y: 142, w: 80, h: 40 };
     SEAL = { x: 48, y: 162 };
     SEAL_RECT = { x: 34, y: 150, w: 28, h: 26 };
+    SENDER_RECT = { x: 36, y: 154, w: 48, h: 18 };
     return;
   }
   STAGE_WIDTH = 160;
@@ -162,6 +165,7 @@ export function layoutMailbox(upright: boolean): void {
   ENVELOPE = { x: 36, y: 50, w: 88, h: 44 };
   SEAL = { x: 80, y: 74 };
   SEAL_RECT = { x: 68, y: 62, w: 24, h: 22 };
+  SENDER_RECT = { x: 72, y: 75, w: 42, h: 13 };
 }
 
 const C = {

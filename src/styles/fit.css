@@ -619,6 +619,24 @@
       0 -3px 10px rgba(0, 0, 0, 0.14);
   }
 
+  /* What the character says over its head: sized from the window, it sat on the 12px floor of
+     its own clamp. On a phone the picture is the whole screen, so the bubble takes its size
+     from that — a little more room above and below the line while it is at it. */
+  body:not(.on-pc) .say {
+    /* Narrower than the picture, so a line breaks instead of running the width of the phone:
+       what it loses sideways it gains in height, which is where there is room to spare. */
+    max-width: min(62%, 250px);
+    padding: 11px 15px;
+    font-size: clamp(15px, 4vw, 19px);
+    line-height: 1.38;
+  }
+
+  /* Granny's hand on the envelope, sized from the envelope rather than the window: at 1.7vw of
+     a 390px screen it came out at the 7px floor, which is not handwriting, it is a smudge. */
+  body:not(.on-pc) .mb-sender {
+    font-size: clamp(11px, 3.3vw, 15px);
+  }
+
   body:not(.on-pc) .scenery > .scene {
     width: min(100%, calc(var(--view-h, 100svh) * var(--scene-ar, 1.6)));
     border: 0;
