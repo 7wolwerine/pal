@@ -42,11 +42,20 @@ describe('layoutPc', () => {
     }
   });
 
-  it('keeps the desktop icons clear of the window on a roomy screen', () => {
-    const L = layoutPc(1280, 800);
-    expect(L.win.left).toBeGreaterThanOrEqual(23 * L.u * L.s - 1);
+  it('puts the window in the middle of the screen rather than beside the icons', () => {
+    for (const [w, h] of [[1280, 800], [1366, 768], [1600, 900]] as const) {
+      const L = layoutPc(w, h);
+      const glassW = L.glass.w * L.s;
+      const glassH = L.glass.h * L.s;
+      // It used to be pushed clear of the desktop icons; now it is centred, so it is nearer in.
+      expect(L.win.left, `${w}x${h}`).toBeGreaterThanOrEqual(8);
+      expect(L.win.left, `${w}x${h}`).toBeLessThan(glassW / 2);
+      // Down the screen, the room above it is the band kept for the bubbles plus its own share.
+      const below = glassH - L.win.top - L.win.height;
+      expect(L.win.top, `${w}x${h}`).toBeGreaterThanOrEqual(below);
+      expect(below, `${w}x${h}`).toBeGreaterThanOrEqual(0);
+    }
   });
-
   it('gives a low page (a phone on its side) only the glass, with most of the height for the window', () => {
     for (const [w, h] of [[844, 390], [740, 360], [1024, 500]] as const) {
       const L = layoutPc(w, h);
