@@ -464,19 +464,26 @@ function paintMailboxAt(g: G, flagUp: boolean): void {
   px(g, C.grassDark, 120, 84, 10, 1);
   px(g, C.doorDark, 123, 72, 4, 13);
   px(g, C.door, 124, 72, 2, 12);
-  // box with a rounded top and a darker rim
-  px(g, INK, 117, 61, 16, 1);
-  px(g, INK, 116, 62, 18, 11);
-  px(g, C.boxDark, 117, 63, 16, 9);
-  px(g, C.box, 117, 62, 15, 9);
-  px(g, '#7fb2e5', 118, 62, 13, 1);
-  px(g, INK, 119, 66, 8, 1);
+  /*
+   * The box is drawn the way the cottage is, and for the same reason: flat colour with a lit
+   * top and a shaded foot, and no outline anywhere. The house, the fence and the tree have
+   * none, so a box with a black rim around it sat in the garden like a sticker.
+   */
+  px(g, C.boxDark, 116, 62, 18, 11);
+  px(g, C.box, 116, 62, 17, 10);
+  px(g, '#7fb2e5', 117, 61, 15, 2);
+  // Corners taken off with the colour beside them rather than cut to a hard square.
+  px(g, C.box, 116, 61, 1, 1);
+  px(g, C.box, 132, 61, 1, 1);
+  px(g, C.boxDark, 116, 72, 18, 1);
+  px(g, C.boxDark, 119, 66, 8, 1);
   // flag
   if (flagUp) {
-    px(g, INK, 134, 56, 2, 11);
+    px(g, C.redDark, 134, 56, 2, 11);
     px(g, C.red, 136, 56, 5, 3);
+    px(g, '#f07a6e', 136, 56, 5, 1);
   } else {
-    px(g, INK, 134, 66, 7, 2);
+    px(g, C.redDark, 134, 66, 7, 2);
     px(g, C.red, 135, 66, 5, 1);
   }
 }
