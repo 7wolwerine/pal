@@ -52,14 +52,12 @@ export const CAGE_SIZE = { w: 30, h: 18 };
 export let DRIVE_ON_DESK: Spot = { x: 105, y: 87 };
 export const DRIVE_W = 20;
 export const DRIVE_H = 9;
-/** How many of the drive's pixels (from its right end) are the metal plug. */
-const DRIVE_PLUG = 5;
 /** The upper port, seen from the front: the drive's plug goes in at its left edge. */
 let PORT: Box = { x: 130, y: 57, w: 8, h: 5 };
 let PORT_LOW: Box = { x: 130, y: 64, w: 8, h: 5 };
 /** Lined up just left of the upper port, then pushed in until only the pink body sticks out. */
-let DRIVE_READY: Spot = { x: PORT.x + 1 - DRIVE_W, y: PORT.y - 2 };
-let DRIVE_IN_PORT: Spot = { x: PORT.x + 1 - (DRIVE_W - DRIVE_PLUG), y: PORT.y - 2 };
+/** Where its end sits: over the port, a pixel proud of it on every side. */
+let DRIVE_IN: Spot = { x: PORT.x - 1, y: PORT.y - 1 };
 
 /** Click areas. */
 export let USB_RECT: Box = { x: 124, y: 52, w: 28, h: 19 };
@@ -92,8 +90,7 @@ function derive(): void {
   NOTE_RECT = { x: NOTE_AT.x - 2, y: NOTE_AT.y - 2, w: 13, h: 12 };
   PORT = { x: CASE_AT.x + 7, y: CASE_AT.y + 38, w: 8, h: 5 };
   PORT_LOW = { x: CASE_AT.x + 7, y: CASE_AT.y + 45, w: 8, h: 5 };
-  DRIVE_READY = { x: PORT.x + 1 - DRIVE_W, y: PORT.y - 2 };
-  DRIVE_IN_PORT = { x: PORT.x + 1 - (DRIVE_W - DRIVE_PLUG), y: PORT.y - 2 };
+  DRIVE_IN = { x: PORT.x - 1, y: PORT.y - 1 };
 }
 
 /** Lays the room out for the screen it is about to be drawn on. Called once, before the scene starts. */
@@ -193,6 +190,30 @@ const DRIVE_COLOURS = {
   h: '#5b5b68',
 } as const;
 
+/*
+ * The drive once it is in: its back end, and nothing else.
+ *
+ * Plugged into a panel the thing points away from whoever is looking at it, so what is left to
+ * see is the end of the body — a small block of pink with the port out of sight behind it. The
+ * long side, the heart and the metal are all facing somewhere else.
+ */
+const DRIVE_END = [
+  'oooooooooo',
+  'oLLLLLLLLo',
+  'oPPPPPPPDo',
+  'oPPPPPPPDo',
+  'oDDDDDDDDo',
+  'oooooooooo',
+] as const;
+
+const DRIVE_END_W = DRIVE_END[0]?.length ?? 0;
+const DRIVE_END_H = DRIVE_END.length;
+
+/** The drive seen end on, sitting in the port. */
+export function paintDriveEnd(g: G, x: number, y: number): void {
+  paintGrid(g, DRIVE_END, DRIVE_COLOURS, x, y);
+}
+
 /**
  * The drive from the side at (x, y). Everything right of `hideFrom` (a picture
  * x) is left out: that is how the plug disappears into the port.
@@ -247,18 +268,22 @@ export function driveCursor(stageScale: number): DriveCursor {
   return { url: c.toDataURL(), hotX, hotY, scale };
 }
 
-/** Where the drive is while it travels from `from` into the port; `plug` 0..1. */
+/**
+ * Where the drive is while it travels from `from` into the port; `plug` 0..1. It is carried to
+ * a spot right above the port, lined up with it, and then pushed straight down into it.
+ */
 function drivePath(from: { readonly x: number; readonly y: number }, plug: number): { x: number; y: number } {
+  const ready = { x: DRIVE_IN.x, y: DRIVE_IN.y - 9 };
   if (plug <= 0.6) {
     const lift = plug / 0.6;
     const ease = 1 - (1 - lift) * (1 - lift);
     return {
-      x: from.x + (DRIVE_READY.x - from.x) * ease,
-      y: from.y + (DRIVE_READY.y - from.y) * ease - Math.sin(lift * Math.PI) * 4,
+      x: from.x + (ready.x - from.x) * ease,
+      y: from.y + (ready.y - from.y) * ease - Math.sin(lift * Math.PI) * 4,
     };
   }
   const push = (plug - 0.6) / 0.4;
-  return { x: DRIVE_READY.x + (DRIVE_IN_PORT.x - DRIVE_READY.x) * push * push, y: DRIVE_READY.y };
+  return { x: ready.x, y: ready.y + (DRIVE_IN.y - ready.y) * push * push };
 }
 
 /* ---------- things on the desk ---------- */
@@ -639,12 +664,20 @@ export function paintDesk(g: G, t: number, look: DeskLook, motion: boolean): voi
     paintDriveSide(g, Math.round(at.x), Math.round(at.y));
     return;
   }
-  const at = drivePath(look.plugFrom ?? { x: DRIVE_READY.x - 10, y: DRIVE_READY.y + 8 }, look.plug);
+  /*
+   * It goes in standing on end, plug downward, and comes to rest covering the whole port — a
+   * drive in a front panel is seen end on, not lying along the case.
+   */
+  /*
+   * Carried to the port side on, and from the moment it meets it only its end shows: that is
+   * what going in looks like, the body turning away from whoever is holding it.
+   */
+  const at = drivePath(look.plugFrom ?? { x: DRIVE_IN.x - 12, y: DRIVE_IN.y + 4 }, look.plug);
   const x = Math.round(at.x);
   const y = Math.round(at.y);
-  // the plug vanishes at the port's edge, bit by bit; only the pink body is left sticking out
-  paintDriveSide(g, x, y, look.plug > 0.6 ? PORT.x + 1 : undefined);
-  if (look.plug >= 1 && blink) px(g, C.yellow, x + 11, y + 2, 1, 1);
+  if (look.plug > 0.6) paintDriveEnd(g, DRIVE_IN.x, DRIVE_IN.y);
+  else paintDriveSide(g, x, y);
+  if (look.plug >= 1 && blink) px(g, C.yellow, DRIVE_IN.x + DRIVE_END_W - 3, DRIVE_IN.y + DRIVE_END_H - 3, 1, 1);
 }
 
 /** Now and then a four-pointed twinkle catches the light on the drive: something precious. */
