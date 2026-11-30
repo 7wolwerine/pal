@@ -173,6 +173,7 @@ const C = {
   skyLow: '#dff3f7',
   cloud: '#ffffff',
   hill: '#a9dba6',
+  hillFar: '#c6e4c6',
   grass: '#7cc66b',
   grassDark: '#5fae57',
   grassLight: '#93d67f',
@@ -341,13 +342,40 @@ function cottage(g: G, time: number, rise = 16): void {
   px(g, C.pink, 50, 45, 1, 1);
 }
 
-/** The country behind the cottage: low steps along the horizon, the way the wide garden has it. */
+/**
+ * The country behind the cottage.
+ *
+ * Built the way the roof is, which is the one thing in this picture that already looks right:
+ * rows stacked up, each a little narrower than the one under it, steeply at the top and barely
+ * at all near the ground. Rectangles with square corners read as green boxes standing on the
+ * horizon, and a smooth half-circle reads as a bubble; a stepped slope reads as a hill. Two
+ * ranges, the far one paler, because distance washes colour out.
+ */
+function mound(g: G, colour: string, cx: number, baseY: number, half: number, height: number): void {
+  for (let row = 0; row < height; row++) {
+    const t = row / height;
+    const w = Math.round(half * (1 - t * t * 0.94));
+    if (w <= 0) break;
+    px(g, colour, cx - w, baseY - row, w * 2, 1);
+  }
+}
+
 function hills(g: G, width: number, baseY: number): void {
-  px(g, C.hill, 0, baseY - 6, width, 8);
-  px(g, C.hill, 52, baseY - 10, 44, 5);
-  px(g, C.hill, 62, baseY - 13, 24, 4);
-  px(g, C.hill, 0, baseY - 9, 30, 4);
-  px(g, C.hill, 6, baseY - 12, 14, 4);
+  for (const [cx, half, h] of [
+    [14, 26, 15],
+    [52, 30, 19],
+    [88, 24, 13],
+  ] as const) {
+    mound(g, C.hillFar, cx, baseY - 2, half, h);
+  }
+  for (const [cx, half, h] of [
+    [4, 22, 10],
+    [38, 26, 13],
+    [74, 24, 11],
+  ] as const) {
+    mound(g, C.hill, cx, baseY, half, h);
+  }
+  px(g, C.hill, 0, baseY, width, 4);
 }
 
 /** Grass tufts and flowers for the upright garden, scattered clear of the path. */
@@ -495,10 +523,7 @@ function paintTree(g: G, t: number, motion: boolean, picked: number): void {
     const turn = Math.floor(t / 2600);
     const since = t % 2600;
     const apple = APPLES[picked + (turn % Math.max(1, APPLES.length - picked))];
-    // A glint at the apple's shoulder, not over the top of it: the cross is three pixels wide
-    // at its smallest and the apple is three pixels across, so centred it swallows the fruit —
-    // which upright, where the tree is drawn larger again, reads as a white cross in the crown.
-    if (apple && since < 420) paintTwinkle(g, apple[0] + 3, apple[1] - 1, 0, C.white);
+    if (apple && since < 420) paintTwinkle(g, apple[0] + 1, apple[1] + 1, since < 140 || since > 280 ? 1 : 2, C.white);
   }
 }
 
