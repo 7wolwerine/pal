@@ -116,7 +116,22 @@ function findPressables({ NOT_THE_GAME, DECLINES }) {
   return out;
 }
 
-const { chromium, devices } = await import('playwright');
+
+/** Playwright is not a dependency of this project; find it wherever this machine keeps it. */
+async function playwright() {
+  for (const where of ['playwright', '/opt/node-tools/node_modules/playwright/index.js']) {
+    try {
+      const mod = await import(where);
+      // Imported by path it is the CommonJS build, whose exports sit on `default`.
+      return mod.chromium ? mod : mod.default;
+    } catch {
+      /* try the next place */
+    }
+  }
+  throw new Error('Playwright not found. Install it here (npm i -D playwright) or run this where one is.');
+}
+
+const { chromium, devices } = await playwright();
 
 const browser = await chromium.launch();
 const context = await browser.newContext({

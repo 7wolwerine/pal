@@ -688,8 +688,9 @@
   padding: 3px 0 2px;
   background: #e05a6e;
   color: #fff;
-  font: 800 9px/1 system-ui, sans-serif;
-  letter-spacing: 0.08em;
+  /* A calendar's month, not fine print: 9px is below what anyone reads on a phone. */
+  font: 800 clamp(11px, 2.9vw, 13px)/1 system-ui, sans-serif;
+  letter-spacing: 0.06em;
   text-align: center;
 }
 

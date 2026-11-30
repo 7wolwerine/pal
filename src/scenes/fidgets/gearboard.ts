@@ -63,6 +63,10 @@ function cogArt(spec: GearSpec, shade = false): SVGGElement {
     g.append(svg('path', { d: gearPath(spec.teeth), fill: 'rgba(75, 21, 40, 0.16)' }));
     return g;
   }
+  /* A thumb needs more to grab than the teeth. An invisible disc under the cog, half again as
+     wide as it is, so the small ones can still be picked up on a phone — `transparent` takes
+     the press, where `none` would let it through. */
+  g.append(svg('circle', { r: (rp * 1.45).toFixed(2), fill: 'transparent' }));
   g.append(svg('path', { d: gearPath(spec.teeth), fill: spec.color, stroke: 'rgba(75, 21, 40, 0.45)', 'stroke-width': 1, 'stroke-linejoin': 'round' }));
   // A slightly darker ring inside the teeth, like a stamped rim.
   g.append(svg('circle', { r: (rp - MODULE_RIM).toFixed(2), fill: 'none', stroke: 'rgba(75, 21, 40, 0.14)', 'stroke-width': 1.4 }));

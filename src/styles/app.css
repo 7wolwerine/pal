@@ -90,6 +90,7 @@ body {
 .win__btn {
   display: grid;
   place-items: center;
+  position: relative;
   width: 30px;
   height: 30px;
   padding: 0;
@@ -98,6 +99,21 @@ body {
   background: transparent;
   color: inherit;
   cursor: var(--cursor-hand);
+}
+
+/* Three 30px buttons side by side in a shallow bar is a mouse's measurement. Where the game is
+   played with a thumb they are given room of their own — reaching past their edges only takes
+   the room from the button next door. */
+@media (hover: none) and (pointer: coarse) {
+  .win__bar {
+    gap: 4px;
+    padding: 6px 8px 6px 14px;
+  }
+
+  .win__btn {
+    width: 40px;
+    height: 40px;
+  }
 }
 
 .win__btn:hover {
@@ -1026,10 +1042,14 @@ body {
 .mute {
   position: fixed;
   right: max(12px, env(safe-area-inset-right));
-  bottom: max(12px, env(safe-area-inset-bottom));
+  /* Not the foot of the document: on a phone that is behind the browser's own bar, where this
+     button spent its life being unpressable. `--view-h` is what can really be seen
+     (src/ui/viewport.ts), so it hangs off the foot of that. */
+  top: calc(var(--view-h, 100svh) - 52px - max(12px, env(safe-area-inset-bottom)));
+  bottom: auto;
   z-index: 50;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border: 3px solid var(--line);
   border-radius: 50%;
   background: var(--win);
