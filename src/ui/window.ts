@@ -52,6 +52,58 @@ export function createWindow(title: string, onButton: (button: WindowButton) => 
     foot,
   );
 
+  /*
+   * The window can be dragged about by its title bar, the way a window is. It stays inside the
+   * screen it stands on, and on a phone, where it fills that screen, there is nowhere to drag
+   * it to and nothing happens. Buttons in the bar keep their own job.
+   */
+  const bar = el.querySelector<HTMLElement>('.win__bar');
+  let drag: { id: number; x: number; y: number; dx: number; dy: number; maxX: number; maxY: number } | undefined;
+  const offset = { x: 0, y: 0 };
+  const place = (): void => {
+    el.style.transform = offset.x || offset.y ? `translate(${offset.x}px, ${offset.y}px)` : '';
+  };
+  bar?.addEventListener('pointerdown', (event) => {
+    if (event.target instanceof Element && event.target.closest('button')) return;
+    const screen = el.parentElement;
+    if (!screen) return;
+    const room = screen.getBoundingClientRect();
+    const mine = el.getBoundingClientRect();
+    // No room to move: it is the whole screen.
+    if (mine.width >= room.width - 4 && mine.height >= room.height - 4) return;
+    drag = {
+      id: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      dx: offset.x,
+      dy: offset.y,
+      maxX: Math.max(0, room.right - mine.right + offset.x),
+      maxY: Math.max(0, room.bottom - mine.bottom + offset.y),
+    };
+    // How far it may go the other way: its own left and top edges against the screen's.
+    drag.x -= 0;
+    bar.setPointerCapture(event.pointerId);
+    bar.classList.add('win__bar--held');
+    const minX = room.left - mine.left + offset.x;
+    const minY = room.top - mine.top + offset.y;
+    const move = (e: PointerEvent): void => {
+      if (!drag || e.pointerId !== drag.id) return;
+      offset.x = Math.min(drag.maxX, Math.max(minX, drag.dx + e.clientX - drag.x));
+      offset.y = Math.min(drag.maxY, Math.max(minY, drag.dy + e.clientY - drag.y));
+      place();
+    };
+    const drop = (): void => {
+      drag = undefined;
+      bar.classList.remove('win__bar--held');
+      bar.removeEventListener('pointermove', move);
+      bar.removeEventListener('pointerup', drop);
+      bar.removeEventListener('pointercancel', drop);
+    };
+    bar.addEventListener('pointermove', move);
+    bar.addEventListener('pointerup', drop);
+    bar.addEventListener('pointercancel', drop);
+  });
+
   return {
     el,
     body,

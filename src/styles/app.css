@@ -87,6 +87,15 @@ body {
   flex: none;
 }
 
+/* The bar is what the window is carried by. */
+.win__bar {
+  cursor: grab;
+}
+
+.win__bar--held {
+  cursor: grabbing;
+}
+
 .win__btn {
   display: grid;
   place-items: center;

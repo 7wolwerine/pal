@@ -249,18 +249,22 @@ const WIN_MAX_H = 532;
  */
 const FLOAT_BAND = 58;
 
-function windowPlace(gw: number, gh: number, s: number, { u }: Desktop, roomy: boolean): PcLayout['win'] {
+function windowPlace(gw: number, gh: number, s: number, _desktop: Desktop, roomy: boolean): PcLayout['win'] {
   const glassW = gw * s;
+  const glassH = gh * s;
   const winW = Math.min(WIN_W, glassW - 16);
-  const free = glassW - winW;
-  const icons = 23 * u * s;
-  let left = free / 2;
-  if (roomy && left < icons) left = clamp(icons, 8, free - 8);
+  const height = Math.round(roomy ? Math.min(WIN_MAX_H, glassH - 16) - FLOAT_BAND : glassH - 16);
+  /*
+   * In the middle of the screen, across and down. The band kept free at the top for PAL's
+   * floating bubbles is taken off before the rest is halved, so the window sits in the middle
+   * of the room it has rather than under them.
+   */
+  const band = roomy ? FLOAT_BAND : 0;
   return {
-    left: Math.round(Math.max(8, left)),
-    top: 8 + (roomy ? FLOAT_BAND : 0),
+    left: Math.round(Math.max(8, (glassW - winW) / 2)),
+    top: Math.round(Math.max(8, band + (glassH - band - height) / 2)),
     // The window may stand over the taskbar: that is room it needs more than the taskbar does.
     bottom: 8,
-    height: Math.round(roomy ? Math.min(WIN_MAX_H, gh * s - 16) - FLOAT_BAND : gh * s - 16),
+    height,
   };
 }
