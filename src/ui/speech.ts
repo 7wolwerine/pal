@@ -29,6 +29,7 @@ export class Speech {
   readonly #h: number;
   readonly #bubble: HTMLElement;
   readonly #text: HTMLElement;
+  readonly #sizer: HTMLElement;
   #anchor: Anchor | undefined;
   #below = false;
   #line = 0;
@@ -42,7 +43,11 @@ export class Speech {
     this.#w = width;
     this.#h = height;
     this.#text = h('span');
-    this.#bubble = h('div', { class: 'say', attrs: { role: 'status', 'aria-live': 'polite' } }, this.#text);
+    /* The box takes its size from the whole line before a letter of it is typed: otherwise it
+       reflows under the writing, widening and then jumping to a second row, which with the
+       character walking underneath reads as the bubble coming apart. */
+    this.#sizer = h('span', { class: 'say__sizer', attrs: { 'aria-hidden': 'true' } });
+    this.#bubble = h('div', { class: 'say', attrs: { role: 'status', 'aria-live': 'polite' } }, this.#sizer, this.#text);
     this.#bubble.hidden = true;
     this.#bubble.addEventListener('click', (event) => {
       event.stopPropagation();
@@ -134,9 +139,12 @@ export class Speech {
     this.#place();
     this.#track();
     if (opts.scribble) {
+      this.#sizer.textContent = '';
+      this.#sizer.textContent = text;
       this.#text.textContent = '';
       this.#text.append(scribble());
     } else if (prefersReducedMotion()) {
+      this.#sizer.textContent = text;
       this.#text.textContent = text;
     } else {
       this.#text.textContent = '';
@@ -150,6 +158,7 @@ export class Speech {
       }
       if (line !== this.#line) return;
       this.#typing = false;
+      this.#sizer.textContent = text;
       this.#text.textContent = text;
     }
     this.#place();

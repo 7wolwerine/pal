@@ -154,7 +154,16 @@ export const mailbox: GameScene = {
       const keyboard = event.detail === 0 || box.width === 0;
       const x = keyboard ? STAGE_WIDTH / 2 : ((event.clientX - box.left) / box.width) * STAGE_WIDTH;
       const y = keyboard ? FEET_Y : ((event.clientY - box.top) / box.height) * STAGE_HEIGHT;
-      walkTo(Math.round(Math.min(STAGE_WIDTH - HERO_WIDTH, Math.max(0, x - HERO_WIDTH / 2))), Math.round(Math.min(FEET_MAX_Y, Math.max(FEET_MIN_Y, y))));
+      let toX = Math.round(Math.min(STAGE_WIDTH - HERO_WIDTH, Math.max(0, x - HERO_WIDTH / 2)));
+      const toY = Math.round(Math.min(FEET_MAX_Y, Math.max(FEET_MIN_Y, y)));
+      // The mailbox is a thing in the garden, not a hole in it: stand beside it, never inside.
+      const post = { x: MAILBOX_RECT.x + 4, w: MAILBOX_RECT.w - 8 };
+      if (toY > MAILBOX_RECT.y && toX + HERO_WIDTH > post.x && toX < post.x + post.w) {
+        const left = post.x - HERO_WIDTH - 1;
+        const right = post.x + post.w + 1;
+        toX = toX + HERO_WIDTH / 2 < post.x + post.w / 2 ? Math.max(0, left) : Math.min(STAGE_WIDTH - HERO_WIDTH, right);
+      }
+      walkTo(toX, toY);
     });
     ground.classList.add('scene__hotspot--walk');
 
@@ -464,11 +473,15 @@ export const mailbox: GameScene = {
       // Walked up the garden past the tree: it stands between them and us, so it goes on last.
       if (behindTree(charY, charX, HERO_WIDTH)) paintTreeOver(g, t, motion, treePokes);
 
-      // Whatever ran out of the bush dashes off to the left and is gone.
+      // Whatever ran out of the bush dashes off across the garden and is gone. It leaves by
+      // whichever side it has room for: upright the bush is on the left, and running left put
+      // it off the picture before anyone saw it.
       if (critter && t >= critter.at) {
-        const x = BUSH_RECT.x + 2 - (t - critter.at) * 0.085;
-        if (x < -12) critter = null;
-        else paintCritter(g, critter.kind, x, 98, motion ? t : 0);
+        const mid = BUSH_RECT.x + BUSH_RECT.w / 2;
+        const away = mid < STAGE_WIDTH / 2 ? 1 : -1;
+        const x = mid + away * (t - critter.at) * 0.085;
+        if (x < -12 || x > STAGE_WIDTH + 12) critter = null;
+        else paintCritter(g, critter.kind, x, BUSH_RECT.y + BUSH_RECT.h - 1, motion ? t : 0);
       }
 
       if (phase === 'arriving') {

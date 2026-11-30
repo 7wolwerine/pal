@@ -1963,6 +1963,14 @@ body {
   overflow-wrap: anywhere;
 }
 
+/* Holds the room the whole line will need, under the letters as they arrive. */
+.say__sizer {
+  display: block;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
 .say::after {
   content: '';
   position: absolute;

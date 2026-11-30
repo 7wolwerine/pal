@@ -625,7 +625,7 @@
   body:not(.on-pc) .say {
     /* Narrower than the picture, so a line breaks instead of running the width of the phone:
        what it loses sideways it gains in height, which is where there is room to spare. */
-    max-width: min(62%, 250px);
+    max-width: min(52%, 205px);
     padding: 11px 15px;
     font-size: clamp(15px, 4vw, 19px);
     line-height: 1.38;
