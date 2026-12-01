@@ -100,7 +100,8 @@
 /* ---------- a visit to a scene: he walks in, gets in the way, walks out ---------- */
 
 .bug--visit {
-  z-index: 8;
+  /* Over the computer's own frame: walking the desk he used to be half under its edge. */
+  z-index: 24;
   transition: opacity 250ms;
 }
 

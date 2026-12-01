@@ -255,14 +255,13 @@ function windowPlace(gw: number, gh: number, s: number, _desktop: Desktop, roomy
   const winW = Math.min(WIN_W, glassW - 16);
   const height = Math.round(roomy ? Math.min(WIN_MAX_H, glassH - 16) - FLOAT_BAND : glassH - 16);
   /*
-   * In the middle of the screen, across and down. The band kept free at the top for PAL's
-   * floating bubbles is taken off before the rest is halved, so the window sits in the middle
-   * of the room it has rather than under them.
+   * In the middle of the screen, across and down. The band for PAL's floating bubbles is taken
+   * off the window's height, not off the room above it: the window is then really in the middle,
+   * and what is left over is the same above and below.
    */
-  const band = roomy ? FLOAT_BAND : 0;
   return {
     left: Math.round(Math.max(8, (glassW - winW) / 2)),
-    top: Math.round(Math.max(8, band + (glassH - band - height) / 2)),
+    top: Math.round(Math.max(8, (glassH - height) / 2)),
     // The window may stand over the taskbar: that is room it needs more than the taskbar does.
     bottom: 8,
     height,

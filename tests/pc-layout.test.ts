@@ -50,9 +50,9 @@ describe('layoutPc', () => {
       // It used to be pushed clear of the desktop icons; now it is centred, so it is nearer in.
       expect(L.win.left, `${w}x${h}`).toBeGreaterThanOrEqual(8);
       expect(L.win.left, `${w}x${h}`).toBeLessThan(glassW / 2);
-      // Down the screen, the room above it is the band kept for the bubbles plus its own share.
+      // Down the screen too: the same room above the window as below it, give or take a pixel.
       const below = glassH - L.win.top - L.win.height;
-      expect(L.win.top, `${w}x${h}`).toBeGreaterThanOrEqual(below);
+      expect(Math.abs(L.win.top - below), `${w}x${h}`).toBeLessThanOrEqual(1);
       expect(below, `${w}x${h}`).toBeGreaterThanOrEqual(0);
     }
   });

@@ -32,9 +32,9 @@ export function bugWarns(ctx: GameContext, host: HTMLElement, where: WarningScen
         }
         return { left: from - p.left, width: Math.max(BUG_PX, to - from), y: above };
       }
-      // The desk at the foot of the picture, right across it, as low as it goes: on a small screen
-      // the frame is thin everywhere, and down here he covers nothing but the window's own edge.
-      return { left: 0, width: p.width, y: Math.max(0, p.height - 2 - BUG_PX) };
+      // The desk at the foot of the picture, right across it. He stands on the desk, not on the
+      // very last row of the page: down there the frame's own line crossed his feet.
+      return { left: 0, width: p.width, y: Math.max(0, p.height - BUG_PX - Math.round(BUG_PX / 4)) };
     };
     return bugCameo(pc, line, { ...opts, track });
   }
