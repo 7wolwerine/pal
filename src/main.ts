@@ -126,7 +126,7 @@ function boot(): void {
   // asked for it stays thin. This one is a head and a stem, and nothing else.
   mute.innerHTML =
     '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">' +
-    '<path fill="currentColor" d="M15 3h3v12.2a4.6 4.6 0 1 1-3-4.3V3Z"/>' +
+    '<path fill="currentColor" d="M14 3.2c2.6.5 4.6 1.9 5.6 4.1.3.7-.6 1.2-1 .6-1-1.4-2.4-2.2-4.6-2.6v10.6a4.5 4.5 0 1 1-2.6-4.1V3.9c0-.5.4-.8 1-.7Z"/>' +
     '</svg>';
   mute.addEventListener('click', () => {
     audio.setMuted(!audio.muted);
