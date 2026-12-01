@@ -62,12 +62,17 @@
 <script>
 /* Kam vede druhé ťuknutí na medvěda. Stránka leží ve složce ar/ vedle hry, takže hra je o složku výš. */
 const GAME_URL = '../';
-/* Modrý kód z obrazovky má v adrese ?screen: je jen na kód, hru na telefonu neotvírá. */
-const FROM_SCREEN = new URLSearchParams(location.search).has('screen');
+/* Tři kódy, a poznají se podle adresy, ne podle barvy:
+     ?screen  modrý z obrazovky — končí kartičkou s kódem
+     ?card    růžový, který vytiskne hra — taky končí kartičkou
+     bez nic  zelená papírová pozvánka — jediná, co druhým ťuknutím otevře hru */
+const PARAMS = new URLSearchParams(location.search);
+const FROM_SCREEN = PARAMS.has('screen');
+const ENDS_IN_GAME = !FROM_SCREEN && !PARAMS.has('card');
 /* Jak se vnitřek značky porovnává. Vytištěný kód se nejlíp čte barevně (vydrží šero i teplé světlo),
    kód svítící z monitoru podle jasu (barvy obrazovky foťák přebarvuje). Měřeno na simulované kameře.
    ?detect=mono|color je jen pro zkoušení. */
-const DETECT = new URLSearchParams(location.search).get('detect') || (FROM_SCREEN ? 'mono' : 'color');
+const DETECT = PARAMS.get('detect') || (FROM_SCREEN ? 'mono' : 'color');
 
 /* ---- správný objektiv ----
    Telefony s více zadními foťáky občas na „zadní kameru" podají širokáč nebo
@@ -933,13 +938,9 @@ AFRAME.registerComponent('hint-text', {
   <a-entity light="type: ambient; color: #fff; intensity: 0.9"></a-entity>
   <a-entity light="type: directional; color: #fff; intensity: 0.9" position="1 3 2"></a-entity>
 
-  <!-- Dva kódy, oba tmavý rám a v něm QR kód s hlavou medvěda. AR.js hledá rám a vnitřek
-       porovnává se soubory .patt; každý nalezený rám dá tomu, který sedí líp. Vnitřek zabírá
-       tři čtvrtiny šířky rámu, a to musí sedět s patternRatio nahoře. Kódy vyrábí
-       tools/make-framed-marker.ts. -->
-
-  <!-- Dva kódy, oba tmavý rám a v něm QR kód s hlavou medvěda: růžový k vytištění,
-       modrý na obrazovku. AR.js hledá rám a vnitřek porovnává se soubory .patt.
+  <!-- Tři kódy, každý tmavý rám a v něm QR kód s hlavou medvěda: zelená papírová pozvánka,
+       růžový, který vytiskne hra, a modrý na obrazovku. Značky nesou jen polohu, obsah je
+       pro všechny tři stejný, takže je nevadí, že jsou si pattern-y podobné. AR.js hledá rám a vnitřek porovnává se soubory .patt.
        Vnitřek zabírá tři čtvrtiny šířky rámu, a to musí sedět s patternRatio nahoře.
        Kódy vyrábí tools/make-framed-marker.ts.
        Značky samy nic nenesou: jen hlásí, kde jsou. Obsah sedí vedle nich v „keep",
@@ -948,12 +949,16 @@ AFRAME.registerComponent('hint-text', {
     smooth="true" smooth-count="5" smooth-tolerance="0.01" smooth-threshold="2"></a-marker>
   <a-marker id="screenMarker" type="pattern" url="pal-marker-screen.patt" emitevents="true"
     smooth="true" smooth-count="5" smooth-tolerance="0.01" smooth-threshold="2"></a-marker>
+  <a-marker id="inviteMarker" type="pattern" url="pal-marker-invite.patt" emitevents="true"
+    smooth="true" smooth-count="5" smooth-tolerance="0.01" smooth-threshold="2"></a-marker>
 
   <!-- Co se má stát, určuje adresa, ne barva značky (tu umí světlo přebarvit):
-       z vytištěné karty (bez ?screen) stojí medvěd kolmo na kartu a druhé ťuknutí otevře hru;
-       z obrazovky (?screen) se medvěd rovná podle senzoru náklonu, sjede ke spodnímu okraji
-       kódu a druhé ťuknutí jen zhasne a nechá kartičku s kódem. -->
-  <a-entity id="stage" keep="markers: #printMarker, #screenMarker"
+       z papírové pozvánky (bez parametru) stojí medvěd kolmo na kartu a druhé ťuknutí otevře hru;
+       z kódu, který vytiskla hra (?card), stojí medvěd stejně, ale druhé ťuknutí jen zhasne
+       a nechá kartičku s kódem — hráč se vrací ke hře na počítači, ne na telefonu;
+       z obrazovky (?screen) se medvěd navíc rovná podle senzoru náklonu a sjede ke spodnímu
+       okraji kódu, a končí taky kartičkou. -->
+  <a-entity id="stage" keep="markers: #printMarker, #screenMarker, #inviteMarker"
     hint-text="found: Ťukni na medvěda 🐻; lost: Namiř foťák na značku s medvědem 🐻">
     <!-- Jednotkou je šířka tmavého rámu, tedy skoro celý kód.
          Tohle jedno číslo zvětší medvěda, srdíčka i cedulku dohromady. -->
@@ -986,7 +991,7 @@ AFRAME.registerComponent('hint-text', {
   document.body.insertAdjacentHTML('beforeend', document.getElementById('sceneTemplate').innerHTML
     .replace('DETECT', DETECT)
     .replace('SIGN_URL', GAME_URL)
-    .replace('SIGN_END', FROM_SCREEN ? 'code' : 'game'));
+    .replace('SIGN_END', ENDS_IN_GAME ? 'game' : 'code'));
 
   /* Kód z obrazovky na iPhonu: napřed jedno ťuknutí, při kterém si stránka řekne
      o senzor náklonu. Bez něj by medvěd na svislé obrazovce ležel na zádech.

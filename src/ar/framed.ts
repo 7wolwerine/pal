@@ -41,6 +41,17 @@ export const SCREEN_COLOURS: FramedColours = {
   code: [34, 96, 204],
 };
 
+/**
+ * The invitation code: the one on paper whose second tap opens the game. Green,
+ * so a person never mistakes it for the pink one the game itself prints, which
+ * only ends in the little card.
+ */
+export const INVITE_COLOURS: FramedColours = {
+  paper: [255, 255, 255],
+  frame: [10, 38, 30],
+  code: [20, 128, 92],
+};
+
 export const FRAMED_COLOURS = PRINT_COLOURS;
 
 /**

@@ -1,16 +1,20 @@
 /**
- * Generates the two AR codes, each a dark frame for the AR tracker around a
+ * Generates the three AR codes, each a dark frame for the AR tracker around a
  * coloured QR code with a bear's head in it:
  *
- *   pal-marker.png / .patt         pink, to print; the bear stands on the card
+ *   pal-marker.png / .patt         pink, the one the game prints; ends in the
+ *                                  little card, never back in the game
  *   pal-marker-screen.png / .patt  blue, to show on a screen; the bear stands
- *                                  upright by the phone's tilt sensor
+ *                                  upright by the phone's tilt sensor, and it
+ *                                  ends in the card too
+ *   pal-marker-invite.png / .patt  green, the paper invitation: the only code
+ *                                  whose second tap opens the game
  *
  *   node tools/make-framed-marker.ts [https url] [outDir]
  *
- * Without a URL it encodes `arUrl` from pal.config.json. The screen code gets
- * the same address with `?screen` added, so the two QR codes, and with them
- * the two markers, differ.
+ * Without a URL it encodes `arUrl` from pal.config.json. The invitation gets
+ * the bare address, the other two get `?card` and `?screen`. The address is
+ * what decides where the second tap leads; the colours are for people.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -21,6 +25,7 @@ import {
   BEAR_HEAD,
   BEAR_HEAD_COLOURS,
   PRINT_COLOURS,
+  INVITE_COLOURS,
   SCREEN_COLOURS,
   crop,
   finderSquare,
@@ -40,10 +45,14 @@ const MAX_LOOKALIKE = 0.4;
 /** The four rotations have to look different, or the model would face the wrong way. */
 const MAX_ROTATION_LIKENESS = 0.9;
 /**
- * How alike the two codes may be. The tracker gives each square it finds to
- * the better matching of the two, so they only need to be clearly apart.
+ * How alike two codes may be. All three share a frame, three corner squares and
+ * the bear's head, so they are alike by construction; what keeps that harmless
+ * is that the markers only report where the card is. Every code shows the same
+ * bear, and what happens at the second tap comes from the address the phone
+ * scanned, not from which pattern matched. So this only has to catch two codes
+ * that came out the same.
  */
-const MAX_TWIN_LIKENESS = 0.7;
+const MAX_TWIN_LIKENESS = 0.9;
 
 function configuredUrl(): unknown {
   try {
@@ -105,16 +114,24 @@ function makeCode(name: string, address: string, colours: FramedColours): Code {
   return { name, sheet, inner, modules: qr.modules.size };
 }
 
-const print = makeCode('pal-marker', url, PRINT_COLOURS);
+const invite = makeCode('pal-marker-invite', url, INVITE_COLOURS);
+const print = makeCode('pal-marker', `${url}?card`, PRINT_COLOURS);
 const screen = makeCode('pal-marker-screen', `${url}?screen`, SCREEN_COLOURS);
 
-const twins = Math.max(...rotations(screen.inner).map((turned) => similarity(print.inner, turned)));
-if (twins > MAX_TWIN_LIKENESS) {
-  fail(`The two codes look too much alike (similarity ${twins.toFixed(2)}, limit ${MAX_TWIN_LIKENESS}).`);
+const codes = [invite, print, screen];
+let twins = 0;
+for (let i = 0; i < codes.length; i++) {
+  for (let j = i + 1; j < codes.length; j++) {
+    const alike = Math.max(...rotations(codes[j]!.inner).map((turned) => similarity(codes[i]!.inner, turned)));
+    if (alike > MAX_TWIN_LIKENESS) {
+      fail(`${codes[i]!.name} and ${codes[j]!.name} look too much alike (similarity ${alike.toFixed(2)}, limit ${MAX_TWIN_LIKENESS}).`);
+    }
+    twins = Math.max(twins, alike);
+  }
 }
 
 mkdirSync(outDir, { recursive: true });
-for (const code of [print, screen]) {
+for (const code of codes) {
   const png = new pngjs.PNG({ width: code.sheet.size, height: code.sheet.size });
   png.data.set(code.sheet.data);
   writeFileSync(join(outDir, `${code.name}.png`), pngjs.PNG.sync.write(png));
@@ -124,6 +141,6 @@ for (const code of [print, screen]) {
 
 const layout = framedLayout(print.modules, { ...options, pictureSize: picture.size });
 const frameShare = layout.frameSize / layout.size;
-console.log(`The two codes are ${twins.toFixed(2)} alike (AR.js needs 0.6 to accept a match, and takes the better of the two).`);
+console.log(`The closest two codes are ${twins.toFixed(2)} alike (AR.js needs 0.6 to accept a match, and takes the better of the two).`);
 console.log(`The frame is ${(frameShare * 100).toFixed(1)}% of the printed width (${(18 * frameShare).toFixed(1)} cm when printed 18 cm wide).`);
 console.log(`On the page: arjs="patternRatio: ${PATTERN_RATIO}" and one <a-marker type="pattern"> per .patt file.`);
