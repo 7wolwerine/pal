@@ -173,6 +173,7 @@ const LOOKS: Record<SpriteId, Look> = {
     eyes: 8,
     // Ears, now that no hair covers them, and a tuft at the crown that will not lie down.
     extra: [[1, 8, 'S'], [1, 9, 'S'], [18, 8, 'S'], [18, 9, 'S'], [9, 0, 'h'], [10, 0, 'h']],
+    cheeks: true,
     mouth: 'smile',
     quirk: [[9, 0, '.'], [10, 0, '.'], [9, 1, 'h'], [10, 1, 'h']],
   },

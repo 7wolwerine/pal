@@ -508,11 +508,11 @@ export const chest: GameScene = {
     let shown = 0;
     let shimmer = 0;
 
-    const pointsValue = h('strong', { class: 'points__value', text: '0' });
+    // No coin and no running total any more: how far the player has got is the bar, and nothing else.
     const level = h('span', { class: 'points__level', attrs: { hidden: '' } });
-    const points = h('p', { class: 'points', attrs: { 'aria-live': 'polite' } }, h('span', { class: 'points__coin', attrs: { 'aria-hidden': 'true' } }), pointsValue, level);
+    const points = h('p', { class: 'points', attrs: { 'aria-live': 'polite' } }, level);
     const meterFill = h('span', { class: 'meter__fill' });
-    const meterText = h('span', { class: 'meter__text', text: `0 / ${GOLD_GOAL}` });
+    const meterText = h('span', { class: 'meter__text' });
     const meter = h('div', { class: 'meter', attrs: { role: 'progressbar', 'aria-label': CHEST.goalLabel, 'aria-valuemin': '0', 'aria-valuemax': String(GOLD_GOAL) } }, meterFill, meterText);
     const row = h('div', { class: 'chests' });
     const goldArt = chestCanvas(true);
@@ -522,28 +522,27 @@ export const chest: GameScene = {
     const actions = h('div', { class: 'scene__actions' });
     stage.replaceChildren(h('div', { class: 'loot' }, points, h('div', { class: 'loot__goal' }, gold, meter), row, actions));
 
-    /** The counter ticks up instead of jumping, with a coin sound now and then. */
+    /** The bar fills instead of jumping, with a coin sound now and then. */
     async function countTo(target: number): Promise<void> {
       const from = shown;
       const steps = motion ? Math.min(30, Math.max(6, Math.round((target - from) / 10))) : 1;
       for (let i = 1; i <= steps; i++) {
         if (!alive) return;
         shown = Math.round(from + ((target - from) * i) / steps);
-        pointsValue.textContent = String(shown);
+        meterFill.style.width = `${Math.round(Math.min(1, shown / GOLD_GOAL) * 100)}%`;
         if (i % 3 === 0) audio.click(84 + (i % 6), 0.18);
         await sleep(motion ? 35 : 0);
       }
       const progress = model.progress;
       meterFill.style.width = `${Math.round(progress * 100)}%`;
-      meterText.textContent = model.unlockedBy ? '✓' : `${Math.min(model.points, GOLD_GOAL)} / ${GOLD_GOAL}`;
+      meterText.textContent = model.unlockedBy ? '✓' : '';
       meter.setAttribute('aria-valuenow', String(Math.min(model.points, GOLD_GOAL)));
     }
 
     REWARDS.forEach((_, i) => {
       const art = chestCanvas(false);
-      const reward = h('span', { class: 'chest__reward' });
-      const button = h('button', { class: 'chest', attrs: { type: 'button', 'aria-label': CHEST.chestLabel(i + 1) } }, art.el, reward);
-      button.addEventListener('click', () => void openSmall(button, art, reward));
+      const button = h('button', { class: 'chest', attrs: { type: 'button', 'aria-label': CHEST.chestLabel(i + 1) } }, art.el);
+      button.addEventListener('click', () => void openSmall(button, art));
       row.append(button);
     });
 
@@ -556,7 +555,7 @@ export const chest: GameScene = {
       art.draw(2);
     }
 
-    async function openSmall(button: HTMLButtonElement, art: ChestArt, label: HTMLElement): Promise<void> {
+    async function openSmall(button: HTMLButtonElement, art: ChestArt): Promise<void> {
       if (busy || button.disabled || !model.canOpen) return;
       busy = true;
       await shake(button);
@@ -565,7 +564,6 @@ export const chest: GameScene = {
       button.disabled = true;
       await lift(art);
       button.classList.add('chest--opened');
-      label.textContent = CHEST.reward(got);
       burst(button, Math.max(3, Math.round(got / 12)));
       audio.treasure();
       // The first two are honest little wins; the third is the near miss that keeps the hand moving.
@@ -587,7 +585,7 @@ export const chest: GameScene = {
     function burst(from: HTMLElement, count: number, star = false): void {
       if (!motion) return;
       const a = from.getBoundingClientRect();
-      const b = points.getBoundingClientRect();
+      const b = meter.getBoundingClientRect();
       for (let i = 0; i < count; i++) {
         const coin = h('span', { class: `flycoin${star ? ' flycoin--star' : ''}`, attrs: { 'aria-hidden': 'true' } });
         coin.style.left = `${a.left + a.width / 2 + (Math.random() - 0.5) * 30}px`;

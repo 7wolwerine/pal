@@ -23,7 +23,6 @@ export const CHEST = {
   goalLabel: 'Zlatá truhla',
   chestLabel: (i: number) => `Truhlička ${i}`,
   goldLabel: 'Zlatá truhla',
-  reward: (n: number) => `+${n}`,
   /** PAL after each free chest: delight, more delight, then "so close". */
   palAfter: ['Padesát! To je dobrý začátek.', 'Stodvacet! Ty máš ale štěstí!', 'Pět… To bylo o fous. Ještě kousek a je Tvoje.'],
   missing: (n: number) => `Do zlaté truhly Ti chybí jen ${n} bodů. Mám pro Tebe zkratku.`,

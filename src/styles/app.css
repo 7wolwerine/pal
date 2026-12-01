@@ -283,15 +283,19 @@ body {
   font-size: 14px;
 }
 
+/* Three across, two down: six looks in a block, not five and a stray one. */
 .picks {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
+  grid-template-columns: repeat(3, 1fr);
   gap: 10px;
 }
 
 .pick {
   display: grid;
+  grid-template-rows: auto 1fr;
   justify-items: center;
+  /* A name over two lines ("máma s dítětem") must not make its card taller than the rest. */
+  align-content: start;
   gap: 4px;
   padding: 10px 4px 8px;
   border: 3px solid var(--line);
