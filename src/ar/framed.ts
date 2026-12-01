@@ -23,11 +23,11 @@ export interface FramedColours {
   readonly code: Rgb;
 }
 
-/** The code to print: pink dots in a dark plum frame. */
+/** The code the game itself prints: the bear's own brown in a dark brown frame. */
 export const PRINT_COLOURS: FramedColours = {
   paper: [255, 255, 255],
-  frame: [28, 12, 36],
-  code: [204, 28, 108],
+  frame: [44, 26, 22],
+  code: [112, 64, 36],
 };
 
 /**
@@ -42,14 +42,13 @@ export const SCREEN_COLOURS: FramedColours = {
 };
 
 /**
- * The invitation code: the one on paper whose second tap opens the game. The
- * same pink as the one the game itself prints, only deeper, so the two are
- * clearly a pair and still never confused.
+ * The invitation code: the one on paper whose second tap opens the game. Pink,
+ * the game's own colour; the code the game itself prints is the bear's brown.
  */
 export const INVITE_COLOURS: FramedColours = {
   paper: [255, 255, 255],
-  frame: [34, 4, 18],
-  code: [138, 12, 68],
+  frame: [28, 12, 36],
+  code: [204, 28, 108],
 };
 
 export const FRAMED_COLOURS = PRINT_COLOURS;
