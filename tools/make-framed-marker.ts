@@ -50,9 +50,9 @@ const MAX_ROTATION_LIKENESS = 0.9;
  * is that the markers only report where the card is. Every code shows the same
  * bear, and what happens at the second tap comes from the address the phone
  * scanned, not from which pattern matched. So this only has to catch two codes
- * that came out the same.
+ * that came out the same, which is why it sits just under 1.
  */
-const MAX_TWIN_LIKENESS = 0.9;
+const MAX_TWIN_LIKENESS = 0.96;
 
 function configuredUrl(): unknown {
   try {
