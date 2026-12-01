@@ -4,8 +4,7 @@
  * as ever, then turns bad. BUG, without a word, tries to pull the window shut
  * for the player and dissolves into green glyphs spelled from the player's own
  * actions; the window crashes, the whole screen falls apart, and a fake blue
- * screen offers a "support" number — the tech-support scam. The number is not
- * a valid phone number (no Czech number starts with 000) and nothing dials it.
+ * screen offers a "support" number — the tech-support scam. Nothing dials it.
  * The text is Czech with a heavy Russian accent, the way such scams often read.
  */
 export const CRASH = {
@@ -15,7 +14,7 @@ export const CRASH = {
   sad: ':(',
   title: 'Váš počítač narazil na vážnou problému i byl zablokován.',
   body: 'Byla zjištěna nebezpečná aktivnost (PAL.EXE). Nevypínajte počítač, mohlo by dojít ke ztrátě vašich dannych. Nemedleně kontaktujte techničeskou podporu:',
-  phone: '+420 000 123 456',
+  phone: '+7 867-5309',
   code: 'Kód chyby: TROJAN_PAL_0x00BUG',
   call: 'Zavolat podporu',
   restart: 'Restartovat',
