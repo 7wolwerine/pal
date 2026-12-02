@@ -129,6 +129,7 @@
   align-items: flex-start;
   justify-content: flex-start;
   padding: var(--pc-win-top) 8px var(--pc-win-bottom) var(--pc-win-left);
+  --win-max: var(--pc-win-w, 480px);
   border-radius: 0;
   background: #101016;
   pointer-events: auto;

@@ -64,7 +64,7 @@ export interface PcLayout {
    * Where PAL's window stands in the glass, in CSS pixels. `height` is fixed for the whole game,
    * so the window never grows or shrinks with what it shows; it may reach over the taskbar.
    */
-  readonly win: { readonly left: number; readonly top: number; readonly bottom: number; readonly height: number };
+  readonly win: { readonly left: number; readonly top: number; readonly bottom: number; readonly height: number; readonly width: number };
 }
 
 /** Room kept free round the picture: the page's gutter, the path of hearts at the top. */
@@ -72,7 +72,11 @@ export const GUTTER = 16;
 const TOP_ROOM = 56;
 const BOTTOM_ROOM = 16;
 /** PAL's window is this wide at most. */
-export const WIN_W = 480;
+/**
+ * The window is the same box as a pixel scene (`.scenery` is capped at 760px wide), so moving
+ * between the two surfaces is not a change of size: the player looks at one rectangle all game.
+ */
+export const WIN_W = 760;
 
 /** Sizes of the things, as in the desk scene. */
 const CASE_W = 30;
@@ -98,7 +102,7 @@ const GLASS_MAX_H = 640;
 /** Wider than this (picture pixels) and the desktop would draw its icons three pixels to one. */
 const GW_MAX = 224;
 /** The glass the window would like to have (CSS pixels). */
-const GLASS_WANT_W = 560;
+const GLASS_WANT_W = WIN_W + 16;
 const GLASS_WANT_H = 600;
 
 const quarter = (n: number): number => Math.floor(n * 4) / 4;
@@ -205,7 +209,7 @@ function short(availW: number, availH: number): PcLayout {
     ...paper,
     note: { x: right - 12, y: 0 },
     lamp: { x: right - 6, y: bezel.y + bezel.h - 3 },
-    win: { left: 8, top: 8, bottom: 8, height: gh * s - 16 },
+    win: { left: 8, top: 8, bottom: 8, height: gh * s - 16, width: Math.max(200, gw * s - 16) },
   };
 }
 
@@ -260,6 +264,7 @@ function windowPlace(gw: number, gh: number, s: number, _desktop: Desktop, roomy
    * and what is left over is the same above and below.
    */
   return {
+    width: Math.round(winW),
     left: Math.round(Math.max(8, (glassW - winW) / 2)),
     top: Math.round(Math.max(8, (glassH - height) / 2)),
     // The window may stand over the taskbar: that is room it needs more than the taskbar does.

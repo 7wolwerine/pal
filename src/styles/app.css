@@ -46,7 +46,9 @@ body {
 
 .win {
   position: relative;
-  width: min(100%, 480px);
+  /* On the computer the frame hands down the width, so the window is the same box as a pixel
+     scene; everywhere else it keeps the width the content was written for. */
+  width: min(100%, var(--win-max, 480px));
   background: var(--win);
   border: 3px solid var(--line);
   border-radius: var(--radius);
@@ -181,6 +183,9 @@ body {
 .pal__bubble {
   position: relative;
   flex: 1;
+  /* The window is as wide as a pixel scene now; a line of speech stays a readable measure
+     inside it rather than stretching the whole way across. */
+  max-width: 46em;
   min-height: 76px;
   padding: 12px 16px;
   border: 3px solid var(--btn);
@@ -896,7 +901,9 @@ body {
 }
 
 .scenery {
-  width: min(100%, 760px);
+  /* The same width as PAL's window on the computer (src/ui/pc.ts publishes it), so the picture
+     and the window are one box. 760 is the fallback before the frame has measured itself. */
+  width: min(100%, var(--surface-w, 760px));
   animation: win-in 420ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
 }
 

@@ -476,6 +476,10 @@ export function createPc(win: HTMLElement): HTMLElement {
     set('--pc-win-top', `${L.win.top}px`);
     set('--pc-win-bottom', `${L.win.bottom}px`);
     set('--pc-win-h', `${L.win.height}px`);
+    set('--pc-win-w', `${L.win.width}px`);
+    // The pixel scenes take the same width, so stepping from one surface to the other is not a
+    // change of size. It goes on the document, because a scenery scene is not inside the frame.
+    document.documentElement.style.setProperty('--surface-w', `${L.win.width}px`);
     // The minimised window's tab: as tall as the painted Start button, the same gap under it.
     set('--pc-start-h', css((L.paper.bar - 3) * L.paper.zoom));
     set('--pc-start-gap', css(L.paper.zoom));
