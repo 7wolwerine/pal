@@ -477,6 +477,7 @@ export function createPc(win: HTMLElement): HTMLElement {
     set('--pc-win-bottom', `${L.win.bottom}px`);
     set('--pc-win-h', `${L.win.height}px`);
     set('--pc-win-w', `${L.win.width}px`);
+    set('--win-zoom', String(L.win.zoom));
     // The pixel scenes take the same width, so stepping from one surface to the other is not a
     // change of size. It goes on the document, because a scenery scene is not inside the frame.
     document.documentElement.style.setProperty('--surface-w', `${L.win.width}px`);

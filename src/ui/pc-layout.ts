@@ -64,7 +64,7 @@ export interface PcLayout {
    * Where PAL's window stands in the glass, in CSS pixels. `height` is fixed for the whole game,
    * so the window never grows or shrinks with what it shows; it may reach over the taskbar.
    */
-  readonly win: { readonly left: number; readonly top: number; readonly bottom: number; readonly height: number; readonly width: number };
+  readonly win: { readonly left: number; readonly top: number; readonly bottom: number; readonly height: number; readonly width: number; readonly zoom: number };
 }
 
 /** Room kept free round the picture: the page's gutter, the path of hearts at the top. */
@@ -106,6 +106,24 @@ const GW_MAX = 304;
    width: on a narrow page the window gives way instead of the desk disappearing altogether. */
 const GLASS_WANT_W = 560;
 const GLASS_WANT_H = 600;
+
+/**
+ * The box every window scene was drawn and written for. A bigger window shows the same scene
+ * larger rather than the same drawing stranded in white space.
+ */
+const ART_W = 480;
+const ART_H = 474;
+
+/**
+ * How much larger to show it. Not the width's ratio: the window grew much more across than down,
+ * and a scene scaled by its width alone would not fit any more — and no window may scroll. So the
+ * smaller of the two ratios wins, which is what makes the picture as large as it can be and still
+ * whole. Below the drawn size nothing shrinks (the scenes have their own rules for small screens),
+ * and twice over is as far as it goes, where the art stops being art and becomes a poster.
+ */
+function artZoom(w: number, h: number): number {
+  return Math.round(clamp(Math.min(w / ART_W, h / ART_H), 1, 2) * 100) / 100;
+}
 
 const quarter = (n: number): number => Math.floor(n * 4) / 4;
 const clamp = (n: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, n));
@@ -211,7 +229,11 @@ function short(availW: number, availH: number): PcLayout {
     ...paper,
     note: { x: right - 12, y: 0 },
     lamp: { x: right - 6, y: bezel.y + bezel.h - 3 },
-    win: { left: 8, top: 8, bottom: 8, height: gh * s - 16, width: Math.max(200, gw * s - 16) },
+    win: (() => {
+      const w = Math.max(200, gw * s - 16);
+      const h = gh * s - 16;
+      return { left: 8, top: 8, bottom: 8, height: h, width: w, zoom: artZoom(w, h) };
+    })(),
   };
 }
 
@@ -267,6 +289,7 @@ function windowPlace(gw: number, gh: number, s: number, _desktop: Desktop, roomy
    */
   return {
     width: Math.round(winW),
+    zoom: artZoom(winW, height),
     left: Math.round(Math.max(8, (glassW - winW) / 2)),
     top: Math.round(Math.max(8, (glassH - height) / 2)),
     // The window may stand over the taskbar: that is room it needs more than the taskbar does.

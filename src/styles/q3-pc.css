@@ -478,3 +478,14 @@
   transform: none;
   pointer-events: auto;
 }
+
+
+/* ---------- a scene as large as its window allows ----------
+   Everything inside a window scene is drawn and measured for one box (see ART_W/ART_H in
+   pc-layout.ts). A wider window would otherwise leave the picture stranded in white, so the
+   whole of the window's contents is shown larger instead, by the factor the layout worked out.
+   `zoom`, not `transform`, because it is what the layout and the pointer both follow. */
+:root:not([data-theme='revealed']) .pc__screen > .win > .win__body,
+:root:not([data-theme='revealed']) .pc__screen > .win > .win__foot {
+  zoom: var(--win-zoom, 1);
+}
