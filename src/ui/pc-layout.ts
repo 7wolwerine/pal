@@ -76,7 +76,7 @@ const BOTTOM_ROOM = 16;
  * The window is the same box as a pixel scene (`.scenery` is capped at 760px wide), so moving
  * between the two surfaces is not a change of size: the player looks at one rectangle all game.
  */
-export const WIN_W = 760;
+export const WIN_W = 1000;
 
 /** Sizes of the things, as in the desk scene. */
 const CASE_W = 30;
@@ -97,12 +97,14 @@ const COMPACT_EXTRA_W = 16;
 const COMPACT_EXTRA_H = ABOVE_GLASS + BELOW_GLASS + DESK_COMPACT;
 
 /** The glass never gets larger than this (CSS pixels), however big the page. */
-const GLASS_MAX_W = 1000;
+const GLASS_MAX_W = 1216;
 const GLASS_MAX_H = 640;
 /** Wider than this (picture pixels) and the desktop would draw its icons three pixels to one. */
-const GW_MAX = 224;
+const GW_MAX = 304;
 /** The glass the window would like to have (CSS pixels). */
-const GLASS_WANT_W = WIN_W + 16;
+/* What the glass asks for before the desk is allowed to take room. It is not the window's full
+   width: on a narrow page the window gives way instead of the desk disappearing altogether. */
+const GLASS_WANT_W = 560;
 const GLASS_WANT_H = 600;
 
 const quarter = (n: number): number => Math.floor(n * 4) / 4;
@@ -123,7 +125,7 @@ export function layoutPc(viewW: number, viewH: number): PcLayout {
   const availH = Math.max(240, viewH - TOP_ROOM - BOTTOM_ROOM - 12);
 
   // As big as the desk scene, but the glass comes first: the pixels shrink before it does.
-  let s = clamp((availH - GLASS_WANT_H) / FULL_EXTRA_H, 3, 5);
+  let s = clamp((availH - GLASS_WANT_H) / FULL_EXTRA_H, 3, 4);
   s = Math.min(s, (availW - GLASS_WANT_W) / FULL_EXTRA_W);
   if (s >= 2.5) return full(quarter(s), availW, availH);
   return compact(availW, availH);
@@ -244,7 +246,7 @@ function desktop(gw: number, gh: number, s: number): Desktop {
  * up the same height it has always been and the room left over is shared more evenly above and
  * below it, rather than piling up under the band.
  */
-const WIN_MAX_H = 532;
+const WIN_MAX_H = 640;
 
 /**
  * The band kept free above the window for PAL's floating bubble. It is kept in every scene, not
