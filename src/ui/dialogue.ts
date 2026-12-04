@@ -153,6 +153,7 @@ export class Dialogue {
     return new Promise((resolve) => {
       const onTap = (): void => {
         bubble.removeEventListener('click', onTap);
+        document.removeEventListener('click', anywhere, true);
         bubble.classList.remove('pal__bubble--tap');
         bubble.removeAttribute('tabindex');
         bubble.removeAttribute('role');
@@ -161,8 +162,21 @@ export class Dialogue {
         this.#dim(this.#typed.textContent ?? '', line);
         resolve();
       };
+      /*
+       * The bubble is what says "tap me", but while a line waits there is nothing else to do, and
+       * aiming at a small bubble over a big picture is a chore. So a click anywhere moves on —
+       * except on something that does its own job (a button, a field, the sound button), which
+       * would otherwise lose its click to the line.
+       */
+      const anywhere = (event: Event): void => {
+        const target = event.target;
+        if (!(target instanceof Element)) return;
+        if (target.closest('button, input, select, textarea, a, label, .debug, .mute')) return;
+        onTap();
+      };
       this.#cancelTap = onTap;
       bubble.addEventListener('click', onTap);
+      document.addEventListener('click', anywhere, true);
       if (bubble.isConnected) bubble.focus();
     });
   }

@@ -1141,6 +1141,8 @@ body {
 .confetti {
   position: absolute;
   inset: 0;
+  /* Over the certificate, not in the gap behind it: paper falls in front of what is on the desk. */
+  z-index: 2;
   pointer-events: none;
 }
 
