@@ -1314,6 +1314,8 @@ body {
 
 .plea__choices {
   display: grid;
+  /* A wide window must not turn three answers into three banners. */
+  max-width: 30em;
   gap: 8px;
 }
 

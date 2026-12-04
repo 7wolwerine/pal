@@ -287,11 +287,14 @@ function windowPlace(gw: number, gh: number, s: number, _desktop: Desktop, roomy
    * off the window's height, not off the room above it: the window is then really in the middle,
    * and what is left over is the same above and below.
    */
+  // Centred, but never so high that PAL's floating bubble has nowhere to be: the band above the
+  // window is what that bubble stands in, and without it the bubble lay over the title bar.
+  const band = roomy ? FLOAT_BAND + 8 : 8;
   return {
     width: Math.round(winW),
     zoom: artZoom(winW, height),
     left: Math.round(Math.max(8, (glassW - winW) / 2)),
-    top: Math.round(Math.max(8, (glassH - height) / 2)),
+    top: Math.round(Math.max(band, (glassH - height) / 2)),
     // The window may stand over the taskbar: that is room it needs more than the taskbar does.
     bottom: 8,
     height,

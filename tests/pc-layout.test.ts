@@ -42,7 +42,7 @@ describe('layoutPc', () => {
     }
   });
 
-  it('puts the window in the middle of the screen rather than beside the icons', () => {
+  it('centres the window, with the band for PAL\'s floating bubble above it', () => {
     for (const [w, h] of [[1280, 800], [1366, 768], [1600, 900]] as const) {
       const L = layoutPc(w, h);
       const glassW = L.glass.w * L.s;
@@ -50,10 +50,12 @@ describe('layoutPc', () => {
       // It used to be pushed clear of the desktop icons; now it is centred, so it is nearer in.
       expect(L.win.left, `${w}x${h}`).toBeGreaterThanOrEqual(8);
       expect(L.win.left, `${w}x${h}`).toBeLessThan(glassW / 2);
-      // Down the screen too: the same room above the window as below it, give or take a pixel.
+      // Down the screen: centred where there is room, and never higher than the band, which is
+      // what PAL's floating bubble stands in.
       const below = glassH - L.win.top - L.win.height;
-      expect(Math.abs(L.win.top - below), `${w}x${h}`).toBeLessThanOrEqual(1);
       expect(below, `${w}x${h}`).toBeGreaterThanOrEqual(0);
+      expect(L.win.top, `${w}x${h}`).toBeGreaterThanOrEqual(Math.min(66, (glassH - L.win.height) / 2));
+      expect(L.win.top, `${w}x${h}`).toBeGreaterThanOrEqual(below - 1);
     }
   });
   it('gives a low page (a phone on its side) only the glass, with most of the height for the window', () => {
