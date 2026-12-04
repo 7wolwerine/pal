@@ -34,6 +34,33 @@
   }
 }
 
+/* A window far wider than the panel was drawn for. The panel keeps to a measure and the things on
+   it grow, instead of six small objects drifting apart across the whole width. */
+.fidgets {
+  max-width: 44em;
+  margin-inline: auto;
+}
+
+@container (min-width: 560px) {
+  .fidgets {
+    --fx-scale: 0.85;
+  }
+
+  .fidgets .gears {
+    max-height: 132px;
+  }
+}
+
+@container (min-width: 700px) {
+  .fidgets {
+    --fx-scale: 1;
+  }
+
+  .fidgets .gears {
+    max-height: 156px;
+  }
+}
+
 @container (max-width: 250px) {
   .fidgets {
     --fx-scale: 0.7;
