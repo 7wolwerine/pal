@@ -108,7 +108,7 @@
 
 .pal__bubble,
 .pal__avatar {
-  border-width: 2px;
+  border-width: 3px;
   box-shadow:
     0 2px 0 var(--line),
     0 6px 16px rgba(75, 21, 40, 0.1);
