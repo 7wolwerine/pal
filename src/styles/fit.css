@@ -524,11 +524,11 @@
 .pal__bubble--more::after {
   content: '';
   position: absolute;
-  right: 10px;
-  top: 50%;
+  /* In the bubble's bottom corner, where the line ends, rather than halfway up its side. */
+  right: 12px;
+  bottom: 9px;
   width: 0;
   height: 0;
-  margin-top: -7px;
   border-top: 7px solid transparent;
   border-bottom: 7px solid transparent;
   border-left: 10px solid var(--btn);

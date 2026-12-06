@@ -189,10 +189,11 @@ body {
   position: relative;
   /* Not `flex: 1`: a bubble that grows to fill the row is a bubble as wide as the window. */
   flex: 0 1 auto;
-  /* A bubble is as wide as what is in it. Three words take three words: a line of speech drawn
-     the whole way across a wide window is the loudest sign that this is not a real program. */
-  width: fit-content;
-  max-width: 34em;
+  /* One width for every line PAL says, near the middle of how long those lines are (the median
+     is 38 characters, the mean 54), so the bubble hardly ever changes shape between one line and
+     the next. Short lines leave room to spare; long ones take a second row. */
+  width: 28em;
+  max-width: 100%;
   min-height: var(--pal-face);
   padding: 12px 16px;
   border: 3px solid var(--btn);
