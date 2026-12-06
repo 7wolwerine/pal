@@ -183,8 +183,9 @@ body {
 .pal__bubble {
   position: relative;
   flex: 1;
-  /* The window is as wide as a pixel scene now; a line of speech stays a readable measure
-     inside it rather than stretching the whole way across. */
+  /* A bubble is as wide as what is in it. Three words take three words: a line of speech drawn
+     the whole way across a wide window is the loudest sign that this is not a real program. */
+  width: fit-content;
   max-width: 34em;
   min-height: 76px;
   padding: 12px 16px;
@@ -2745,8 +2746,8 @@ body {
 
 .meter {
   position: relative;
-  width: min(100%, 280px);
-  height: 18px;
+  width: min(100%, 420px);
+  height: 22px;
   border: 3px solid #a8741c;
   border-radius: 999px;
   background: #fff7dc;

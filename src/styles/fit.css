@@ -737,25 +737,24 @@
   width: 100%;
 }
 
-/* The chests were the one scene that still did not fit the window, by about forty pixels: the
-   gold chest, the meter, the three small ones and the buttons, under a conversation that takes
-   a hundred. The gold chest gives up a tenth of its height and the gaps close up; it is still
-   half again the size of the small ones, which is what says which one matters. */
+/* The window used to be too short for this scene by about forty pixels and everything here was
+   squeezed to fit. It is taller now, so the treasure is drawn at a size worth wanting: the gold
+   chest stays half again the size of the small ones, which is what says which one matters. */
 .loot {
-  gap: 4px;
+  gap: 8px;
 }
 
 .loot .chest--gold .chest__art {
-  width: 78px;
-  height: 73px;
+  width: 92px;
+  height: 86px;
 }
 
 .loot .chest--gold .chest__lock {
-  top: 35px;
+  top: 41px;
 }
 
-/* The small chests beside it come down the same amount, so the three still read as a row. */
+/* The small chests beside it grow by as much, so the three still read as a row. */
 .loot .chests .chest__art {
-  width: 54px;
-  height: 50px;
+  width: 64px;
+  height: 59px;
 }
