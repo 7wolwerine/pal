@@ -106,11 +106,18 @@
   animation: say-nudge 800ms ease-in-out infinite;
 }
 
-.pal__bubble {
+.pal__bubble,
+.pal__avatar {
   border-width: 2px;
   box-shadow:
     0 2px 0 var(--line),
     0 6px 16px rgba(75, 21, 40, 0.1);
+}
+
+/* The face and the bubble stand side by side, so they are drawn alike: the same line round
+   them, the same shadow under them. Only the cage over the smiley differs, and on purpose. */
+.pal__avatar:not(.pal__avatar--caged) {
+  border-color: var(--btn);
 }
 
 .pal__bubble::before {
