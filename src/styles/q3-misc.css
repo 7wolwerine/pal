@@ -156,6 +156,11 @@
   }
 }
 
+/* The game put the focus here, not the player: no ring until a key is actually pressed. */
+.pal__bubble.pal__bubble--quiet:focus-visible {
+  outline: none;
+}
+
 /* More of the same line follows: the same little arrow after the text. */
 .pal__bubble--more {
   cursor: var(--cursor-hand);

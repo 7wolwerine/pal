@@ -3,6 +3,32 @@ import { h, prefersReducedMotion, sleep } from './dom.ts';
 import { createPalFace, type PalFace, type PalMood } from './pal-face.ts';
 import { livingSprite, setSpriteMood, type SpriteId, type SpriteMood } from './sprites.ts';
 
+/*
+ * Whether the player is working the keyboard rather than the mouse. The bubble takes the focus
+ * only then: it is how a keyboard reaches the line that waits for a tap, and for everyone else
+ * the browser would only draw a second ring round a bubble that already has an outline.
+ */
+let keyboardInUse = false;
+if (typeof document !== 'undefined') {
+  document.addEventListener(
+    'keydown',
+    (event) => {
+      if (event.key === 'Tab' || event.key === 'Enter' || event.key === ' ') {
+        keyboardInUse = true;
+        for (const el of document.querySelectorAll('.pal__bubble--quiet')) el.classList.remove('pal__bubble--quiet');
+      }
+    },
+    true,
+  );
+  document.addEventListener(
+    'pointerdown',
+    () => {
+      keyboardInUse = false;
+    },
+    true,
+  );
+}
+
 const GLITCH_CHARS = '▓▒░█#@%&?!';
 /** What a screen reader calls a bubble the story waits on. */
 const CONTINUE = 'Pokračovat';
@@ -177,7 +203,16 @@ export class Dialogue {
       this.#cancelTap = onTap;
       bubble.addEventListener('click', onTap);
       document.addEventListener('click', anywhere, true);
-      if (bubble.isConnected) bubble.focus();
+      /*
+       * The bubble takes the focus so that a keyboard can carry on without hunting for it. The
+       * ring the browser draws round it is another matter: the player did not put the focus
+       * there, and over a bubble that already has an outline it reads as a double border. So it
+       * is held back until the player actually touches a key.
+       */
+      if (bubble.isConnected) {
+        bubble.classList.toggle('pal__bubble--quiet', !keyboardInUse);
+        bubble.focus();
+      }
     });
   }
 

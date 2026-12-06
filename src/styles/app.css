@@ -194,11 +194,6 @@ body {
   width: fit-content;
   max-width: 34em;
   min-height: var(--pal-face);
-  /* A short line sits in the middle of the bubble, not up in its corner with the arrow that
-     waits for a tap floating away on the other side. */
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
   padding: 12px 16px;
   border: 3px solid var(--btn);
   border-radius: var(--radius);
