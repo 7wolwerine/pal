@@ -182,7 +182,8 @@ body {
 
 .pal__bubble {
   position: relative;
-  flex: 1;
+  /* Not `flex: 1`: a bubble that grows to fill the row is a bubble as wide as the window. */
+  flex: 0 1 auto;
   /* A bubble is as wide as what is in it. Three words take three words: a line of speech drawn
      the whole way across a wide window is the loudest sign that this is not a real program. */
   width: fit-content;

@@ -346,7 +346,8 @@
   top: max(8px, calc(var(--pc-win-top, 66px) - 58px));
   left: var(--pc-win-left, 8px);
   right: 8px;
-  max-width: 372px;
+  /* The window is wide now, so PAL's line has room: it used to be cut off mid-word. */
+  max-width: 620px;
   z-index: 3;
   pointer-events: none;
 }
@@ -357,6 +358,7 @@
 
 .pal--float .pal__bubble {
   min-height: 0;
+  /* Two lines, which is what the band above the window (FLOAT_BAND) is sized for. */
   max-height: 58px;
   overflow: hidden;
   padding: 8px 14px;
