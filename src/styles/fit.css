@@ -745,16 +745,16 @@
 }
 
 .loot .chest--gold .chest__art {
-  width: 86px;
-  height: 80px;
+  width: 84px;
+  height: 78px;
 }
 
 .loot .chest--gold .chest__lock {
-  top: 38px;
+  top: 37px;
 }
 
 /* The small chests beside it grow by as much, so the three still read as a row. */
 .loot .chests .chest__art {
-  width: 60px;
-  height: 56px;
+  width: 58px;
+  height: 54px;
 }

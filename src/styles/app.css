@@ -157,6 +157,10 @@ body {
 /* ---------- PAL ---------- */
 
 .pal {
+  /* PAL's face, and with it the smallest a bubble may be: the two stand side by side, so one
+     number keeps them the same height in every scene. It gives way on a short window, where
+     every row the conversation takes is a row the scene under it does not have. */
+  --pal-face: clamp(72px, calc(var(--pc-win-h, 560px) * 0.1555), 88px);
   display: flex;
   align-items: flex-start;
   gap: 14px;
@@ -164,8 +168,8 @@ body {
 
 .pal__avatar {
   flex: none;
-  width: 76px;
-  height: 76px;
+  width: var(--pal-face);
+  height: var(--pal-face);
   padding: 4px;
   border: 3px solid var(--line);
   border-radius: var(--radius);
@@ -188,7 +192,7 @@ body {
      the whole way across a wide window is the loudest sign that this is not a real program. */
   width: fit-content;
   max-width: 34em;
-  min-height: 76px;
+  min-height: var(--pal-face);
   padding: 12px 16px;
   border: 3px solid var(--btn);
   border-radius: var(--radius);
@@ -1043,7 +1047,7 @@ body {
   display: grid;
   justify-items: center;
   gap: 6px;
-  width: 76px;
+  width: var(--pal-face);
 }
 
 .pal__name {
