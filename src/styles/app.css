@@ -2889,7 +2889,11 @@ body {
   display: grid;
   justify-items: center;
   gap: 10px;
-  padding: 16px;
+  /* The offer is a card, not a banner across the window: it is as wide as what is on it. */
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  padding: 20px 40px;
   border: 3px solid var(--line);
   border-radius: var(--radius);
   background: linear-gradient(160deg, #fff, #fff4f8);
