@@ -487,11 +487,11 @@ body {
   position: relative;
 }
 
-/* Not caged any more: a heavier, cold metal frame around the smiley. */
+/* Not caged any more: a heavier, cold metal frame around the smiley. The smiley itself sits in
+   the frame the same way every assistant does, so the two read as the same face in two moods. */
 .pal__avatar--caged {
   border-width: 5px;
   border-color: #9aa3ad;
-  padding: 0;
   background: #2f3540;
   box-shadow: 0 2px 0 #4f5962;
   overflow: hidden;
