@@ -24,10 +24,19 @@ export let TABLE_Y = 79;
 let WINDOW: Rect = { x: 8, y: 6, w: 50, h: 58 };
 let HEART_AT = { x: 120, y: 16 };
 
-export function layoutFlower(upright: boolean): void {
+/**
+ * The room upright is drawn 96 wide, which is no phone's shape. The picture widens to what the
+ * screen asks and everything in it slides to the middle; the extra is wall and table, painted
+ * across the whole width anyway.
+ */
+const UP_DESIGN_W = 96;
+
+export function layoutFlower(upright: boolean, ratio?: number): void {
   if (upright) {
-    STAGE_W = 96;
     STAGE_H = 204;
+    const want = ratio === undefined ? UP_DESIGN_W : Math.round(STAGE_H * ratio);
+    const pad = Math.max(0, Math.round((want - UP_DESIGN_W) / 2));
+    STAGE_W = UP_DESIGN_W + pad * 2;
     TABLE_Y = 162;
     DOME_RECT = { x: 10, y: 104, w: 54, h: 58 };
     FLOWER_RECT = { x: 20, y: 116, w: 36, h: 36 };
@@ -37,6 +46,16 @@ export function layoutFlower(upright: boolean): void {
     WINDOW = { x: 6, y: 14, w: 60, h: 64 };
     HEART_AT = { x: 72, y: 26 };
     PLATE_RECT = { x: 12, y: 168, w: 52, h: 9 };
+    if (pad > 0) {
+      const at = <T extends { x: number }>(b: T): T => ({ ...b, x: b.x + pad });
+      DOME_RECT = at(DOME_RECT);
+      FLOWER_RECT = at(FLOWER_RECT);
+      CAN_RECT = at(CAN_RECT);
+      WINDOW = at(WINDOW);
+      HEART_AT = at(HEART_AT);
+      PLATE_RECT = at(PLATE_RECT);
+      PLANT_X += pad;
+    }
   } else {
     STAGE_W = 160;
     STAGE_H = 100;

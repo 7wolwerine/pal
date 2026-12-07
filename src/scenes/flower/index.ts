@@ -2,7 +2,7 @@ import { audio } from '../../audio/engine.ts';
 import { BUG_FLOWER, pickLine } from '../../content/bug.ts';
 import { FLOWER } from '../../content/flower.ts';
 import type { GameScene } from '../../game.ts';
-import { isUpright } from '../../ui/upright.ts';
+import { isUpright, uprightRatio } from '../../ui/upright.ts';
 import { PixelStage } from '../../pixel/stage.ts';
 import { BUG_PX, Beetle } from '../../ui/beetle.ts';
 import { h, prefersReducedMotion, sleep } from '../../ui/dom.ts';
@@ -34,7 +34,7 @@ export const flower: GameScene = {
   surface: 'scenery',
   mount(ctx, done) {
     const motion = !prefersReducedMotion();
-    layoutFlower(isUpright());
+    layoutFlower(isUpright(), isUpright() ? uprightRatio() : undefined);
     const stage = new PixelStage(STAGE_W, STAGE_H, FLOWER.sceneLabel);
     ctx.scenery.replaceChildren(stage.el);
     const speech = new Speech(stage.el, STAGE_W, STAGE_H);

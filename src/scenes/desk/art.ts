@@ -48,6 +48,14 @@ export const CASE_SIZE = { w: 30, h: 64 };
 export const CASE_FLAT = { w: 66, h: 30 };
 /** Which way the room is laid out; the case and everything on it follow from this. */
 let UPRIGHT = false;
+/**
+ * The room upright is drawn for a picture 96 wide, which is no phone's shape. The picture widens
+ * to whatever the screen asks and the whole room slides to the middle of it; what the extra holds
+ * is wall and desk, which are painted across the full width anyway. So there is nothing left for
+ * bands beside the picture to do.
+ */
+const UP_DESIGN_W = 96;
+let PAD = 0;
 /** The hamster's cage: on top of the case on a wide screen, on top of the monitor upright. */
 let CAGE_AT: Spot = { x: 123, y: 1 };
 export const CAGE_SIZE = { w: 30, h: 18 };
@@ -106,12 +114,32 @@ function derive(): void {
   DRIVE_IN = { x: PORT.x - 1, y: PORT.y - 1 };
 }
 
+/** Slides the whole upright room to the middle of a wider picture. */
+function shiftUprightRoom(pad: number): void {
+  const at = <T extends { x: number }>(b: T): T => ({ ...b, x: b.x + pad });
+  CAGE_AT = at(CAGE_AT);
+  BEZEL = at(BEZEL);
+  SCREEN_RECT = at(SCREEN_RECT);
+  NECK = at(NECK);
+  FOOT = at(FOOT);
+  NOTE_AT = at(NOTE_AT);
+  FAN_AT = at(FAN_AT);
+  MUG_AT = at(MUG_AT);
+  KEYBOARD_AT = at(KEYBOARD_AT);
+  MOUSE_AT = at(MOUSE_AT);
+  DRIVE_ON_DESK = at(DRIVE_ON_DESK);
+  CASE_AT = at(CASE_AT);
+}
+
 /** Lays the room out for the screen it is about to be drawn on. Called once, before the scene starts. */
-export function layoutDesk(upright: boolean): void {
+export function layoutDesk(upright: boolean, ratio?: number): void {
   UPRIGHT = upright;
+  PAD = 0;
   if (upright) {
-    STAGE_WIDTH = 96;
     STAGE_HEIGHT = 204;
+    const want = ratio === undefined ? UP_DESIGN_W : Math.round(STAGE_HEIGHT * ratio);
+    PAD = Math.max(0, Math.round((want - UP_DESIGN_W) / 2));
+    STAGE_WIDTH = UP_DESIGN_W + PAD * 2;
     CAGE_AT = { x: 33, y: 2 };
     BEZEL = { x: 4, y: 20, w: 88, h: 92 };
     SCREEN_RECT = { x: 10, y: 26, w: 76, h: 80 };
@@ -139,6 +167,7 @@ export function layoutDesk(upright: boolean): void {
     MOUSE_AT = { x: 80, y: 164 };
     /* On the desk between the case and the keyboard, which is where BUG drags it. */
     DRIVE_ON_DESK = { x: 38, y: 146 };
+    if (PAD > 0) shiftUprightRoom(PAD);
   } else {
     STAGE_WIDTH = 160;
     STAGE_HEIGHT = 100;
