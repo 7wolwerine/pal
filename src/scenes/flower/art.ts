@@ -391,60 +391,68 @@ function paintShards(g: G, since: number, motion: boolean): void {
 
 function paintCan(g: G, t: number, s: FlowerArt): void {
   const pouring = s.waterAt !== undefined && s.motion && t >= s.waterAt && t < s.waterAt + WATER_MS;
-  const ox = pouring ? PLANT_X + 14 : CAN_RECT.x + 12;
+  const ox = pouring ? PLANT_X + 12 : CAN_RECT.x + 15;
   // Its foot stands on the sill: the body is 20 rows deep.
-  const oy = pouring ? SOIL_Y - 30 : CAN_RECT.y + CAN_RECT.h - 20;
+  const oy = pouring ? SOIL_Y - 32 : CAN_RECT.y + CAN_RECT.h - 20;
   const body = '#7cc4e8';
   const dark = '#5aa8d0';
   const light = '#a6dbf5';
   const edge = '#4a90b8';
+  const hole = '#3f7fa5';
 
   /*
-   * A watering can: a belly that widens towards the foot, a short lip at the back to fill it, a
-   * strap handle over the top, and a spout that leaves the belly low down and climbs away to a
-   * rose at its end — which is what lets the can be tipped without the water running out at once.
+   * A garden watering can is three things: a cone widest at the foot, a hoop handle over its open
+   * top, and a long spout that leaves the foot at the front and climbs higher than the body, with
+   * a round rose full of holes on the end. The climb and the rose are what tell it from a teapot.
    */
-  // The spout first, so the belly sits over the end of it.
-  const steps = 10;
+  const steps = 13;
+  const spoutX = (i: number): number => Math.round(ox + 1 - (i / steps) * 15);
+  const spoutY = (i: number): number => Math.round(oy + 15 + (i / steps) * (pouring ? 14 : -18));
+
+  // The spout first, so the body covers the end that enters it.
   for (let i = steps; i >= 0; i--) {
-    const sx = Math.round(ox + 2 - i * 1.5);
-    const sy = Math.round(oy + 13 + (pouring ? i * 1.2 : -i * 1.1));
-    px(g, dark, sx, sy, 4, 4);
-    px(g, body, sx, sy, 4, 1);
+    px(g, dark, spoutX(i), spoutY(i), 4, 4);
+    px(g, body, spoutX(i), spoutY(i), 4, 1);
   }
-  // The rose on the end, flared wider than the spout.
-  const tipX = Math.round(ox + 2 - steps * 1.5);
-  const tipY = Math.round(oy + 13 + (pouring ? steps * 1.2 : -steps * 1.1));
-  px(g, edge, tipX - 3, tipY - 1, 4, 6);
-  px(g, dark, tipX - 2, tipY, 3, 4);
-  px(g, light, tipX - 2, tipY, 3, 1);
+  // The rose: a round head with its holes, across the end of the spout.
+  const rx = spoutX(steps);
+  const ry = spoutY(steps) + 1;
+  for (let r = 0; r < 8; r++) {
+    const cut = r === 0 || r === 7 ? 2 : r === 1 || r === 6 ? 1 : 0;
+    px(g, edge, rx - 3 + cut, ry - 3 + r, 8 - cut * 2, 1);
+  }
+  for (let r = 1; r < 7; r++) {
+    const cut = r === 1 || r === 6 ? 1 : 0;
+    px(g, dark, rx - 2 + cut, ry - 3 + r, 6 - cut * 2, 1);
+  }
+  px(g, light, rx - 1, ry - 2, 4, 1);
+  const holes: ReadonlyArray<readonly [number, number]> = [[0, -1], [2, -1], [0, 1], [2, 1], [1, 3]];
+  for (const [hx, hy] of holes) px(g, hole, rx + hx, ry + hy, 1, 1);
 
-  // The lip at the back, where it is filled: on the shoulder, not out past the belly's side.
-  px(g, dark, ox + 10, oy - 3, 6, 4);
-  px(g, light, ox + 11, oy - 3, 4, 1);
-
-  // The belly, narrow at the shoulder and widest at the foot.
+  // The body, narrow at the shoulder and widest at the foot.
   for (let row = 0; row < 20; row++) {
-    const w = 12 + Math.round((row / 19) * 6);
+    const w = 13 + Math.round((row / 19) * 6);
     const x = ox + Math.round((18 - w) / 2);
     px(g, body, x, oy + row, w, 1);
     px(g, dark, x + w - 4, oy + row, 4, 1);
   }
   px(g, light, ox + 4, oy + 5, 2, 10);
-  px(g, edge, ox, oy + 19, 18, 1);
-
-  // The handle, a strap over the top from the shoulder back to the lip.
-  for (let c = 0; c <= 12; c++) {
-    const hx = ox + 3 + c;
-    const lift = Math.round(Math.sin((c / 12) * Math.PI) * 6);
-    if (lift === 0) continue;
-    px(g, dark, hx, oy - lift, 1, 2);
+  px(g, edge, ox, oy + 18, 19, 2);
+  // The open top and its rim.
+  px(g, edge, ox + 1, oy - 1, 16, 2);
+  px(g, hole, ox + 3, oy, 12, 1);
+  // The hoop handle over the top.
+  for (let c = 0; c <= 16; c++) {
+    const lift = Math.round(Math.sin((c / 16) * Math.PI) * 8);
+    if (lift < 2) continue;
+    px(g, dark, ox + c, oy - 1 - lift, 2, 2);
   }
+
   if (!pouring) return;
   // Water drops falling onto the soil.
   const since = t - (s.waterAt ?? 0);
   for (let i = 0; i < 7; i++) {
-    const fall = (since / 6 + i * 4) % (SOIL_Y - tipY);
-    px(g, '#5ab4ec', tipX + (i % 3) - 1, tipY + 2 + fall, 1, 2);
+    const fall = (since / 6 + i * 4) % (SOIL_Y - ry);
+    px(g, '#5ab4ec', rx + (i % 3) - 1, ry + 4 + fall, 1, 2);
   }
 }
