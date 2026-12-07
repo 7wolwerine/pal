@@ -62,7 +62,8 @@ export const flower: GameScene = {
     const placeBug = (): void => {
       const w = stage.el.clientWidth;
       const hgt = stage.el.clientHeight;
-      beetle.jump(Math.max(30, w * 0.08), (TABLE_Y / STAGE_H) * hgt - BUG_PX + 4);
+      // Feet on the sill, not sunk into it, and clear of the glass to his right.
+      beetle.jump(Math.max(8, w * 0.03), (TABLE_Y / STAGE_H) * hgt - BUG_PX + 1);
     };
     requestAnimationFrame(placeBug);
     window.addEventListener('resize', placeBug);

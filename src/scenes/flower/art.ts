@@ -38,24 +38,26 @@ export function layoutFlower(upright: boolean, ratio?: number): void {
     const pad = Math.max(0, Math.round((want - UP_DESIGN_W) / 2));
     STAGE_W = UP_DESIGN_W + pad * 2;
     TABLE_Y = 162;
-    DOME_RECT = { x: 10, y: 104, w: 54, h: 58 };
-    FLOWER_RECT = { x: 20, y: 116, w: 36, h: 36 };
-    CAN_RECT = { x: 62, y: 136, w: 34, h: 26 };
-    PLANT_X = 37;
+    /*
+     * Everything is placed against the width the screen actually gave, not against a design the
+     * phone does not have: the window over the middle of the sill, the glass under it a little
+     * left of centre, and the watering can beside it with room to spare on either side.
+     */
+    const W = STAGE_W;
+    const mid = Math.round(W / 2);
+    const domeW = 56;
+    const canW = 34;
+    const gap = 4;
+    // The glass and the can stand together in the middle of the sill, not one in each corner.
+    const domeX = Math.max(2, Math.round((W - (domeW + gap + canW)) / 2));
+    DOME_RECT = { x: domeX, y: 92, w: domeW, h: 70 };
+    FLOWER_RECT = { x: domeX + 8, y: 106, w: domeW - 16, h: 44 };
+    PLANT_X = domeX + Math.round(domeW / 2);
     SOIL_Y = 148;
-    WINDOW = { x: 6, y: 14, w: 60, h: 64 };
-    HEART_AT = { x: 72, y: 26 };
-    PLATE_RECT = { x: 12, y: 168, w: 52, h: 9 };
-    if (pad > 0) {
-      const at = <T extends { x: number }>(b: T): T => ({ ...b, x: b.x + pad });
-      DOME_RECT = at(DOME_RECT);
-      FLOWER_RECT = at(FLOWER_RECT);
-      CAN_RECT = at(CAN_RECT);
-      WINDOW = at(WINDOW);
-      HEART_AT = at(HEART_AT);
-      PLATE_RECT = at(PLATE_RECT);
-      PLANT_X += pad;
-    }
+    CAN_RECT = { x: domeX + domeW + gap, y: 136, w: canW, h: 26 };
+    WINDOW = { x: mid - 31, y: 12, w: 62, h: 64 };
+    HEART_AT = { x: W - 24, y: 30 };
+    PLATE_RECT = { x: PLANT_X - 26, y: 168, w: 52, h: 9 };
   } else {
     STAGE_W = 160;
     STAGE_H = 100;
