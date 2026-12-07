@@ -104,16 +104,50 @@ function group(g: G, by: readonly number[], draw: (ctx: G) => void, piece = ''):
 /** Where the middle of the winding path is at this height, upright. */
 export function pathAt(y: number): number {
   const u = (y - PATH_TOP) / (STAGE_HEIGHT - PATH_TOP);
-  return Math.round(46 + Math.sin(u * Math.PI * 1.15) * 11);
+  return Math.round(PAD + 46 + Math.sin(u * Math.PI * 1.15) * 11);
 }
+
+/**
+ * The garden upright is drawn for a picture 96 wide. A phone is rarely that shape, so the picture
+ * is widened to whatever the screen asks for and the whole garden slides to the middle of it; the
+ * extra is sky, hills and grass, which the painters lay across the full width anyway. That is why
+ * there are no bands beside the picture: there is nothing left to put in them.
+ */
+const UP_DESIGN_W = 96;
+let PAD = 0;
 let PATH_TOP = 110;
 const PATH_W = 17;
 
-export function layoutMailbox(upright: boolean): void {
+/** Slides the whole upright garden to the middle of a wider picture. */
+function shiftUpright(pad: number): void {
+  const box = <T extends { x: number }>(b: T): T => ({ ...b, x: b.x + pad });
+  const move = (p: readonly number[]): [number, number] => [(p[0] ?? 0) + pad, p[1] ?? 0];
+  MOVE = { house: move(MOVE.house), tree: move(MOVE.tree), pot: move(MOVE.pot), box: move(MOVE.box), bush: move(MOVE.bush) };
+  CHIMNEY_RECT = box(CHIMNEY_RECT);
+  ROOF_SPOT = box(ROOF_SPOT);
+  DOOR_RECT = box(DOOR_RECT);
+  TREE_RECT = box(TREE_RECT);
+  POT_RECT = box(POT_RECT);
+  MAILBOX_RECT = box(MAILBOX_RECT);
+  MAIL_SLOT = box(MAIL_SLOT);
+  BUSH_RECT = box(BUSH_RECT);
+  CHARACTER_HOME = box(CHARACTER_HOME);
+  CHARACTER_AT_DOOR = box(CHARACTER_AT_DOOR);
+  CHARACTER_AT_MAILBOX = box(CHARACTER_AT_MAILBOX);
+  ENVELOPE = box(ENVELOPE);
+  SEAL = box(SEAL);
+  SEAL_RECT = box(SEAL_RECT);
+  SENDER_RECT = box(SENDER_RECT);
+}
+
+export function layoutMailbox(upright: boolean, ratio?: number): void {
   UPRIGHT = upright;
+  PAD = 0;
   if (upright) {
-    STAGE_WIDTH = 96;
     STAGE_HEIGHT = 204;
+    const want = ratio === undefined ? UP_DESIGN_W : Math.round(STAGE_HEIGHT * ratio);
+    PAD = Math.max(0, Math.round((want - UP_DESIGN_W) / 2));
+    STAGE_WIDTH = UP_DESIGN_W + PAD * 2;
     PATH_TOP = 110;
     // The cottage keeps its own drawing, moved down under a quarter of sky.
     MOVE = { house: [-4, 38], tree: [-128, 104], pot: [66, 43], box: [-50, 100], bush: [-132, 103] };
@@ -140,6 +174,8 @@ export function layoutMailbox(upright: boolean): void {
     SEAL = { x: 48, y: 162 };
     SEAL_RECT = { x: 34, y: 150, w: 28, h: 26 };
     SENDER_RECT = { x: 36, y: 154, w: 48, h: 18 };
+    if (PAD > 0) shiftUpright(PAD);
+    GROUND_RECT = { x: 0, y: 110, w: STAGE_WIDTH, h: 94 };
     return;
   }
   STAGE_WIDTH = 160;
@@ -361,21 +397,34 @@ function mound(g: G, colour: string, cx: number, baseY: number, half: number, he
 }
 
 function hills(g: G, width: number, baseY: number): void {
-  for (const [cx, half, h] of [
-    [14, 26, 15],
-    [52, 30, 19],
-    [88, 24, 13],
+  // Where each hill stands is a share of the width, so a wider picture gets the range spread out
+  // across it rather than the same hills huddled in the middle with bare sky either side.
+  for (const [at, half, h] of [
+    [0.15, 26, 15],
+    [0.54, 30, 19],
+    [0.92, 24, 13],
   ] as const) {
-    mound(g, C.hillFar, cx, baseY - 2, half, h);
+    mound(g, C.hillFar, Math.round(at * width), baseY - 2, half, h);
   }
-  for (const [cx, half, h] of [
-    [4, 22, 10],
-    [38, 26, 13],
-    [74, 24, 11],
+  for (const [at, half, h] of [
+    [0.04, 22, 10],
+    [0.4, 26, 13],
+    [0.77, 24, 11],
   ] as const) {
-    mound(g, C.hill, cx, baseY, half, h);
+    mound(g, C.hill, Math.round(at * width), baseY, half, h);
   }
   px(g, C.hill, 0, baseY, width, 4);
+}
+
+/**
+ * Where a tuft or a flower drawn for the 96-wide garden ends up: in the garden, which has slid to
+ * the middle, and mirrored out into the margin on whichever side it is nearer, so the widened
+ * grass carries the same scattering.
+ */
+function spread(x: number): number[] {
+  const here = x + PAD;
+  if (PAD < 6) return [here];
+  return x < UP_DESIGN_W / 2 ? [here, x] : [here, here + PAD];
 }
 
 /** Grass tufts and flowers for the upright garden, scattered clear of the path. */
@@ -424,10 +473,14 @@ function paintBackdropUpright(g: G, time: number, motion: boolean, picked: numbe
   hills(g, W, SKY_H + 4);
 
   px(g, C.grass, 0, SKY_H + 4, W, H - SKY_H - 4);
+  // Tufts and flowers are placed in the garden, which has moved to the middle of a wider picture;
+  // the margin gets a few more of each so the new grass is not bare.
   for (const [x, y] of UP_TUFTS) {
-    px(g, C.grassDark, x, y, 1, 2);
-    px(g, C.grassDark, x + 2, y - 1, 1, 3);
-    px(g, C.grassLight, x + 4, y, 1, 2);
+    for (const tx of spread(x)) {
+      px(g, C.grassDark, tx, y, 1, 2);
+      px(g, C.grassDark, tx + 2, y - 1, 1, 3);
+      px(g, C.grassLight, tx + 4, y, 1, 2);
+    }
   }
 
   // The path, a row at a time, so it bends instead of stepping.
@@ -440,9 +493,11 @@ function paintBackdropUpright(g: G, time: number, motion: boolean, picked: numbe
 
   UP_FLOWERS.forEach(([x, y, colour], i) => {
     const nod = motion && Math.floor(time / 900 + i * 0.37) % 4 === 0 ? 1 : 0;
-    px(g, C.grassDark, x, y + 2, 1, 2);
-    px(g, colour, x - 1 + nod, y, 3, 2);
-    px(g, colour === C.white ? C.yellow : C.white, x + nod, y, 1, 1);
+    for (const fx of spread(x)) {
+      px(g, C.grassDark, fx, y + 2, 1, 2);
+      px(g, colour, fx - 1 + nod, y, 3, 2);
+      px(g, colour === C.white ? C.yellow : C.white, fx + nod, y, 1, 1);
+    }
   });
 
   group(g, MOVE.house, (ctx) => {

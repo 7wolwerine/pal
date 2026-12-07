@@ -5,7 +5,7 @@ import type { GameScene } from '../../game.ts';
 import { HERO_HEIGHT, HERO_WIDTH, heroHands, paintHero, type HeroPose } from '../../pixel/hero.ts';
 import { PixelStage, progress, px } from '../../pixel/stage.ts';
 import { h, prefersReducedMotion, sleep } from '../../ui/dom.ts';
-import { isUpright } from '../../ui/upright.ts';
+import { isUpright, uprightRatio } from '../../ui/upright.ts';
 import { Speech } from '../../ui/speech.ts';
 import {
   APPLES,
@@ -97,7 +97,7 @@ export const mailbox: GameScene = {
   mount(ctx, done) {
     const motion = !prefersReducedMotion();
     // Across or down the slope: chosen once, before anything is measured from it.
-    layoutMailbox(isUpright());
+    layoutMailbox(isUpright(), isUpright() ? uprightRatio() : undefined);
     const stage = new PixelStage(STAGE_WIDTH, STAGE_HEIGHT, MAILBOX.sceneLabel);
     ctx.scenery.replaceChildren(stage.el);
     const speech = new Speech(stage.el, STAGE_WIDTH, STAGE_HEIGHT);
