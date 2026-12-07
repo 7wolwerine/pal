@@ -44,6 +44,10 @@ let FAN_AT: Spot = { x: -10, y: 68 };
 let NOTE_AT: Spot = { x: 100, y: 2 };
 export let CASE_AT: Spot = { x: 123, y: 19 };
 export const CASE_SIZE = { w: 30, h: 64 };
+/** The same case lying down, which is what the monitor stands on upright. */
+export const CASE_FLAT = { w: 66, h: 30 };
+/** Which way the room is laid out; the case and everything on it follow from this. */
+let UPRIGHT = false;
 /** The hamster's cage: on top of the case on a wide screen, on top of the monitor upright. */
 let CAGE_AT: Spot = { x: 123, y: 1 };
 export const CAGE_SIZE = { w: 30, h: 18 };
@@ -76,43 +80,61 @@ export let NOTE_RECT: Box = { x: 98, y: 0, w: 13, h: 12 };
 
 /** Everything a click area is worked out from, once the room's shape is known. */
 function derive(): void {
-  CASE_AT = CASE_AT;
-  USB_RECT = { x: CASE_AT.x + 1, y: CASE_AT.y + 33, w: 28, h: 19 };
-  POWER_RECT = { x: CASE_AT.x + 8, y: CASE_AT.y + 19, w: 13, h: 13 };
-  TRAY_RECT = { x: CASE_AT.x + 3, y: CASE_AT.y + 3, w: 24, h: 9 };
-  VENT_RECT = { x: CASE_AT.x + 3, y: CASE_AT.y + 53, w: 24, h: 10 };
+  if (UPRIGHT) {
+    // The case lies under the monitor, so everything on its face is in a row rather than a column.
+    USB_RECT = { x: CASE_AT.x + 38, y: CASE_AT.y + 8, w: 24, h: 18 };
+    POWER_RECT = { x: CASE_AT.x + 25, y: CASE_AT.y + 9, w: 13, h: 13 };
+    TRAY_RECT = { x: CASE_AT.x + 3, y: CASE_AT.y + 4, w: 20, h: 9 };
+    VENT_RECT = { x: CASE_AT.x + 3, y: CASE_AT.y + 17, w: 20, h: 9 };
+  } else {
+    USB_RECT = { x: CASE_AT.x + 1, y: CASE_AT.y + 33, w: 28, h: 19 };
+    POWER_RECT = { x: CASE_AT.x + 8, y: CASE_AT.y + 19, w: 13, h: 13 };
+    TRAY_RECT = { x: CASE_AT.x + 3, y: CASE_AT.y + 3, w: 24, h: 9 };
+    VENT_RECT = { x: CASE_AT.x + 3, y: CASE_AT.y + 53, w: 24, h: 10 };
+  }
   CAGE_RECT = { x: CAGE_AT.x, y: CAGE_AT.y, w: CAGE_SIZE.w, h: CAGE_SIZE.h };
   KEYBOARD_RECT = { x: KEYBOARD_AT.x, y: KEYBOARD_AT.y, w: KEYBOARD_SIZE.w, h: KEYBOARD_SIZE.h };
   MOUSE_RECT = { x: MOUSE_AT.x - 2, y: MOUSE_AT.y - 2, w: 10, h: 10 };
   LED_RECT = { x: BEZEL.x + BEZEL.w - 9, y: BEZEL.y + BEZEL.h - 6, w: 8, h: 6 };
-  FAN_RECT = { x: 0, y: FAN_AT.y, w: 12, h: 30 };
+  // Upright it stands behind the monitor and only its outer blades show past the bezel; on a wide
+  // screen it is mostly off the left edge. Either way the click area is the piece on the picture.
+  FAN_RECT = UPRIGHT ? { x: FAN_AT.x + 6, y: FAN_AT.y, w: 14, h: 30 } : { x: 0, y: FAN_AT.y, w: 12, h: 30 };
   MUG_RECT = { x: MUG_AT.x - 1, y: MUG_AT.y - 1, w: MUG_SIZE.w + 2, h: MUG_SIZE.h + 2 };
   NOTE_RECT = { x: NOTE_AT.x - 2, y: NOTE_AT.y - 2, w: 13, h: 12 };
-  PORT = { x: CASE_AT.x + 7, y: CASE_AT.y + 38, w: 8, h: 5 };
-  PORT_LOW = { x: CASE_AT.x + 7, y: CASE_AT.y + 45, w: 8, h: 5 };
+  PORT = UPRIGHT ? { x: CASE_AT.x + 42, y: CASE_AT.y + 12, w: 8, h: 5 } : { x: CASE_AT.x + 7, y: CASE_AT.y + 38, w: 8, h: 5 };
+  PORT_LOW = UPRIGHT ? { x: CASE_AT.x + 42, y: CASE_AT.y + 19, w: 8, h: 5 } : { x: CASE_AT.x + 7, y: CASE_AT.y + 45, w: 8, h: 5 };
   DRIVE_IN = { x: PORT.x - 1, y: PORT.y - 1 };
 }
 
 /** Lays the room out for the screen it is about to be drawn on. Called once, before the scene starts. */
 export function layoutDesk(upright: boolean): void {
+  UPRIGHT = upright;
   if (upright) {
     STAGE_WIDTH = 96;
     STAGE_HEIGHT = 204;
-    CAGE_AT = { x: 33, y: 6 };
-    BEZEL = { x: 4, y: 24, w: 88, h: 92 };
-    SCREEN_RECT = { x: 10, y: 30, w: 76, h: 80 };
-    NECK = { x: 43, y: 116, w: 10, h: 18 };
-    FOOT = { x: 34, y: 134, w: 28, h: 16 };
-    DESK_Y = 150;
-    FLOOR_Y = 166;
-    NOTE_AT = { x: 8, y: 8 };
-    MUG_AT = { x: 24, y: 132 };
-    FAN_AT = { x: -10, y: 126 };
-    KEYBOARD_AT = { x: 4, y: 152 };
-    KEYBOARD_SIZE = { w: 46, h: 10 };
-    MOUSE_AT = { x: 52, y: 152 };
-    DRIVE_ON_DESK = { x: 2, y: 138 };
-    CASE_AT = { x: 64, y: 140 };
+    CAGE_AT = { x: 33, y: 2 };
+    BEZEL = { x: 4, y: 20, w: 88, h: 92 };
+    SCREEN_RECT = { x: 10, y: 26, w: 76, h: 80 };
+    /*
+     * No neck and no foot: the monitor stands on the case, which lies on the desk like the beige
+     * boxes everyone's monitor stood on. Its face turns with it, so the tray, the button and the
+     * ports are in a row along the front instead of down a tower's side.
+     */
+    NECK = { x: 46, y: 112, w: 4, h: 2 };
+    FOOT = { x: 40, y: 112, w: 16, h: 2 };
+    CASE_AT = { x: 15, y: 114 };
+    DESK_Y = 144;
+    FLOOR_Y = 182;
+    NOTE_AT = { x: 8, y: 6 };
+    /* Behind the monitor, so only its blades and the ribbon show over the bezel's shoulder. */
+    FAN_AT = { x: 78, y: 86 };
+    /* Off the left edge: a mug on a desk is rarely all in the picture. */
+    MUG_AT = { x: -4, y: 148 };
+    KEYBOARD_AT = { x: 14, y: 168 };
+    KEYBOARD_SIZE = { w: 62, h: 10 };
+    MOUSE_AT = { x: 80, y: 170 };
+    /* On the desk between the case and the keyboard, which is where BUG drags it. */
+    DRIVE_ON_DESK = { x: 36, y: 150 };
   } else {
     STAGE_WIDTH = 160;
     STAGE_HEIGHT = 100;
@@ -416,6 +438,62 @@ export interface CaseLook {
 }
 
 /** The beige computer case, seen from the front: disc tray, power button, two ports, vents. */
+/**
+ * The same case lying down, which is what the monitor stands on upright. Everything that is on
+ * the tower's face is here too, turned a quarter and laid in a row: the disc tray and the vents
+ * on the left, the power button in the middle, the two ports on the right where the drive goes.
+ */
+export function paintCaseFlat(g: G, x: number, y: number, look: CaseLook = {}): void {
+  const { w, h } = CASE_FLAT;
+  px(g, C.beigeShade, x, y, w, h);
+  px(g, C.beige, x + 1, y + 1, w - 2, h - 2);
+  px(g, C.beigeLight, x + 1, y + 1, w - 2, 1);
+
+  // The disc tray, with the blank bay under it.
+  px(g, C.beigeShade, x + 3, y + 4, 20, 6);
+  px(g, C.beigeDark, x + 4, y + 6, 18, 1);
+  px(g, C.beigeLight, x + 19, y + 8, 2, 1);
+  const tray = look.tray ?? 0;
+  if (tray > 0) {
+    const out = Math.max(1, Math.round(tray * 5));
+    px(g, INK, x + 4, y + 6, 18, 1);
+    px(g, C.beigeDark, x + 4, y + 7, 18, out + 1);
+    px(g, C.beigeLight, x + 4, y + 7, 18, out);
+    if (out >= 3) {
+      px(g, '#c9cfe0', x + 9, y + 7, 8, out - 1);
+      px(g, '#e8ecf6', x + 10, y + 7, 6, 1);
+      px(g, C.beigeLight, x + 12, y + 7 + Math.floor((out - 1) / 2), 2, 1);
+    }
+  }
+
+  // The vents, under the tray rather than at the foot of a tower.
+  for (let vx = 4; vx < 22; vx += 3) px(g, C.beigeDark, x + vx, y + 18, 1, 7);
+
+  // The power button and its lamp.
+  px(g, C.beigeLight, x + 26, y + 10, 9, 9);
+  px(g, C.beigeShade, x + 28, y + 12, 5, 5);
+  px(g, look.off ? '#6a6658' : look.blink === false ? C.greenDim : C.green, x + 26, y + 22, 2, 2);
+
+  // The ports, in their own recess at the right-hand end.
+  px(g, C.beigeDark, x + 39, y + 8, 22, 18);
+  for (const port of [PORT, PORT_LOW]) {
+    px(g, INK, x + port.x - CASE_AT.x, y + port.y - CASE_AT.y, port.w, port.h);
+    px(g, '#5b5b68', x + port.x - CASE_AT.x + 1, y + port.y - CASE_AT.y + 3, port.w - 2, 1);
+    px(g, C.beigeLight, x + port.x - CASE_AT.x + port.w + 2, y + port.y - CASE_AT.y + 2, 4, 1);
+  }
+
+  if (look.dust !== undefined && look.dust < 900) {
+    const a = look.dust / 900;
+    g.globalAlpha = 1 - a;
+    for (let i = 0; i < 7; i++) {
+      const dx = 5 + i * 3;
+      const dy = 20 - a * (5 + (i % 3) * 3) + (i % 2) * 2;
+      px(g, i % 2 ? '#d8d2c4' : '#f1eee6', x + dx, y + dy, i % 3 === 0 ? 2 : 1, 1);
+    }
+    g.globalAlpha = 1;
+  }
+}
+
 export function paintCase(g: G, x: number, y: number, look: CaseLook = {}): void {
   px(g, C.beigeShade, x, y, CASE_SIZE.w, CASE_SIZE.h);
   px(g, C.beige, x + 1, y + 1, CASE_SIZE.w - 2, CASE_SIZE.h - 2);
@@ -612,6 +690,9 @@ export function paintDesk(g: G, t: number, look: DeskLook, motion: boolean): voi
     for (let y = FLOOR_Y + 5; y < STAGE_HEIGHT; y += 6) px(g, C.floorLine, 0, y, STAGE_WIDTH, 1);
   }
 
+  // Upright the fan stands behind the monitor, so it goes down before the bezel covers it.
+  if (UPRIGHT) paintFan(g, FAN_AT.x, FAN_AT.y, motion ? t : 0, !look.off, look.fanTurn);
+
   // Monitor: its neck and foot first, then the bezel over them.
   px(g, C.bezelDark, NECK.x, NECK.y, NECK.w, NECK.h);
   px(g, C.bezelDark, FOOT.x, FOOT.y, FOOT.w, FOOT.h);
@@ -648,11 +729,13 @@ export function paintDesk(g: G, t: number, look: DeskLook, motion: boolean): voi
   // Keyboard, mouse, fan and a mug.
   paintKeyboard(g, KEYBOARD_AT.x, KEYBOARD_AT.y, look.pressed);
   paintMouse(g, MOUSE_AT.x + (look.mouseDx ?? 0), MOUSE_AT.y);
-  paintFan(g, FAN_AT.x, FAN_AT.y, motion ? t : 0, !look.off, look.fanTurn);
+  if (!UPRIGHT) paintFan(g, FAN_AT.x, FAN_AT.y, motion ? t : 0, !look.off, look.fanTurn);
   paintMug(g, MUG_AT.x, MUG_AT.y);
 
   // Computer case, and the hamster who lives on top of it.
-  paintCase(g, CASE_AT.x, CASE_AT.y, { off: look.off, blink, tray: look.tray, dust: look.dust });
+  const caseLook = { off: look.off, blink, tray: look.tray, dust: look.dust };
+  if (UPRIGHT) paintCaseFlat(g, CASE_AT.x, CASE_AT.y, caseLook);
+  else paintCase(g, CASE_AT.x, CASE_AT.y, caseLook);
   paintHamsterCage(g, CAGE_AT.x, CAGE_AT.y, look.hamster ?? { angle: 0, mood: 'run', step: 0 });
 
   // The flash drive: on the desk, or on its way into the port, plug first.
