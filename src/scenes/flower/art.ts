@@ -13,7 +13,7 @@ export let STAGE_W = 160;
 export let STAGE_H = 100;
 
 export let DOME_RECT: Rect = { x: 58, y: 12, w: 45, h: 68 };
-export let CAN_RECT: Rect = { x: 104, y: 54, w: 36, h: 26 };
+export let CAN_RECT: Rect = { x: 92, y: 45, w: 36, h: 34 };
 export let FLOWER_RECT: Rect = { x: 66, y: 32, w: 28, h: 34 };
 
 /** Base of the plant, on the soil in the pot. */
@@ -54,7 +54,7 @@ export function layoutFlower(upright: boolean, ratio?: number): void {
     FLOWER_RECT = { x: domeX + 8, y: 106, w: domeW - 16, h: 44 };
     PLANT_X = domeX + Math.round(domeW / 2);
     SOIL_Y = 148;
-    CAN_RECT = { x: domeX + domeW + gap, y: 136, w: canW, h: 26 };
+    CAN_RECT = { x: domeX + domeW - 12, y: 128, w: canW, h: 34 };
     WINDOW = { x: mid - 31, y: 12, w: 62, h: 64 };
     HEART_AT = { x: W - 24, y: 30 };
     PLATE_RECT = { x: PLANT_X - 26, y: 168, w: 52, h: 9 };
@@ -64,7 +64,7 @@ export function layoutFlower(upright: boolean, ratio?: number): void {
     TABLE_Y = 79;
     DOME_RECT = { x: 58, y: 12, w: 45, h: 68 };
     FLOWER_RECT = { x: 66, y: 32, w: 28, h: 34 };
-    CAN_RECT = { x: 104, y: 54, w: 36, h: 26 };
+    CAN_RECT = { x: 92, y: 45, w: 36, h: 34 };
     PLANT_X = 80;
     SOIL_Y = 66;
     WINDOW = { x: 8, y: 6, w: 50, h: 58 };
@@ -391,18 +391,28 @@ function paintShards(g: G, since: number, motion: boolean): void {
 
 function paintCan(g: G, t: number, s: FlowerArt): void {
   const pouring = s.waterAt !== undefined && s.motion && t >= s.waterAt && t < s.waterAt + WATER_MS;
-  const ox = pouring ? PLANT_X + 16 : CAN_RECT.x + 12;
-  const oy = pouring ? SOIL_Y - 26 : CAN_RECT.y + 12;
-  // Body, handle and spout.
-  px(g, '#7cc4e8', ox, oy, 16, 12);
-  px(g, '#5aa8d0', ox + 12, oy, 4, 12);
-  px(g, '#a6dbf5', ox + 2, oy + 2, 2, 6);
-  px(g, '#5aa8d0', ox + 16, oy + 2, 2, 1);
-  px(g, '#5aa8d0', ox + 18, oy + 2, 1, 7);
-  px(g, '#5aa8d0', ox + 16, oy + 9, 2, 1);
-  for (let i = 0; i < 8; i++) px(g, '#5aa8d0', ox - 1 - i, oy + 6 - (pouring ? -i * 0.6 : i * 0.7), 2, 1);
+  const ox = pouring ? PLANT_X + 14 : CAN_RECT.x + 10;
+  // Its foot stands on the sill: the body is 20 rows deep under the rim.
+  const oy = pouring ? SOIL_Y - 32 : CAN_RECT.y + CAN_RECT.h - 20;
+  /*
+   * A can that stands as tall as it is wide, so it reads as a can rather than a tin: a rim, a
+   * body with the light down one side, a handle over the top and the spout out to the left.
+   */
+  px(g, '#7cc4e8', ox, oy + 3, 18, 17);
+  px(g, '#5aa8d0', ox + 13, oy + 3, 5, 17);
+  px(g, '#a6dbf5', ox + 2, oy + 6, 2, 10);
+  px(g, '#4a90b8', ox, oy + 19, 18, 1);
+  // The rim.
+  px(g, '#a6dbf5', ox - 1, oy, 20, 3);
+  px(g, '#5aa8d0', ox - 1, oy + 2, 20, 1);
+  // The handle, over the top from the back of the body to the front.
+  px(g, '#5aa8d0', ox + 4, oy - 5, 10, 2);
+  px(g, '#5aa8d0', ox + 3, oy - 4, 2, 4);
+  px(g, '#5aa8d0', ox + 13, oy - 4, 2, 4);
+  // The spout, out of the left-hand side and up.
+  for (let i = 0; i < 8; i++) px(g, '#5aa8d0', ox - 1 - i, oy + 10 - (pouring ? -i * 0.6 : i * 0.7), 2, 2);
   const tipX = ox - 9;
-  const tipY = pouring ? oy + 11 : oy;
+  const tipY = pouring ? oy + 15 : oy + 4;
   px(g, '#4a90b8', tipX - 1, tipY - 1, 3, 3);
   if (!pouring) return;
   // Water drops falling onto the soil.
