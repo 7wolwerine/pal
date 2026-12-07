@@ -123,18 +123,20 @@ export function layoutDesk(upright: boolean): void {
     NECK = { x: 46, y: 112, w: 4, h: 2 };
     FOOT = { x: 40, y: 112, w: 16, h: 2 };
     CASE_AT = { x: 15, y: 114 };
-    DESK_Y = 144;
-    FLOOR_Y = 182;
+    DESK_Y = 142;
+    FLOOR_Y = 188;
     NOTE_AT = { x: 8, y: 6 };
     /* Behind the monitor, so only its blades and the ribbon show over the bezel's shoulder. */
     FAN_AT = { x: 78, y: 86 };
     /* Off the left edge: a mug on a desk is rarely all in the picture. */
-    MUG_AT = { x: -4, y: 148 };
-    KEYBOARD_AT = { x: 14, y: 168 };
+    MUG_AT = { x: 1, y: 146 };
+    /* The whole keyboard is on the desk: its body is 22 rows deep, not the ten that show on a
+       wide screen, and the desk's front edge has to come after all of them. */
+    KEYBOARD_AT = { x: 12, y: 160 };
     KEYBOARD_SIZE = { w: 62, h: 10 };
-    MOUSE_AT = { x: 80, y: 170 };
+    MOUSE_AT = { x: 80, y: 164 };
     /* On the desk between the case and the keyboard, which is where BUG drags it. */
-    DRIVE_ON_DESK = { x: 36, y: 150 };
+    DRIVE_ON_DESK = { x: 38, y: 146 };
   } else {
     STAGE_WIDTH = 160;
     STAGE_HEIGHT = 100;
