@@ -129,7 +129,9 @@ export function layoutDesk(upright: boolean): void {
     /* Behind the monitor, so only its blades and the ribbon show over the bezel's shoulder. */
     FAN_AT = { x: 78, y: 86 };
     /* Off the left edge: a mug on a desk is rarely all in the picture. */
-    MUG_AT = { x: 1, y: 146 };
+    /* On the desk beside the keyboard, not over it: the mug is 16 rows tall and the keyboard's
+       body starts at 160, so it stands clear above that. */
+    MUG_AT = { x: 1, y: 142 };
     /* The whole keyboard is on the desk: its body is 22 rows deep, not the ten that show on a
        wide screen, and the desk's front edge has to come after all of them. */
     KEYBOARD_AT = { x: 12, y: 160 };
@@ -331,15 +333,31 @@ export function keyAt(fx: number, fy: number): number {
 /** The keyboard; keys in `pressed` are down. */
 export function paintKeyboard(g: G, x: number, y: number, pressed?: ReadonlySet<number>): void {
   const w = KEYBOARD_SIZE.w;
-  px(g, C.beigeShade, x, y, w, KEYBOARD_BODY_H);
-  px(g, C.beige, x + 1, y + 1, w - 2, KEYBOARD_BODY_H - 1);
-  px(g, C.beigeLight, x + 1, y + 1, w - 2, 1);
+  /*
+   * Seen from where the player sits, the far edge is further away and so narrower, and the front
+   * edge has a lip on it. Each row of the body is drawn on its own, pulled in at the back by this
+   * much on either side, and the keys follow the same slant.
+   */
+  const TILT = 4;
+  const last = KEYBOARD_BODY_H - 1;
+  const inset = (row: number): number => Math.round(TILT * (1 - row / last));
+  for (let row = 0; row < KEYBOARD_BODY_H; row++) {
+    const i = inset(row);
+    px(g, C.beigeShade, x + i, y + row, w - i * 2, 1);
+    if (row > 0 && row < last - 1) px(g, C.beige, x + i + 1, y + row, w - (i + 1) * 2, 1);
+  }
+  px(g, C.beigeLight, x + TILT + 1, y + 1, w - (TILT + 1) * 2, 1);
+  // The front lip: the one edge the player looks straight at.
+  px(g, C.beigeDark, x, y + last - 1, w, 2);
+  px(g, C.beigeShade, x + 1, y + last - 1, w - 2, 1);
+
   // Five rows of big keys, each row shifted a little; only the first two are in the picture.
   for (let row = 0; row < 5; row++) {
+    const ky = y + 2 + row * KEY_PITCH;
+    const i = inset(ky - y) + 2;
     for (let key = 0; key < KEY_COLUMNS; key++) {
-      const kx = x + 2 + key * KEY_PITCH + (row % 3) * 2;
-      if (kx + 3 > x + w - 1) continue;
-      const ky = y + 2 + row * KEY_PITCH;
+      const kx = x + i + key * KEY_PITCH + (row % 3) * 2;
+      if (kx + 3 > x + w - i) continue;
       const down = row < KEY_ROWS && pressed?.has(row * KEY_COLUMNS + key) === true;
       if (down) {
         px(g, C.beigeDark, kx, ky + 1, 3, 2);

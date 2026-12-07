@@ -115,21 +115,33 @@ export class PixelStage {
      * the page as a gradient, so the bands beside the picture carry its own horizon on and
      * there is no line where it stops.
      */
+    const pc = (y: number): string => `${Math.round((y / this.height) * 10000) / 100}%`;
     const column = (x: number): string | undefined => {
-      const steps = 12;
-      const stops: string[] = [];
-      for (let i = 0; i <= steps; i++) {
-        const y = Math.min(this.height - 1, Math.round((i / steps) * (this.height - 1)));
-        let pixel: Uint8ClampedArray;
-        try {
-          pixel = this.#g.getImageData(x, y, 1, 1).data;
-        } catch {
-          return undefined;
-        }
-        const [r, g, b, a] = pixel;
-        if (!a) return undefined;
-        stops.push(`rgb(${r} ${g} ${b}) ${Math.round((i / steps) * 1000) / 10}%`);
+      let data: Uint8ClampedArray;
+      try {
+        data = this.#g.getImageData(x, 0, 1, this.height).data;
+      } catch {
+        return undefined;
       }
+      /*
+       * One flat band per row of the picture, with hard edges, rather than a dozen samples blended
+       * into one another. A blend smooths across rows the picture draws sharply, and where that
+       * smoothing meets the picture's own edge it shows as a line down the side of the scene. Rows
+       * of one colour are merged, so a sky comes out as two or three stops rather than two hundred.
+       */
+      const stops: string[] = [];
+      let from = 0;
+      let last = '';
+      for (let y = 0; y < this.height; y++) {
+        if (!data[y * 4 + 3]) return undefined;
+        const colour = `rgb(${data[y * 4]} ${data[y * 4 + 1]} ${data[y * 4 + 2]})`;
+        if (colour === last) continue;
+        if (last) stops.push(`${last} ${pc(from)} ${pc(y)}`);
+        last = colour;
+        from = y;
+      }
+      if (!last) return undefined;
+      stops.push(`${last} ${pc(from)} 100%`);
       return `linear-gradient(to bottom, ${stops.join(', ')})`;
     };
     const left = column(0);
