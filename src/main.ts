@@ -4,7 +4,7 @@ import { WINDOW_REACTIONS } from './content/window.ts';
 import { Director } from './core/director.ts';
 import { Witness } from './core/witness.ts';
 import type { GameContext, GameScene, Profile, Theme } from './game.ts';
-import { JOURNEY_GOAL, SCENES } from './scenes/order.ts';
+import { BIG_SCENES, JOURNEY_GOAL, SCENES } from './scenes/order.ts';
 import { Dialogue } from './ui/dialogue.ts';
 import { h } from './ui/dom.ts';
 import { attachConsole } from './ui/console.ts';
@@ -107,7 +107,7 @@ function boot(): void {
   thread.layer.append(scenery);
   const pc = createPc(win.el);
   const pcBug = attachPcBug(pc);
-  const journey = createJourney(SCENES.map((s) => s.id), JOURNEY_GOAL);
+  const journey = createJourney(SCENES.map((s) => s.id), JOURNEY_GOAL, BIG_SCENES);
   app.append(thread.feed, thread.layer, pc);
   document.body.append(journey.el);
 

@@ -16,10 +16,16 @@ export interface Journey {
  * prize. Every finished scene fills a heart. The goal is always in sight,
  * and the closer it gets, the less anybody stops to ask why.
  */
-export function createJourney(sceneIds: readonly string[], goalId: string): Journey {
+export function createJourney(sceneIds: readonly string[], goalId: string, big: ReadonlySet<string> = new Set()): Journey {
   const goal = sceneIds.indexOf(goalId);
   const steps = sceneIds.slice(0, goal);
-  const hearts = steps.map(() => h('span', { class: 'journey__heart', attrs: { 'aria-hidden': 'true' } }));
+  const hearts = steps.map((id, i) =>
+    h(
+      'span',
+      { class: `journey__heart${big.has(id) ? ' journey__heart--big' : ''}`, attrs: { 'aria-hidden': 'true' } },
+      h('span', { class: 'journey__num' }, String(i + 1)),
+    ),
+  );
   const gift = h('span', { class: 'journey__gift', attrs: { 'aria-hidden': 'true' } });
   const el = h('div', { class: 'journey', attrs: { role: 'progressbar', 'aria-label': 'Cesta k výhře', 'aria-valuemin': '0', 'aria-valuemax': String(steps.length) } }, ...hearts, gift);
   el.hidden = true;

@@ -25,3 +25,10 @@ export const SCENES: readonly GameScene[] = [mailbox, desk, welcome, fidgets, pa
 
 /** The scene the journey bar counts down to. */
 export const JOURNEY_GOAL = 'prize';
+
+/**
+ * The long scenes — a room to work out rather than a line to read. The path of
+ * hearts marks these in a different colour, so a glance at the bar says how much
+ * of the game is still real work and how much is a click through.
+ */
+export const BIG_SCENES: ReadonlySet<string> = new Set(['mailbox', 'desk', 'fidgets', 'paint', 'rescue', 'shelter', 'flower']);

@@ -427,39 +427,34 @@ function paintShards(g: G, since: number, motion: boolean): void {
 
 /** The watering can, a pixel to a character: 1 is its outline, 5 the light on its shoulder. */
 const CAN_ROWS: readonly string[] = [
-  '.......1111..........................................',
-  '.....1165551.........................................',
-  '...1166115551........................................',
-  '...1516551553........................................',
-  '..16555155553........................................',
-  '.115555555533.............1111111111111111...........',
-  '.155555515531............1434444444444444311.........',
-  '1565555555331...........144112222222222214411........',
-  '1515555153311..........155111222222222221114111111...',
-  '15551555331311........13466111111111111115531556661..',
-  '115555333133351.......134466666666666666643315566651.',
-  '.1333331133345511.....1334554444444443333333133335551',
-  '..11111113344465511...1433554444444443333323111114451',
-  '........1133444665511114434444443333433333331...11431',
-  '.........113344466655514466444444444433333341...11431',
-  '..........13334444666653466444444444444333341...11431',
-  '...........1334444446653466444444444444333341...11431',
-  '............133344444453466444444444444333341...11431',
-  '.............13334444443466444444444444333341...11431',
-  '..............1333444443466444444444444333341...11431',
-  '...............133344443466444444444444333341...11431',
-  '................13334443466444444444444333341...11431',
-  '.................1333443466444444444444333341...11431',
-  '..................133333466444444444444333341...14431',
-  '..................11333446644444444444433334111144331',
-  '...................133344664444444444443333411444331.',
-  '....................1114466444444444444333341133331..',
-  '.....................11446644444444444433332111111...',
-  '......................144644444444444443333211.......',
-  '......................133444444444444443333211.......',
-  '......................11333333333333322222211........',
-  '.......................113333333333332222211.........',
-  '.........................11111111111111111...........',
+  '......111....................................',
+  '....116551...................................',
+  '...16615551..................................',
+  '..161555153..................................',
+  '.1665515553............111111111111..........',
+  '.1555551531..........1144444444444441........',
+  '15155555531.........141122222222221141.......',
+  '15515553311........14511122222222211431111...',
+  '115553331331......1344666666666666653315661..',
+  '.13333313345511...13345444444443333332133451.',
+  '..11111334446551..143354444444433333231114451',
+  '.......13344466511144444444444433333331..1431',
+  '........1334446665144664444444433333441..1431',
+  '.........133444466534664444444444333441..1431',
+  '..........13344444534664444444444333441..1431',
+  '...........1334444434664444444444333441..1431',
+  '............133444434664444444444333441..1431',
+  '.............13344434664444444444333441..1431',
+  '..............1333434664444444444333441..1431',
+  '...............133334664444444444333441..1431',
+  '...............133334664444444444333441.14431',
+  '................1334466444444444433344144331.',
+  '.................11446644444444443334413331..',
+  '..................144664444444444333221111...',
+  '..................144444444444444333221......',
+  '..................133444444444444333221......',
+  '...................1333333333332222221.......',
+  '....................1111111111111111.........',
 ];
 const CAN_PALETTE: Readonly<Record<string, string>> = {
   '1': '#0b4974',
@@ -470,19 +465,74 @@ const CAN_PALETTE: Readonly<Record<string, string>> = {
   '6': '#e4f7fc',
 };
 /** The same can tipped over, for while it pours: the spout swings down to the soil. */
-const CAN_TIPPED: readonly string[] = [...CAN_ROWS].reverse();
+/**
+ * Pouring tips the can over its spout; it does not turn it upside down. The grid
+ * is rotated about its middle by nearest neighbour, which keeps the one-pixel
+ * outline intact because every source pixel lands on exactly one target pixel.
+ */
+function rotateGrid(rows: readonly string[], deg: number): string[] {
+  const h = rows.length;
+  const w = rows[0]?.length ?? 0;
+  const a = (deg * Math.PI) / 180;
+  const cos = Math.cos(a);
+  const sin = Math.sin(a);
+  const cx = (w - 1) / 2;
+  const cy = (h - 1) / 2;
+  const corners: ReadonlyArray<readonly [number, number]> = [[0, 0], [w - 1, 0], [0, h - 1], [w - 1, h - 1]];
+  const xs = corners.map(([x, y]) => (x - cx) * cos - (y - cy) * sin);
+  const ys = corners.map(([x, y]) => (x - cx) * sin + (y - cy) * cos);
+  const minX = Math.floor(Math.min(...xs));
+  const minY = Math.floor(Math.min(...ys));
+  const nw = Math.ceil(Math.max(...xs)) - minX + 1;
+  const nh = Math.ceil(Math.max(...ys)) - minY + 1;
+  const out: string[] = [];
+  for (let y = 0; y < nh; y++) {
+    let line = '';
+    for (let x = 0; x < nw; x++) {
+      const dx = x + minX;
+      const dy = y + minY;
+      const sx = Math.round(dx * cos + dy * sin + cx);
+      const sy = Math.round(-dx * sin + dy * cos + cy);
+      line += rows[sy]?.[sx] ?? '.';
+    }
+    out.push(line);
+  }
+  return out;
+}
+
+const CAN_TILT = -46;
+const CAN_TIPPED: readonly string[] = rotateGrid(CAN_ROWS, CAN_TILT);
+
+/** The mouth of the rose in the tipped grid: leftmost column, lowest row of it. */
+const SPOUT = ((): { x: number; y: number } => {
+  let x = Number.POSITIVE_INFINITY;
+  for (const row of CAN_TIPPED) {
+    for (let i = 0; i < row.length; i++) {
+      if (row[i] !== '.') {
+        if (i < x) x = i;
+        break;
+      }
+    }
+  }
+  let y = 0;
+  CAN_TIPPED.forEach((row, i) => {
+    if (row[x] !== undefined && row[x] !== '.') y = i;
+  });
+  return { x, y };
+})();
 
 function paintCan(g: G, t: number, s: FlowerArt): void {
   const pouring = s.waterAt !== undefined && s.motion && t >= s.waterAt && t < s.waterAt + WATER_MS;
-  const ox = pouring ? PLANT_X - 14 : CAN_RECT.x - 8;
+  // Tipped over its spout, the can is placed by the mouth of the rose, not by its corner.
+  const ox = pouring ? PLANT_X - 2 - SPOUT.x : CAN_RECT.x - 8;
   // It stands out on the front of the sill, its foot on the plate rather than at the back edge.
-  const oy = pouring ? SOIL_Y - 30 : PLATE_RECT.y + 6 - CAN_ROWS.length;
+  const oy = pouring ? SOIL_Y - 20 - SPOUT.y : PLATE_RECT.y + 6 - CAN_ROWS.length;
   paintGrid(g, pouring ? CAN_TIPPED : CAN_ROWS, CAN_PALETTE, ox, oy);
 
   if (!pouring) return;
   // Water drops falling from the rose onto the soil.
-  const dropX = ox + 2;
-  const dropY = oy + CAN_ROWS.length;
+  const dropX = ox + SPOUT.x + 1;
+  const dropY = oy + SPOUT.y + 1;
   const since = t - (s.waterAt ?? 0);
   for (let i = 0; i < 7; i++) {
     const fall = (since / 6 + i * 4) % Math.max(8, SOIL_Y - dropY);

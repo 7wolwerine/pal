@@ -3147,31 +3147,76 @@ body {
 
 .journey__heart,
 .journey__gift {
-  width: 12px;
-  height: 11px;
-  background: #f1d6df;
-  clip-path: path('M6 11 L1 5.5 A3 3 0 0 1 6 2 A3 3 0 0 1 11 5.5 Z');
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 20px;
   transition: background-color 300ms;
 }
 
-.journey__heart--done {
+.journey__heart::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #f1d6df;
+  clip-path: path('M11 20 L1.8 10 A5.5 5.5 0 0 1 11 3.6 A5.5 5.5 0 0 1 20.2 10 Z');
+  transition: background-color 300ms;
+}
+
+/* The long scenes get their own colour, so the bar says at a glance what is still real work. */
+.journey__heart--big::before {
+  background: #d9d2ef;
+}
+
+.journey__num {
+  position: relative;
+  margin-top: -3px;
+  color: #9a5273;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.journey__heart--big .journey__num {
+  color: #5b4a9c;
+}
+
+.journey__heart--done::before {
   background: var(--btn);
 }
 
-.journey__heart--now {
+.journey__heart--big.journey__heart--done::before {
+  background: #8b7bd8;
+}
+
+.journey__heart--now::before {
   background: #ff8fb6;
+}
+
+.journey__heart--big.journey__heart--now::before {
+  background: #a78bfa;
+}
+
+.journey__heart--done .journey__num,
+.journey__heart--now .journey__num {
+  color: #fff;
+}
+
+.journey__heart--now {
   animation: journey-beat 900ms ease-in-out infinite;
 }
 
 .journey__gift {
-  width: 16px;
-  height: 14px;
-  margin-left: 4px;
-  clip-path: none;
+  width: 20px;
+  height: 18px;
+  margin-left: 5px;
   border-radius: 2px;
   background:
-    linear-gradient(#ffd23f, #ffd23f) 50% 0 / 3px 100% no-repeat,
-    linear-gradient(#ffd23f, #ffd23f) 0 35% / 100% 3px no-repeat,
+    linear-gradient(#ffd23f, #ffd23f) 50% 0 / 4px 100% no-repeat,
+    linear-gradient(#ffd23f, #ffd23f) 0 35% / 100% 4px no-repeat,
     #ed93b1;
 }
 
@@ -3197,11 +3242,18 @@ body {
     gap: 2px;
     padding: 3px 6px;
   }
-  /* The heart outline is in pixels, so the small heart needs its own, scaled to 3/4. */
-  .journey__heart {
-    width: 9px;
-    height: 9px;
-    clip-path: path('M4.5 8.25 L0.75 4.13 A2.25 2.25 0 0 1 4.5 1.5 A2.25 2.25 0 0 1 8.25 4.13 Z');
+  /* The heart outline is in pixels, so the small heart needs its own, scaled to 4/5. */
+  .journey__heart,
+  .journey__gift {
+    width: 18px;
+    height: 16px;
+  }
+  .journey__heart::before {
+    clip-path: path('M9 16 L1.5 8 A4.5 4.5 0 0 1 9 2.9 A4.5 4.5 0 0 1 16.5 8 Z');
+  }
+  .journey__num {
+    margin-top: -2px;
+    font-size: 9px;
   }
 }
 
