@@ -24,6 +24,7 @@ import {
 } from '../scenes/desk/art.ts';
 import { TunePlayer, type Tune } from '../scenes/desk/model.ts';
 import { h, prefersReducedMotion } from './dom.ts';
+import { PC_BIG } from './pc-layout.ts';
 import { GUTTER, layoutPc, type Box, type PcLayout } from './pc-layout.ts';
 import { Speech } from './speech.ts';
 
@@ -231,7 +232,9 @@ export function createPc(win: HTMLElement): HTMLElement {
     const found = spots.find((s) => s.el === el)?.rect(L);
     return found ?? { x: 0, y: 0, w: 0, h: 0 };
   };
-  const caseBox = (r: Box) => (l: PcLayout): Box | undefined => (l.tower ? { x: l.tower.x + r.x, y: l.tower.y + r.y, w: r.w, h: r.h } : undefined);
+  const up = (n: number): number => Math.round(n * PC_BIG);
+  const caseBox = (r: Box) => (l: PcLayout): Box | undefined =>
+    l.tower ? { x: l.tower.x + up(r.x), y: l.tower.y + up(r.y), w: up(r.w), h: up(r.h) } : undefined;
 
   // The power button: it reacts, but the computer is busy with something and will not switch off.
   const power = spot(DESK.powerLabel, caseBox(POWER), () => {
@@ -260,7 +263,7 @@ export function createPc(win: HTMLElement): HTMLElement {
   let hamsterAt = 0;
   let wheel = 0;
   let wheelSpeed = 1;
-  const cage = spot(DESK.cageLabel, (l) => (l.cage ? { x: l.cage.x, y: l.cage.y, w: CAGE_SIZE.w, h: CAGE_SIZE.h } : undefined), () => {
+  const cage = spot(DESK.cageLabel, (l) => (l.cage ? { x: l.cage.x, y: l.cage.y, w: up(CAGE_SIZE.w), h: up(CAGE_SIZE.h) } : undefined), () => {
     hamster = HAMSTER_MOODS[count('hamster') % HAMSTER_MOODS.length] ?? 'run';
     hamsterAt = now();
     audio.click(hamster === 'fast' ? 98 : 94, 0.2);
@@ -322,7 +325,7 @@ export function createPc(win: HTMLElement): HTMLElement {
 
   // The mug: its words are too small to read, so a click (or the mouse over it) holds them up.
   let mugTimer = 0;
-  const mug = spot(DESK.mugLabel, (l) => (l.mug ? { x: l.mug.x - 1, y: l.mug.y - 1, w: MUG_SIZE.w + 2, h: MUG_SIZE.h + 2 } : undefined), (_event, el) => {
+  const mug = spot(DESK.mugLabel, (l) => (l.mug ? { x: l.mug.x - 1, y: l.mug.y - 1, w: up(MUG_SIZE.w) + 2, h: up(MUG_SIZE.h) + 2 } : undefined), (_event, el) => {
     el.classList.add('is-read');
     audio.click(70, 0.25);
     think(DESK.thoughts.mug, rectOf(mug));
@@ -367,14 +370,33 @@ export function createPc(win: HTMLElement): HTMLElement {
     if (roomG) paintRoom(roomG, t);
   }
 
+  /**
+   * Draws a desk sprite a third over size: onto its own canvas at the size it was
+   * drawn, then blown up by nearest neighbour, so its pixels stay square.
+   */
+  const scratch = document.createElement('canvas');
+  function over(g: CanvasRenderingContext2D, w: number, h: number, x: number, y: number, draw: (cg: CanvasRenderingContext2D) => void): void {
+    scratch.width = w;
+    scratch.height = h;
+    const cg = scratch.getContext('2d');
+    if (!cg) return;
+    draw(cg);
+    const smooth = g.imageSmoothingEnabled;
+    g.imageSmoothingEnabled = false;
+    g.drawImage(scratch, 0, 0, w, h, x, y, Math.round(w * PC_BIG), Math.round(h * PC_BIG));
+    g.imageSmoothingEnabled = smooth;
+  }
+
   function paintRoom(g: CanvasRenderingContext2D, t: number): void {
     const blink = motion ? Math.floor(t / 400) % 2 === 0 : true;
-    const { bezel, glass: gl, deskTop } = L;
+    const { bezel, glass: gl, deskTop, deskBack } = L;
     g.clearRect(0, 0, L.w, L.h);
-    px(g, ROOM.wall, 0, 0, L.w, deskTop);
-    for (let x = 4; x < L.w; x += 12) px(g, ROOM.stripe, x, 0, 2, deskTop);
-    px(g, ROOM.desk, 0, deskTop, L.w, L.h - deskTop);
-    px(g, ROOM.deskLight, 0, deskTop, L.w, 1);
+    px(g, ROOM.wall, 0, 0, L.w, deskBack);
+    for (let x = 4; x < L.w; x += 12) px(g, ROOM.stripe, x, 0, 2, deskBack);
+    // The desk carries on behind the monitor: its back edge is level with the middle of the taskbar.
+    px(g, ROOM.desk, 0, deskBack, L.w, L.h - deskBack);
+    px(g, ROOM.deskLight, 0, deskBack, L.w, 1);
+    if (deskTop > deskBack) px(g, ROOM.deskLight, 0, deskTop, L.w, 1);
     px(g, ROOM.deskDark, 0, L.h - 2, L.w, 2);
 
     // The monitor on its stand.
@@ -393,21 +415,23 @@ export function createPc(win: HTMLElement): HTMLElement {
       paintMouse(g, L.mouse.x + Math.round(Math.sin(nudge * Math.PI * 2) * 2 * (1 - nudge)), L.mouse.y);
     }
     if (L.fan) paintFan(g, L.fan.x, L.fan.y, motion ? t : 0, true, fanTurn);
-    if (L.mug) paintMug(g, L.mug.x, L.mug.y);
+    if (L.mug) over(g, MUG_SIZE.w, MUG_SIZE.h, L.mug.x, L.mug.y, (cg) => paintMug(cg, 0, 0));
 
     if (L.tower) {
       const move = trayAt === undefined ? 1 : Math.min(1, (t - trayAt) / 320);
-      paintCase(g, L.tower.x, L.tower.y, { blink, tray: trayOpen ? move : 1 - move, dust: dustAt === undefined ? undefined : t - dustAt });
-      // The drive is still in the port, as it was left: drawn where the desk scene draws it.
-      g.save();
-      g.translate(L.tower.x - CASE_AT.x, L.tower.y - CASE_AT.y);
-      paintDriveSide(g, DRIVE_IN_PORT.x, DRIVE_IN_PORT.y, PORT_EDGE);
-      if (blink) px(g, ROOM.yellow, DRIVE_IN_PORT.x + 11, DRIVE_IN_PORT.y + 2, 1, 1);
-      g.restore();
+      over(g, CASE_SIZE.w, CASE_SIZE.h, L.tower.x, L.tower.y, (cg) => {
+        paintCase(cg, 0, 0, { blink, tray: trayOpen ? move : 1 - move, dust: dustAt === undefined ? undefined : t - dustAt });
+        // The drive is still in the port, as it was left: drawn where the desk scene draws it.
+        cg.save();
+        cg.translate(-CASE_AT.x, -CASE_AT.y);
+        paintDriveSide(cg, DRIVE_IN_PORT.x, DRIVE_IN_PORT.y, PORT_EDGE);
+        if (blink) px(cg, ROOM.yellow, DRIVE_IN_PORT.x + 11, DRIVE_IN_PORT.y + 2, 1, 1);
+        cg.restore();
+      });
     }
     if (L.cage) {
       const step = Math.floor(t / (hamster === 'fast' ? 70 : hamster === 'cheeks' ? 220 : 130));
-      paintHamsterCage(g, L.cage.x, L.cage.y, { angle: wheel, mood: hamster, step });
+      over(g, CAGE_SIZE.w, CAGE_SIZE.h, L.cage.x, L.cage.y, (cg) => paintHamsterCage(cg, 0, 0, { angle: wheel, mood: hamster, step }));
     }
 
     // notes floating up from the keyboard

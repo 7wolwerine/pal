@@ -218,13 +218,9 @@
   pointer-events: auto;
 }
 
-/* The minimised window's nagging note stays above the taskbar and the day/night switch. */
+/* The minimised window's nagging note sits just above the taskbar; it may cover the day/night switch. */
 .pc__screen > .notify {
-  bottom: calc(var(--pc-bar, 22px) + 10px);
-}
-
-:root:not([data-theme='revealed']) .pc__screen > .notify {
-  bottom: calc(var(--pc-bar) + var(--pc-u) * 8 + 6px);
+  bottom: calc(var(--pc-bar, 22px) + 6px);
 }
 
 /* The CRT line opens a little above the window's middle, so its overshoot never reaches past

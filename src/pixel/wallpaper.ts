@@ -244,6 +244,8 @@ interface Layout {
   readonly crown: { readonly cx: number; readonly cy: number; readonly rx: number; readonly ry: number };
   readonly trunk: Rect;
   readonly toggle: Rect;
+  /** The day and night switch is drawn in these, not in `u`: on the computer's big screen it would be a slab. */
+  readonly tu: number;
   readonly start: Rect;
   readonly clock: Rect;
   /** Scale of the clock's digits. */
@@ -270,6 +272,8 @@ function clockWidth(text: string, du: number): number {
 
 function layout(w: number, h: number, taskbarShown: boolean, bar?: number): Layout {
   const u = Math.max(1, Math.round(w / 90));
+  // The switch keeps the size it has on the desk, whatever the screen: it is a control, not scenery.
+  const tu = Math.max(1, Math.round(w / 150));
   const taskbar = taskbarShown ? (bar ?? Math.max(9, Math.round(h * 0.13))) : 0;
   const sceneH = h - taskbar;
   // The digits leave at least a pixel of the dark box free above and below them.
@@ -294,7 +298,8 @@ function layout(w: number, h: number, taskbarShown: boolean, bar?: number): Layo
     sun: { cx: Math.round(w * 0.66), cy: Math.round(sceneH * 0.2), r },
     crown: { cx: trunkX + Math.floor(trunkW / 2), cy: crownCy, rx: crownRx, ry: crownRy },
     trunk: { x: trunkX, y: crownCy, w: trunkW, h: Math.round(sceneH * 0.87) - crownCy },
-    toggle: { x: w - 13 * u, y: sceneH - 8 * u, w: 11 * u, h: 6 * u },
+    tu,
+    toggle: { x: w - 13 * tu - 2 * u, y: sceneH - 6 * tu - 3 * u, w: 11 * tu, h: 6 * tu },
     // A pixel of the dark bar free on every side: under the light top line, at the left and at the bottom.
     start: { x: 1, y: sceneH + 2, w: startW, h: Math.max(1, taskbar - 3) },
     clock: { x: w - clockW - 1, y: sceneH + 1, w: clockW, h: Math.max(1, taskbar - 2) },
@@ -356,7 +361,7 @@ export function pokeWallpaper(live: WallpaperLive, fx: number, fy: number, t: nu
     return null;
   }
 
-  if (inside(L.toggle, x, y, L.u)) {
+  if (inside(L.toggle, x, y, L.tu * 2)) {
     live.night = !live.night;
     live.switchAt = t;
     live.smileAt = undefined;
@@ -788,6 +793,7 @@ function paintInside(g: G, x: number, y: number, w: number, h: number, look: Wal
     const tx = x + r.x;
     const ty = y + r.y;
     const flick = age(live?.switchAt, 160);
+    const u = L.tu;
     const edge = '#4b1528';
     px(g, edge, tx + u, ty, r.w - 2 * u, r.h);
     px(g, edge, tx, ty + u, r.w, r.h - 2 * u);

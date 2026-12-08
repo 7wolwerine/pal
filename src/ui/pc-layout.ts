@@ -38,6 +38,8 @@ export interface PcLayout {
   readonly glass: Box;
   /** Where the desk's top edge is. */
   readonly deskTop: number;
+  /** Where the desk's back edge is: behind the monitor, level with the middle of the taskbar. */
+  readonly deskBack: number;
   /** One "desktop pixel" of the wallpaper (its icons are drawn in multiples of it), in picture pixels. */
   readonly u: number;
   /** Height of the wallpaper's taskbar, in picture pixels. */
@@ -76,12 +78,20 @@ const BOTTOM_ROOM = 16;
  * The window is the same box as a pixel scene (`.scenery` is capped at 760px wide), so moving
  * between the two surfaces is not a change of size: the player looks at one rectangle all game.
  */
-export const WIN_W = 667;
+export const WIN_W = 760;
 
-/** Sizes of the things, as in the desk scene. */
-const CASE_W = 30;
-const CASE_H = 64;
-const CAGE_H = 18;
+/**
+ * The case, its cage and the mug are drawn a third over size on the computer's desk
+ * and hang half off the picture: near enough to touch, too close to take in at once.
+ */
+export const PC_BIG = 4 / 3;
+const big = (n: number): number => Math.round(n * PC_BIG);
+
+/** Sizes of the things, as in the desk scene, the case and its cage over size. */
+const CASE_W = big(30);
+const CASE_H = big(64);
+const CAGE_H = big(18);
+const MUG_W = big(16);
 const DESK_FULL = 18;
 const DESK_COMPACT = 8;
 /** Above the glass: the note sticks out over the bezel. */
@@ -157,16 +167,21 @@ function full(s: number, availW: number, availH: number): PcLayout {
   const deskTop = bezel.y + bezel.h + 8;
   const right = bezel.x + bezel.w;
   const cx = Math.round(bezel.x + bezel.w / 2);
-  const tower = { x: right + 11, y: deskTop + 3 - CASE_H };
+  const w = gw + FULL_EXTRA_W;
+  // Half of it off the right edge; the power button stays on the half that is in.
+  const tower = { x: w - Math.round(CASE_W / 2), y: deskTop + 3 - CASE_H };
   const paper = desktop(gw, gh, s);
+  // The desk's back edge runs behind the monitor, level with the middle of the taskbar.
+  const deskBack = Math.min(deskTop, glass.y + gh - Math.round(paper.bar / 2));
   return {
     mode: 'full',
     s,
-    w: gw + FULL_EXTRA_W,
+    w,
     h: gh + FULL_EXTRA_H,
     bezel,
     glass,
     deskTop,
+    deskBack,
     ...paper,
     note: { x: right - 12, y: 1 },
     lamp: { x: right - 6, y: bezel.y + bezel.h - 4 },
@@ -175,7 +190,7 @@ function full(s: number, availW: number, availH: number): PcLayout {
     // At the very front: only the keyboard's two back rows are in the picture.
     keyboard: { x: cx - 31, y: deskTop + DESK_FULL - 10 },
     mouse: { x: cx + 35, y: deskTop + 7 },
-    mug: { x: 3, y: deskTop + 2 },
+    mug: { x: -Math.round(MUG_W / 2), y: deskTop + 2 },
     // Mostly off the left edge, so only a piece of it peeks in.
     fan: { x: -10, y: deskTop - 12 },
     win: windowPlace(gw, gh, s, paper, true),
@@ -198,6 +213,7 @@ function compact(availW: number, availH: number): PcLayout {
     bezel,
     glass,
     deskTop: bezel.y + bezel.h + 8,
+    deskBack: bezel.y + bezel.h + 8,
     ...paper,
     note: { x: right - 12, y: 1 },
     lamp: { x: right - 6, y: bezel.y + bezel.h - 4 },
@@ -226,6 +242,7 @@ function short(availW: number, availH: number): PcLayout {
     glass,
     // The wall goes all the way down; only a stub of the stand shows under the bezel.
     deskTop: gh + 12,
+    deskBack: gh + 12,
     ...paper,
     note: { x: right - 12, y: 0 },
     lamp: { x: right - 6, y: bezel.y + bezel.h - 3 },
@@ -277,7 +294,7 @@ const WIN_MAX_H = 640;
  */
 const FLOAT_BAND = 58;
 
-function windowPlace(gw: number, gh: number, s: number, _desktop: Desktop, roomy: boolean): PcLayout['win'] {
+function windowPlace(gw: number, gh: number, s: number, desk: Desktop, roomy: boolean): PcLayout['win'] {
   const glassW = gw * s;
   const glassH = gh * s;
   const winW = Math.min(WIN_W, glassW - 16);
@@ -294,7 +311,8 @@ function windowPlace(gw: number, gh: number, s: number, _desktop: Desktop, roomy
     width: Math.round(winW),
     zoom: artZoom(winW, height),
     left: Math.round(Math.max(8, (glassW - winW) / 2)),
-    top: Math.round(Math.max(band, (glassH - height) / 2)),
+    // It sits down to the middle of the taskbar, not centred: the room left over is above it.
+    top: Math.round(Math.max(band, glassH - (desk.bar * s) / 2 - height)),
     // The window may stand over the taskbar: that is room it needs more than the taskbar does.
     bottom: 8,
     height,
