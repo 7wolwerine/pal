@@ -22,7 +22,7 @@ export function createJourney(sceneIds: readonly string[], goalId: string, big: 
   const hearts = steps.map((id, i) =>
     h(
       'span',
-      { class: `journey__heart${big.has(id) ? ' journey__heart--big' : ''}`, attrs: { 'aria-hidden': 'true' } },
+      { class: `journey__heart journey__heart--todo${big.has(id) ? ' journey__heart--big' : ''}`, attrs: { 'aria-hidden': 'true' } },
       h('span', { class: 'journey__num' }, String(i + 1)),
     ),
   );
@@ -44,6 +44,7 @@ export function createJourney(sceneIds: readonly string[], goalId: string, big: 
       hearts.forEach((heart, i) => {
         heart.classList.toggle('journey__heart--done', i < at);
         heart.classList.toggle('journey__heart--now', i === at);
+        heart.classList.toggle('journey__heart--todo', i > at);
       });
       gift.classList.toggle('journey__gift--now', at === goal);
       el.setAttribute('aria-valuenow', String(Math.max(0, at)));

@@ -78,7 +78,7 @@ const BOTTOM_ROOM = 16;
  * The window is the same box as a pixel scene (`.scenery` is capped at 760px wide), so moving
  * between the two surfaces is not a change of size: the player looks at one rectangle all game.
  */
-export const WIN_W = 760;
+export const WIN_W = 720;
 
 /**
  * The case, its cage and the mug are drawn a third over size on the computer's desk

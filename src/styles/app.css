@@ -910,8 +910,8 @@ body {
 
 .scenery {
   /* The same width as PAL's window on the computer (src/ui/pc.ts publishes it), so the picture
-     and the window are one box. 760 is the fallback before the frame has measured itself. */
-  width: min(100%, var(--surface-w, 1000px));
+     and the window are one box. 720 is the fallback before the frame has measured itself. */
+  width: min(100%, var(--surface-w, 720px));
   animation: win-in 420ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
 }
 
@@ -3156,57 +3156,65 @@ body {
   transition: background-color 300ms;
 }
 
+.journey__heart {
+  --heart: var(--btn);
+}
+
+/* The long scenes get their own colour, so the bar says at a glance what is still real work. */
+.journey__heart--big {
+  --heart: #8b7bd8;
+}
+
+/* Scenes that carry their own colour, taken from the scene itself: the grass of the garden,
+   the body of the flash drive, the roof of the house in the painting, and the two blues of
+   the rooms. A heart keeps its colour whether it has been played or not. */
+.journey__heart:nth-child(1) {
+  --heart: #4fae43;
+}
+.journey__heart:nth-child(2) {
+  --heart: #ed93b1;
+}
+.journey__heart:nth-child(5) {
+  --heart: #d9624f;
+}
+.journey__heart:nth-child(6) {
+  --heart: #2c5a92;
+}
+.journey__heart:nth-child(7) {
+  --heart: #16304f;
+}
+
 .journey__heart::before {
   content: '';
   position: absolute;
   inset: 0;
-  background: #f1d6df;
+  background: var(--heart);
   clip-path: path('M11 20 L1.8 10 A5.5 5.5 0 0 1 11 3.6 A5.5 5.5 0 0 1 20.2 10 Z');
   transition: background-color 300ms;
 }
 
-/* The long scenes get their own colour, so the bar says at a glance what is still real work. */
-.journey__heart--big::before {
-  background: #d9d2ef;
+/* Not played yet: the same colour, washed back into the paper. */
+.journey__heart--todo::before {
+  background: color-mix(in srgb, var(--heart) 42%, #fff);
 }
 
 .journey__num {
   position: relative;
   margin-top: -3px;
-  color: #9a5273;
+  color: #fff;
   font-size: 10px;
   font-weight: 700;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 
-.journey__heart--big .journey__num {
-  color: #5b4a9c;
+.journey__heart--todo .journey__num {
+  color: color-mix(in srgb, var(--heart) 72%, #4a3340);
 }
 
-.journey__heart--done::before {
-  background: var(--btn);
-}
-
-.journey__heart--big.journey__heart--done::before {
-  background: #8b7bd8;
-}
-
-.journey__heart--now::before {
-  background: #ff8fb6;
-}
-
-.journey__heart--big.journey__heart--now::before {
-  background: #a78bfa;
-}
-
-.journey__heart--done .journey__num,
-.journey__heart--now .journey__num {
-  color: #fff;
-}
-
+/* The hearts hold still; only the one you are in stands a touch taller. */
 .journey__heart--now {
-  animation: journey-beat 900ms ease-in-out infinite;
+  transform: scale(1.14);
 }
 
 .journey__gift {
