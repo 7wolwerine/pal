@@ -51,9 +51,9 @@ export function layoutFlower(upright: boolean, ratio?: number): void {
     // The glass and the can stand together in the middle of the sill, not one in each corner.
     const domeX = Math.max(2, Math.round((W - (domeW + gap + canW)) / 2));
     DOME_RECT = { x: domeX, y: 92, w: domeW, h: 70 };
-    FLOWER_RECT = { x: domeX + 8, y: 106, w: domeW - 16, h: 44 };
+    FLOWER_RECT = { x: domeX + 6, y: 100, w: domeW - 12, h: 44 };
     PLANT_X = domeX + Math.round(domeW / 2);
-    SOIL_Y = 148;
+    SOIL_Y = 141;
     CAN_RECT = { x: domeX + domeW - 12, y: 128, w: canW, h: 34 };
     WINDOW = { x: mid - 31, y: 12, w: 62, h: 64 };
     HEART_AT = { x: W - 24, y: 30 };
@@ -215,21 +215,57 @@ function paintPlate(g: G): void {
 }
 
 function paintPot(g: G): void {
-  const rim = SOIL_Y + 1;
-  for (let y = rim; y < TABLE_Y; y++) {
-    const half = 10 - Math.floor((y - rim) / 4);
-    px(g, '#d9764f', PLANT_X - half, y, half * 2, 1);
-    px(g, '#b85f3c', PLANT_X + half - 3, y, 3, 1);
+  // A terracotta pot drawn like the can: one dark pixel of outline all the way
+  // round, an overhanging lip, a foot ring, and the clay shaded left to right.
+  const rim = SOIL_Y - 1;
+  const bottom = TABLE_Y - 2;
+  const lipHalf = Math.round(DOME_RECT.w * 0.28);
+  const lipH = Math.max(3, Math.min(5, Math.floor((bottom - rim + 1) / 4)));
+  const bodyTop = lipHalf - 2;
+  const bodyBot = lipHalf - 6;
+  const taperTo = bottom - 3;
+  const halfAt = (y: number): number => {
+    if (y < rim + lipH) return lipHalf;
+    if (y === bottom) return bodyBot;
+    if (y > taperTo) return bodyBot + 1;
+    const span = Math.max(1, taperTo - (rim + lipH));
+    return Math.round(bodyTop + (bodyBot - bodyTop) * ((y - (rim + lipH)) / span));
+  };
+  const inside = (x: number, y: number): boolean => y >= rim && y <= bottom && Math.abs(x) <= halfAt(y);
+  const OUT = '#79381f';
+  for (let y = rim; y <= bottom; y++) {
+    const h = halfAt(y);
+    const lip = y < rim + lipH;
+    const foot = y > taperTo;
+    for (let x = -h; x <= h; x++) {
+      if (!inside(x - 1, y) || !inside(x + 1, y) || !inside(x, y - 1) || !inside(x, y + 1)) {
+        px(g, OUT, PLANT_X + x, y, 1, 1);
+        continue;
+      }
+      const t = (x + h) / (2 * h);
+      let col = '#cd6a3f';
+      if (lip || foot) col = '#e9956c';
+      // The underside of the lip and the top of the foot read as a step.
+      if (lip && y === rim + lipH - 1) col = '#a85335';
+      else if (foot && y === taperTo + 1) col = '#a85335';
+      if (t > 0.80) col = lip || foot ? '#a85335' : '#94462a';
+      else if (t > 0.62) col = lip || foot ? '#c66d49' : '#b25733';
+      else if (t < 0.12) col = lip || foot ? '#ffc9a6' : '#f3a87e';
+      else if (t < 0.22) col = lip || foot ? '#f7ad88' : '#e08b60';
+      px(g, col, PLANT_X + x, y, 1, 1);
+    }
   }
-  px(g, '#5a3a2a', PLANT_X - 10, SOIL_Y, 20, 1);
-  px(g, '#e88b62', PLANT_X - 12, rim, 24, 3);
-  px(g, '#cf6c47', PLANT_X - 12, rim + 2, 24, 1);
+  // Soil showing in the mouth of the pot: one row, just inside the lip.
+  const sh = lipHalf - 1;
+  px(g, '#5a3a2a', PLANT_X - sh, SOIL_Y, sh * 2 + 1, 1);
+  px(g, '#6e4a33', PLANT_X - sh + 2, SOIL_Y, 4, 1);
+  px(g, '#6e4a33', PLANT_X + 3, SOIL_Y, 5, 1);
 }
 
 function paintPlant(g: G, t: number, s: FlowerArt, chew: number): void {
   const grow = s.waterAt === undefined ? 0 : s.motion ? progress(t, s.waterAt + WATER_MS - 300, s.waterAt + WATER_MS - 300 + GROW_MS) : 1;
   if (grow <= 0) {
-    paintGrid(g, DRIED_ROWS, FLOWER_PALETTE, PLANT_X - 5, SOIL_Y - DRIED_ROWS.length + 1);
+    paintGrid(g, DRIED_ROWS, FLOWER_PALETTE, PLANT_X - 9, SOIL_Y - DRIED_ROWS.length + 1);
     return;
   }
   // The bloom rises out of the soil, bottom row first.

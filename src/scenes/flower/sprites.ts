@@ -17,34 +17,42 @@ export const FLOWER_PALETTE: Readonly<Record<string, string>> = {
   G: '#6cc35f',
 };
 
-/** The flower as it is under the glass: dry, drooping, brown. 14 x 22. */
+/** The flower as it is under the glass: dry, drooping, brown. 20 x 30. */
 export const DRIED_ROWS: readonly string[] = [
-  '..............',
-  '..............',
-  '..............',
-  '..............',
-  '..............',
-  '..............',
-  '......dd......',
-  '.....d..d.....',
-  '.....d...d....',
-  '.....d...Hh...',
-  '.....d..hHHh..',
-  '.....d..HhhH..',
-  '.....d...hH...',
-  '....Dd........',
-  '...D.d........',
-  '..DD.d.DD.....',
-  '.....dD..D....',
-  '.....d........',
-  '.....d........',
-  '.....d........',
-  '.....d........',
-  '.....d........',
+  '..........dddd......',
+  '........dd....dd....',
+  '........dd......d...',
+  '........dd..HhhhH...',
+  '........dd.HhHHHhH..',
+  '........dd.hHHHHHh..',
+  '........dd.HhHHHhH..',
+  '........dd..HhhhH...',
+  '........dd...Hh.....',
+  '........dd..........',
+  '........dd..........',
+  '......DDdd..........',
+  '....DDD.dd..........',
+  '...DD...dd..........',
+  '....D...dd..........',
+  '........dd..........',
+  '........dd..........',
+  '........ddDD........',
+  '........dd..DDD.....',
+  '........dd.....DD...',
+  '........dd......D...',
+  '........dd..........',
+  '........dd..........',
+  '........dd..........',
+  '........dd..........',
+  '........dd..........',
+  '........dd..........',
+  '........dd..........',
+  '........dd..........',
+  '........dd..........',
 ];
 
-export const BLOOM_SIZE = 21;
-const STEM_H = 11;
+export const BLOOM_SIZE = 27;
+const STEM_H = 14;
 
 function speckle(x: number, y: number, salt: number): number {
   const s = Math.sin(x * 12.9898 + y * 78.233 + salt * 37.719) * 43758.5453;
@@ -106,10 +114,10 @@ export function bloomRows(): string[] {
       const dy = y - c;
       const r = Math.hypot(dx, dy);
       const a = Math.atan2(dy, dx);
-      const petal = 8.2 + 1.6 * Math.cos(5 * a + Math.PI / 2);
+      const petal = 10.7 + 2.1 * Math.cos(5 * a + Math.PI / 2);
       let ch = '.';
-      if (r <= 5.3) ch = r > 4.4 && dx + dy > 2 ? 'F' : 'f';
-      else if (r <= petal) ch = r > petal - 1.3 ? 'P' : r < 6.6 ? 'q' : 'p';
+      if (r <= 6.9) ch = r > 5.7 && dx + dy > 2.6 ? 'F' : 'f';
+      else if (r <= petal) ch = r > petal - 1.7 ? 'P' : r < 8.6 ? 'q' : 'p';
       row.push(ch);
     }
     rows.push(row);
@@ -119,29 +127,40 @@ export function bloomRows(): string[] {
     if (row && x >= 0 && x < row.length) row[x] = ch;
   };
   // Eyes with a glint and a lash, rosy cheeks and a small smile.
-  for (const ex of [c - 2, c + 2]) {
-    put(ex, c - 1, 'k');
-    put(ex, c, 'k');
+  for (const ex of [c - 3, c + 3]) {
+    for (let i = -1; i <= 1; i++) put(ex, c + i, 'k');
+    put(ex - 1, c, 'k');
+    put(ex + 1, c, 'k');
   }
-  put(c - 2, c - 1, 'w');
-  put(c + 2, c - 1, 'w');
-  put(c - 3, c - 2, 'k');
-  put(c + 3, c - 2, 'k');
-  put(c - 3, c + 1, 'b');
-  put(c + 3, c + 1, 'b');
-  put(c - 1, c + 2, 'm');
-  put(c, c + 3, 'm');
-  put(c + 1, c + 2, 'm');
+  put(c - 3, c - 1, 'w');
+  put(c + 3, c - 1, 'w');
+  put(c - 4, c - 3, 'k');
+  put(c - 3, c - 4, 'k');
+  put(c + 4, c - 3, 'k');
+  put(c + 3, c - 4, 'k');
+  for (const bx of [c - 5, c + 5]) {
+    put(bx, c + 2, 'b');
+    put(bx, c + 3, 'b');
+    put(bx + (bx < c ? 1 : -1), c + 3, 'b');
+  }
+  put(c - 2, c + 3, 'm');
+  put(c - 1, c + 4, 'm');
+  put(c, c + 4, 'm');
+  put(c + 1, c + 4, 'm');
+  put(c + 2, c + 3, 'm');
   // The stem starts right under the face, between the two lower petals...
-  for (let y = c + 6; y < BLOOM_SIZE; y++) put(c, y, 'g');
+  for (let y = c + 7; y < BLOOM_SIZE; y++) { put(c, y, 'g'); put(c + 1, y, 'g'); }
   // ...and carries on below, with a leaf on each side.
   for (let i = 0; i < STEM_H; i++) {
     const row = Array.from({ length: BLOOM_SIZE }, () => '.');
     row[c] = 'g';
-    if (i === 3) [row[c - 3], row[c - 2], row[c - 1]] = ['G', 'G', 'G'];
-    if (i === 4) [row[c - 4], row[c - 3], row[c - 2]] = ['G', 'G', 'g'];
-    if (i === 6) [row[c + 1], row[c + 2], row[c + 3]] = ['G', 'G', 'G'];
-    if (i === 7) [row[c + 2], row[c + 3], row[c + 4]] = ['g', 'G', 'G'];
+    row[c + 1] = 'g';
+    if (i === 3) [row[c - 4], row[c - 3], row[c - 2], row[c - 1]] = ['G', 'G', 'G', 'G'];
+    if (i === 4) [row[c - 6], row[c - 5], row[c - 4], row[c - 3], row[c - 2]] = ['G', 'G', 'G', 'G', 'g'];
+    if (i === 5) [row[c - 5], row[c - 4], row[c - 3]] = ['g', 'G', 'G'];
+    if (i === 8) [row[c + 2], row[c + 3], row[c + 4], row[c + 5]] = ['G', 'G', 'G', 'G'];
+    if (i === 9) [row[c + 3], row[c + 4], row[c + 5], row[c + 6], row[c + 7]] = ['g', 'G', 'G', 'G', 'G'];
+    if (i === 10) [row[c + 3], row[c + 4], row[c + 5]] = ['G', 'G', 'g'];
     rows.push(row);
   }
   return rows.map((row) => row.join(''));
