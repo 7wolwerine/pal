@@ -389,76 +389,67 @@ function paintShards(g: G, since: number, motion: boolean): void {
   }
 }
 
-/** The rose's round head: how far it reaches from its middle on each of its eleven rows. */
-const ROSE_EDGE = [2, 4, 4, 5, 5, 5, 5, 5, 4, 4, 2];
-const ROSE_FACE = [1, 3, 3, 4, 4, 4, 4, 4, 3, 3, 1];
-
 function paintCan(g: G, t: number, s: FlowerArt): void {
   const pouring = s.waterAt !== undefined && s.motion && t >= s.waterAt && t < s.waterAt + WATER_MS;
-  const ox = pouring ? PLANT_X + 12 : CAN_RECT.x + 16;
-  // Its foot stands on the sill: the body and its base are 22 rows deep.
-  const oy = pouring ? SOIL_Y - 34 : CAN_RECT.y + CAN_RECT.h - 22;
-  const body = '#7cc4e8';
-  const dark = '#5aa8d0';
-  const light = '#a6dbf5';
-  const edge = '#4a90b8';
-  const hole = '#3f7fa5';
+  // The sprite is 37 wide and 31 deep, drawn from its top left corner; its foot stands on the sill.
+  const ox = pouring ? PLANT_X - 4 : CAN_RECT.x - 2;
+  const oy = pouring ? SOIL_Y - 39 : CAN_RECT.y + CAN_RECT.h - 31;
+  const O = '#2d6a8c';
+  const M = '#27566f';
+  const D = '#4a90b8';
+  const B = '#7cc4e8';
+  const L = '#a6dbf5';
+  const W = '#d9f2ff';
+  const P = (c: string, x: number, y: number, w: number, h: number): void => px(g, c, ox + x, oy + y, w, h);
 
   /*
-   * Drawn from photographs of galvanised garden cans. Four things make one: a body that widens a
-   * little towards the foot, an open top set in from the shoulder, a semicircular hoop handle
-   * standing over that opening, and a spout as long as the body is tall which leaves the foot at
-   * the front at a shallow angle and carries a wide round rose full of holes.
+   * A chunky watering can: a squat body with its mouth open at the top, a D-handle on the back,
+   * and a spout that steps out of the flank to a rose flared wider than itself. Tipped up when the
+   * can stands, tipped down over the soil while it pours.
    */
-  const ax = ox + 2;
-  const ay = oy + 15;
-  const bx = ox - 13;
-  const by = oy + (pouring ? 26 : 4);
+  const dy = pouring ? 3 : -3;
+  const steps: ReadonlyArray<readonly [number, number]> = [
+    [12, 14], [9, 14 + dy], [6, 14 + dy * 2], [3, 14 + dy * 3],
+  ];
+  for (const [x, y] of steps) P(O, x - 1, y - 1, 8, 8);
+  for (const [x, y] of steps) P(D, x, y, 6, 6);
+  for (const [x, y] of steps) P(B, x, y, 5, 4);
+  for (const [x, y] of steps) P(L, x, y, 4, 1);
+  // The rose on the tip.
+  const ry = pouring ? 19 : 1;
+  P(O, 0, ry, 7, 11);
+  P(D, 1, ry + 1, 5, 9);
+  P(B, 1, ry + 1, 5, 6);
+  P(W, 1, ry + 1, 4, 2);
+  P(M, 0, ry + 3, 2, 6);
 
-  // The spout first, a tapering tube, so the body covers the end that enters it.
-  for (let i = 70; i >= 0; i--) {
-    const u = i / 70;
-    const x = Math.round(ax + (bx - ax) * u);
-    const y = Math.round(ay + (by - ay) * u);
-    px(g, dark, x, y, 2, Math.round(5 - u * 2) + 1);
-    px(g, body, x, y, 2, 1);
-  }
-  // The rose on the end.
-  const rx = bx - 3;
-  const ry = by + 1;
-  for (let i = 0; i < 11; i++) px(g, edge, rx - ROSE_EDGE[i]!, ry - 5 + i, ROSE_EDGE[i]! * 2 + 1, 1);
-  for (let i = 0; i < 11; i++) px(g, dark, rx - ROSE_FACE[i]!, ry - 5 + i, ROSE_FACE[i]! * 2 + 1, 1);
-  px(g, light, rx - 2, ry - 4, 4, 1);
-  for (let hy = -2; hy <= 2; hy += 2) for (let hx = -2; hx <= 2; hx += 2) px(g, hole, rx + hx, ry + hy, 1, 1);
-
-  // The body: a rounded shoulder, widening a little to the foot.
-  for (let r = 0; r < 21; r++) {
-    const w = 14 + Math.round((r / 20) * 4) - (r === 0 ? 3 : r === 1 ? 1 : 0);
-    const x = ox + Math.round((18 - w) / 2);
-    px(g, edge, x, oy + r, w, 1);
-    px(g, body, x + 1, oy + r, w - 2, 1);
-    px(g, dark, x + w - 5, oy + r, 4, 1);
-  }
-  px(g, light, ox + 4, oy + 5, 2, 10);
-  px(g, edge, ox, oy + 20, 18, 2);
-  // The opening, set in from the shoulder.
-  px(g, edge, ox + 2, oy - 1, 14, 2);
-  px(g, hole, ox + 3, oy, 12, 1);
-  // The hoop handle standing over it.
-  for (let a = 184; a <= 356; a += 2) {
-    const rad = (a * Math.PI) / 180;
-    px(g, edge, Math.round(ox + 9 + Math.cos(rad) * 9), Math.round(oy + Math.sin(rad) * 9), 2, 2);
-  }
-  for (let a = 188; a <= 352; a += 2) {
-    const rad = (a * Math.PI) / 180;
-    px(g, dark, Math.round(ox + 9 + Math.cos(rad) * 9), Math.round(oy + Math.sin(rad) * 9), 1, 1);
-  }
+  // The body, with its mouth open at the top.
+  P(O, 14, 4, 18, 24);
+  P(M, 15, 5, 16, 3);
+  P(W, 15, 8, 15, 2);
+  P(L, 15, 10, 16, 1);
+  P(B, 15, 11, 16, 14);
+  P(D, 24, 11, 7, 14);
+  P(D, 15, 25, 16, 2);
+  // The base, a touch wider than the body.
+  P(O, 13, 28, 20, 3);
+  P(D, 14, 28, 18, 1);
+  // The D-handle at the back; its hole is left unpainted.
+  P(O, 31, 9, 6, 1);
+  P(O, 31, 19, 6, 1);
+  P(O, 36, 10, 1, 9);
+  P(B, 32, 10, 4, 1);
+  P(B, 32, 18, 4, 1);
+  P(B, 32, 10, 1, 9);
+  P(D, 35, 10, 1, 9);
 
   if (!pouring) return;
-  // Water drops falling onto the soil.
+  // Water drops falling from the rose onto the soil.
   const since = t - (s.waterAt ?? 0);
+  const dropX = ox + 3;
+  const dropY = oy + ry + 11;
   for (let i = 0; i < 7; i++) {
-    const fall = (since / 6 + i * 4) % Math.max(8, SOIL_Y - ry);
-    px(g, '#5ab4ec', rx + (i % 3) - 1, ry + 6 + fall, 1, 2);
+    const fall = (since / 6 + i * 4) % Math.max(8, SOIL_Y - dropY);
+    px(g, '#5ab4ec', dropX + (i % 3) - 1, dropY + fall, 1, 2);
   }
 }
