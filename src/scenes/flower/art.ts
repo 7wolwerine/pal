@@ -402,7 +402,10 @@ const CAN_ROWS: readonly string[] = [
   '.......14545444443341.241',
   '........14454444433412431',
   '........1355444443341331.',
+  '........1355444443341331.',
+  '........1355444443341331.',
   '........135544444334111..',
+  '.........135444443321....',
   '.........135444443321....',
   '.........11233332221.....',
   '...........11111111......',
@@ -420,7 +423,8 @@ const CAN_TIPPED: readonly string[] = [...CAN_ROWS].reverse();
 function paintCan(g: G, t: number, s: FlowerArt): void {
   const pouring = s.waterAt !== undefined && s.motion && t >= s.waterAt && t < s.waterAt + WATER_MS;
   const ox = pouring ? PLANT_X - 4 : CAN_RECT.x + 4;
-  const oy = pouring ? SOIL_Y - 30 : CAN_RECT.y + CAN_RECT.h - CAN_ROWS.length;
+  // It stands out on the front of the sill, its foot on the plate rather than at the back edge.
+  const oy = pouring ? SOIL_Y - 30 : PLATE_RECT.y + 2 - CAN_ROWS.length;
   paintGrid(g, pouring ? CAN_TIPPED : CAN_ROWS, CAN_PALETTE, ox, oy);
 
   if (!pouring) return;
