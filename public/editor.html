@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="cs"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PAL — kreslení spritů</title>
+<style>
+:root{
+  --bg:#f7eef5; --panel:#fff; --fg:#2b2330; --mut:#7d6f85; --line:#e6d8e4;
+  --acc:#c2548c; --acc-soft:#fbe6f1;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#1d1922; --panel:#262030; --fg:#f0e9f3; --mut:#a799af; --line:#3a3245;
+  --acc:#f08cbd; --acc-soft:#3a2334;
+}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--fg);
+  font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:16px 16px 72px}
+h1{font-size:19px;margin:0 0 2px}
+.sub{color:var(--mut);font-size:13px;margin:0 0 16px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row+.row{margin-top:8px}
+label{font-size:12px;color:var(--mut)}
+button{font:inherit;font-size:13px;padding:7px 11px;border:1px solid var(--line);background:var(--panel);
+  color:var(--fg);border-radius:8px;cursor:pointer}
+button:active{transform:translateY(1px)}
+button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+input[type=number]{width:62px}
+input[type=number],input[type=text],textarea{font:inherit;font-size:13px;padding:6px 8px;border:1px solid var(--line);
+  background:var(--bg);color:var(--fg);border-radius:8px}
+textarea{width:100%;min-height:92px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;line-height:1.35}
+#board{display:block;max-width:100%;height:auto;touch-action:none;image-rendering:pixelated;
+  border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.swatches{display:flex;flex-wrap:wrap;gap:6px}
+.sw{width:42px;height:42px;border-radius:9px;border:2px solid var(--line);position:relative;cursor:pointer;padding:0}
+.sw.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc-soft)}
+.sw b{position:absolute;left:2px;top:1px;font-size:10px;color:#000;text-shadow:0 0 2px #fff,0 0 2px #fff}
+.checker{background-image:linear-gradient(45deg,#ccc 25%,transparent 25%),linear-gradient(-45deg,#ccc 25%,transparent 25%),
+  linear-gradient(45deg,transparent 75%,#ccc 75%),linear-gradient(-45deg,transparent 75%,#ccc 75%);
+  background-size:12px 12px;background-position:0 0,0 6px,6px -6px,-6px 0;background-color:#fff}
+.previews{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap}
+.previews figure{margin:0;text-align:center}
+.previews canvas{image-rendering:pixelated;border-radius:6px;background:#f3dff0}
+figcaption{font-size:11px;color:var(--mut);margin-top:4px}
+.hint{font-size:12px;color:var(--mut);margin:6px 0 0}
+.grow{flex:1 1 140px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);
+  padding:8px 12px calc(8px + env(safe-area-inset-bottom));display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+details summary{cursor:pointer;font-size:13px;color:var(--mut)}
+</style></head><body>
+<div class="wrap">
+<h1>Kreslení spritů</h1>
+<p class="sub">Klikni do mřížky, vyber barvu, zkopíruj si to do kódu. Funguje i prstem.</p>
+
+<div class="panel">
+  <div class="row">
+    <label>šířka <input type="number" id="w" min="1" max="200" value="50"></label>
+    <label>výška <input type="number" id="h" min="1" max="200" value="27"></label>
+    <button id="resize">Změnit mřížku</button>
+    <span class="grow"></span>
+    <label>lupa <input type="range" id="zoom" min="4" max="26" value="12"></label>
+    <button id="gridtog" class="on">Mřížka</button>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="row swatches" id="sw"></div>
+  <div class="row">
+    <label>znak <input type="text" id="pchar" maxlength="1" size="1" style="width:40px"></label>
+    <label>barva <input type="color" id="pcol"></label>
+    <button id="padd">Přidat barvu</button>
+    <button id="pdel">Smazat barvu</button>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="row">
+    <button id="t-pen" class="on">Tužka</button>
+    <button id="t-era">Guma</button>
+    <button id="t-pick">Kapátko</button>
+    <button id="t-fill">Plechovka</button>
+    <span class="grow"></span>
+    <button id="undo">Zpět</button>
+    <button id="redo">Vpřed</button>
+  </div>
+  <div class="row">
+    <button data-shift="-1,0">←</button><button data-shift="1,0">→</button>
+    <button data-shift="0,-1">↑</button><button data-shift="0,1">↓</button>
+    <button id="flip">Překlopit</button>
+    <button id="trim">Oříznout prázdno</button>
+    <button id="clear">Vymazat vše</button>
+  </div>
+</div>
+
+<div class="panel"><canvas id="board"></canvas>
+  <p class="hint" id="pos">&nbsp;</p>
+</div>
+
+<div class="panel previews">
+  <figure><canvas id="p1"></canvas><figcaption>1×</figcaption></figure>
+  <figure><canvas id="p3"></canvas><figcaption>3×</figcaption></figure>
+  <figure><canvas id="p6"></canvas><figcaption>6× — jak to uvidí na telefonu</figcaption></figure>
+</div>
+
+<div class="panel">
+  <div class="row"><button id="copy">Zkopírovat kód</button><button id="load">Načíst z textu</button>
+    <button id="png">Stáhnout PNG</button><span class="grow"></span><span class="hint" id="said">&nbsp;</span></div>
+  <textarea id="code" spellcheck="false"></textarea>
+  <details style="margin-top:8px"><summary>Jak to dostat do hry</summary>
+    <p class="hint">Zkopírovaný blok nahraď v <code>src/scenes/…/art.ts</code> za pole řádků daného spritu
+    (např. <code>CAN_ROWS</code>) a paletu za jeho <code>…_PALETTE</code>. Tečka je průhledná.</p></details>
+</div>
+</div>
+
+<div class="bar">
+  <button id="b-pen" class="on">Tužka</button><button id="b-era">Guma</button>
+  <button id="b-pick">Kapátko</button><button id="b-undo">Zpět</button><button id="b-copy">Kopírovat</button>
+</div>
+
+<script>
+(function(){
+'use strict';
+var DEF_ROWS = [
+'........111...........11111111111111111111........',
+'.......1551...........1554444444444444444411......',
+'......15551...........14444444444444444444441.....',
+'......155551..........144444444444444411144431....',
+'.....1555551..........1444444444444441...133331...',
+'....155555551........144444444444444441...133331..',
+'....1555555551......1444444444444444331....13331..',
+'....11155554441....144444444444444333331....1331..',
+'.......114444441..14444444444443333333331....1321.',
+'.........144444411444444444443333333333331...1221.',
+'..........14444444444444443333333333333331...1221.',
+'...........1444444444444333333333333333221...1221.',
+'...........14444444444333333333333333222221..1221.',
+'............1444444333333333333333222222221..1221.',
+'.............144433333333333333322222222221.12221.',
+'..............13333333333333322222222222221.1221..',
+'..............1333333333333222222222222222212221..',
+'...............13333333332222222222222222222221...',
+'................133333222222222222222222222221....',
+'................133322222222222222222222222211....',
+'................1222222222222222222222222221......',
+'................122222222222222222222222221.......',
+'.................1222222222222222222222221........',
+'.................1222222222222222222222221........',
+'.................1222222222222222222222221........',
+'..................12222222222222222222221.........',
+'...................111111111111111111111..........'];
+var DEF_PAL = {'1':'#2d6a8c','2':'#3f7fa5','3':'#4a90b8','4':'#7cc4e8','5':'#cdeaf9'};
+
+var W=50,H=27,zoom=12,showGrid=true,tool='pen',cur='4';
+var pal=Object.assign({},DEF_PAL);
+var g=DEF_ROWS.map(function(r){return r.split('');});
+var undoS=[],redoS=[];
+
+var board=document.getElementById('board'),bx=board.getContext('2d');
+var $=function(id){return document.getElementById(id);};
+
+function snap(){ undoS.push(g.map(function(r){return r.join('');})); if(undoS.length>120)undoS.shift(); redoS=[]; }
+function restore(rows){ g=rows.map(function(r){return r.split('');}); H=g.length; W=g[0].length; $('w').value=W; $('h').value=H; }
+
+function colOf(c){ return pal[c]||null; }
+
+function draw(){
+  var cw=W*zoom, ch=H*zoom;
+  board.width=cw; board.height=ch;
+  board.style.width=Math.min(cw, 1060)+'px';
+  bx.imageSmoothingEnabled=false;
+  // transparent checker
+  for(var y=0;y<H;y++)for(var x=0;x<W;x++){
+    var c=colOf(g[y][x]);
+    if(c){ bx.fillStyle=c; } else {
+      bx.fillStyle=((x+y)%2)?'#e9e9ef':'#ffffff';
+    }
+    bx.fillRect(x*zoom,y*zoom,zoom,zoom);
+  }
+  if(showGrid && zoom>=8){
+    bx.strokeStyle='rgba(120,100,130,.22)'; bx.lineWidth=1;
+    for(var i=0;i<=W;i++){ bx.beginPath(); bx.moveTo(i*zoom+.5,0); bx.lineTo(i*zoom+.5,ch); bx.stroke(); }
+    for(var j=0;j<=H;j++){ bx.beginPath(); bx.moveTo(0,j*zoom+.5); bx.lineTo(cw,j*zoom+.5); bx.stroke(); }
+    bx.strokeStyle='rgba(120,100,130,.5)';
+    for(var i2=0;i2<=W;i2+=10){ bx.beginPath(); bx.moveTo(i2*zoom+.5,0); bx.lineTo(i2*zoom+.5,ch); bx.stroke(); }
+    for(var j2=0;j2<=H;j2+=10){ bx.beginPath(); bx.moveTo(0,j2*zoom+.5); bx.lineTo(cw,j2*zoom+.5); bx.stroke(); }
+  }
+  previews();
+}
+function previews(){
+  [[1,'p1'],[3,'p3'],[6,'p6']].forEach(function(p){
+    var s=p[0], cv=$(p[1]), c=cv.getContext('2d');
+    cv.width=W*s; cv.height=H*s; c.imageSmoothingEnabled=false;
+    c.clearRect(0,0,cv.width,cv.height);
+    for(var y=0;y<H;y++)for(var x=0;x<W;x++){
+      var col=colOf(g[y][x]); if(!col)continue;
+      c.fillStyle=col; c.fillRect(x*s,y*s,s,s);
+    }
+  });
+}
+
+function cellFrom(ev){
+  var r=board.getBoundingClientRect();
+  var sx=board.width/r.width, sy=board.height/r.height;
+  var x=Math.floor((ev.clientX-r.left)*sx/zoom), y=Math.floor((ev.clientY-r.top)*sy/zoom);
+  if(x<0||y<0||x>=W||y>=H) return null;
+  return [x,y];
+}
+function put(x,y,ch){ if(g[y][x]!==ch){ g[y][x]=ch; return true; } return false; }
+
+function flood(x,y,to){
+  var from=g[y][x]; if(from===to)return;
+  var st=[[x,y]];
+  while(st.length){
+    var p=st.pop(), a=p[0], b=p[1];
+    if(a<0||b<0||a>=W||b>=H) continue;
+    if(g[b][a]!==from) continue;
+    g[b][a]=to;
+    st.push([a+1,b],[a-1,b],[a,b+1],[a,b-1]);
+  }
+}
+
+var painting=false, moved=false;
+board.addEventListener('pointerdown',function(ev){
+  var c=cellFrom(ev); if(!c)return;
+  board.setPointerCapture(ev.pointerId);
+  if(tool==='pick'){ var ch=g[c[1]][c[0]]; if(pal[ch]){cur=ch;swatches();} return; }
+  snap(); painting=true; moved=false;
+  if(tool==='fill'){ flood(c[0],c[1],cur); draw(); painting=false; return; }
+  put(c[0],c[1], tool==='era'?'.':cur); draw();
+  ev.preventDefault();
+});
+board.addEventListener('pointermove',function(ev){
+  var c=cellFrom(ev);
+  $('pos').textContent = c? ('x '+c[0]+'  y '+c[1]) : ' ';
+  if(!painting||!c) return;
+  if(put(c[0],c[1], tool==='era'?'.':cur)) draw();
+});
+function endPaint(){ painting=false; }
+board.addEventListener('pointerup',endPaint);
+board.addEventListener('pointercancel',endPaint);
+board.addEventListener('pointerleave',function(){ $('pos').textContent=' '; });
+
+function swatches(){
+  var box=$('sw'); box.innerHTML='';
+  var keys=Object.keys(pal);
+  keys.forEach(function(k){
+    var b=document.createElement('button');
+    b.className='sw'+(k===cur?' on':''); b.style.background=pal[k];
+    b.innerHTML='<b>'+k+'</b>';
+    b.onclick=function(){ cur=k; tool='pen'; tools(); swatches(); };
+    box.appendChild(b);
+  });
+  var e=document.createElement('button');
+  e.className='sw checker'+(cur==='.'?' on':''); e.innerHTML='<b>.</b>';
+  e.onclick=function(){ cur='.'; tool='pen'; tools(); swatches(); };
+  box.appendChild(e);
+  if(pal[cur]){ $('pchar').value=cur; $('pcol').value=pal[cur]; }
+}
+function tools(){
+  [['pen','t-pen'],['era','t-era'],['pick','t-pick'],['fill','t-fill']].forEach(function(p){
+    $(p[1]).classList.toggle('on', tool===p[0]);
+  });
+  [['pen','b-pen'],['era','b-era'],['pick','b-pick']].forEach(function(p){
+    $(p[1]).classList.toggle('on', tool===p[0]);
+  });
+}
+['pen','era','pick','fill'].forEach(function(t){
+  var el=$('t-'+t); if(el) el.onclick=function(){ tool=t; tools(); };
+  var el2=$('b-'+t); if(el2) el2.onclick=function(){ tool=t; tools(); };
+});
+
+$('padd').onclick=function(){
+  var k=$('pchar').value.trim(); if(!k||k==='.')return;
+  pal[k]=$('pcol').value; cur=k; swatches(); draw();
+};
+$('pdel').onclick=function(){
+  var k=$('pchar').value.trim(); if(!k||!pal[k])return;
+  snap(); delete pal[k];
+  for(var y=0;y<H;y++)for(var x=0;x<W;x++) if(g[y][x]===k) g[y][x]='.';
+  cur=Object.keys(pal)[0]||'.'; swatches(); draw();
+};
+
+$('resize').onclick=function(){
+  var nw=Math.max(1,Math.min(200,+$('w').value||W)), nh=Math.max(1,Math.min(200,+$('h').value||H));
+  snap();
+  var ng=[];
+  for(var y=0;y<nh;y++){ var r=[]; for(var x=0;x<nw;x++) r.push((y<H&&x<W)?g[y][x]:'.'); ng.push(r); }
+  g=ng; W=nw; H=nh; draw();
+};
+$('zoom').oninput=function(){ zoom=+this.value; draw(); };
+$('gridtog').onclick=function(){ showGrid=!showGrid; this.classList.toggle('on',showGrid); draw(); };
+
+document.querySelectorAll('[data-shift]').forEach(function(b){
+  b.onclick=function(){
+    var d=b.dataset.shift.split(',').map(Number); snap();
+    var ng=[];
+    for(var y=0;y<H;y++){ var r=[]; for(var x=0;x<W;x++){
+      var sx=x-d[0], sy=y-d[1];
+      r.push((sx>=0&&sy>=0&&sx<W&&sy<H)?g[sy][sx]:'.');
+    } ng.push(r); }
+    g=ng; draw();
+  };
+});
+$('flip').onclick=function(){ snap(); g=g.map(function(r){return r.slice().reverse();}); draw(); };
+$('trim').onclick=function(){
+  snap();
+  var top=0,bot=H-1,lef=0,rig=W-1;
+  var blankRow=function(y){ return g[y].every(function(c){return c==='.';}); };
+  var blankCol=function(x){ return g.every(function(r){return r[x]==='.';}); };
+  while(top<bot&&blankRow(top))top++;
+  while(bot>top&&blankRow(bot))bot--;
+  while(lef<rig&&blankCol(lef))lef++;
+  while(rig>lef&&blankCol(rig))rig--;
+  g=g.slice(top,bot+1).map(function(r){return r.slice(lef,rig+1);});
+  H=g.length; W=g[0].length; $('w').value=W; $('h').value=H; draw();
+};
+$('clear').onclick=function(){
+  if(!confirm('Vymazat celou kresbu?'))return;
+  snap(); g=g.map(function(r){return r.map(function(){return '.';});}); draw();
+};
+$('undo').onclick=$('b-undo').onclick=function(){
+  if(!undoS.length)return;
+  redoS.push(g.map(function(r){return r.join('');}));
+  restore(undoS.pop()); draw();
+};
+$('redo').onclick=function(){
+  if(!redoS.length)return;
+  undoS.push(g.map(function(r){return r.join('');}));
+  restore(redoS.pop()); draw();
+};
+
+function codeText(){
+  var out='const ROWS: readonly string[] = [\n';
+  g.forEach(function(r){ out+="  '"+r.join('')+"',\n"; });
+  out+='];\n\nconst PALETTE: Readonly<Record<string, string>> = {\n';
+  Object.keys(pal).forEach(function(k){ out+="  '"+k+"': '"+pal[k]+"',\n"; });
+  out+='};\n';
+  return out;
+}
+function say(m){ $('said').textContent=m; setTimeout(function(){ $('said').textContent=' '; },2200); }
+$('copy').onclick=$('b-copy').onclick=function(){
+  var t=codeText(); $('code').value=t;
+  if(navigator.clipboard) navigator.clipboard.writeText(t).then(function(){say('Zkopírováno.');},function(){say('Je to v poli dole.');});
+  else say('Je to v poli dole.');
+};
+$('load').onclick=function(){
+  var t=$('code').value;
+  var rows=[], m, re=/'([.\w]*)'/g;
+  while((m=re.exec(t))){ rows.push(m[1]); }
+  rows=rows.filter(function(r){return r.length>1;});
+  if(!rows.length){ rows=t.split('\n').map(function(s){return s.trim();}).filter(function(s){return s&&/^[.\w]+$/.test(s);}); }
+  if(!rows.length){ say('Nenašel jsem žádné řádky.'); return; }
+  var pm, pre=/'(\w)'\s*:\s*'(#[0-9a-fA-F]{3,8})'/g, np={};
+  while((pm=pre.exec(t))){ np[pm[1]]=pm[2]; }
+  var wid=Math.max.apply(null,rows.map(function(r){return r.length;}));
+  snap();
+  g=rows.map(function(r){ var a=r.split(''); while(a.length<wid)a.push('.'); return a; });
+  W=wid; H=g.length; $('w').value=W; $('h').value=H;
+  if(Object.keys(np).length) pal=np;
+  cur=Object.keys(pal)[0]||'.';
+  swatches(); draw(); say('Načteno.');
+};
+$('png').onclick=function(){
+  var s=6, cv=document.createElement('canvas'); cv.width=W*s; cv.height=H*s;
+  var c=cv.getContext('2d');
+  for(var y=0;y<H;y++)for(var x=0;x<W;x++){ var col=colOf(g[y][x]); if(!col)continue; c.fillStyle=col; c.fillRect(x*s,y*s,s,s); }
+  var a=document.createElement('a'); a.download='sprite.png'; a.href=cv.toDataURL('image/png'); a.click();
+};
+
+document.addEventListener('keydown',function(e){
+  if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA')return;
+  if((e.ctrlKey||e.metaKey)&&e.key==='z'){ e.preventDefault(); (e.shiftKey?$('redo'):$('undo')).click(); return; }
+  if(e.key==='p')tool='pen'; else if(e.key==='e')tool='era';
+  else if(e.key==='i')tool='pick'; else if(e.key==='f')tool='fill';
+  else if(pal[e.key]){ cur=e.key; swatches(); }
+  else return;
+  tools();
+});
+
+swatches(); tools(); draw();
+})();
+</script>
+</body></html>
