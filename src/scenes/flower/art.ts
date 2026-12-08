@@ -389,65 +389,104 @@ function paintShards(g: G, since: number, motion: boolean): void {
   }
 }
 
+/** The watering can's colours, by the letter that stands for each one in its grid. */
+const CAN_COLOURS: Readonly<Record<string, string>> = {
+  O: '#2d6a8c', // the outline all round
+  M: '#27566f', // the dark of the open mouth
+  D: '#4a90b8',
+  B: '#7cc4e8',
+  L: '#a6dbf5',
+  W: '#d9f2ff',
+};
+const CAN_W = 40;
+const CAN_H = 34;
+/** The two cans, standing and pouring, each built once and kept. */
+const canSprites = new Map<boolean, readonly string[]>();
+
+/**
+ * Builds the watering can. Every part is laid into one grid of letters first and the outline is
+ * then wrapped around the whole of it, rather than each part carrying its own border: that is what
+ * keeps the spout reading as one tube instead of a staircase of boxes.
+ */
+function buildCan(pouring: boolean): readonly string[] {
+  const grid: string[][] = Array.from({ length: CAN_H }, () => Array<string>(CAN_W).fill(' '));
+  const set = (c: string, x: number, y: number, w: number, h: number): void => {
+    for (let j = 0; j < h; j++) {
+      for (let i = 0; i < w; i++) {
+        const row = grid[y + j];
+        if (row && x + i >= 0 && x + i < CAN_W) row[x + i] = c;
+      }
+    }
+  };
+  /** Recolours what is already there, so shading never adds to the shape. */
+  const shade = (c: string, x: number, y: number, w: number, h: number): void => {
+    for (let j = 0; j < h; j++) {
+      for (let i = 0; i < w; i++) {
+        const row = grid[y + j];
+        if (row && row[x + i] && row[x + i] !== ' ') row[x + i] = c;
+      }
+    }
+  };
+  const step = pouring ? 1 : -1;
+  const roseY = pouring ? 18 : 4;
+
+  // The spout, a tube running out of the body's flank; the rose flares wider at its tip.
+  for (let i = 0; i <= 11; i++) set('B', 16 - i, 18 + i * step, 1, 7);
+  set('B', 2, roseY, 5, 12);
+  // The body, its base and the ring of the handle; the handle's hole is left empty.
+  set('B', 16, 6, 18, 24);
+  set('B', 15, 29, 20, 3);
+  set('B', 33, 11, 6, 3);
+  set('B', 33, 19, 6, 3);
+  set('B', 37, 14, 2, 5);
+
+  shade('M', 16, 6, 18, 3); // the mouth, open along the top
+  shade('W', 16, 9, 16, 2); // the lit near rim
+  shade('L', 16, 11, 18, 1);
+  shade('D', 26, 12, 8, 17); // the shaded side
+  shade('D', 15, 29, 20, 3);
+  shade('D', 16, 28, 18, 1);
+  shade('L', 18, 13, 2, 10); // a shine down the belly
+  for (let i = 0; i <= 11; i++) {
+    shade('L', 16 - i, 18 + i * step, 1, 1);
+    shade('D', 16 - i, 18 + i * step + 5, 1, 2);
+  }
+  shade('W', 3, roseY + 1, 3, 3);
+  shade('D', 2, roseY + 8, 5, 4);
+  shade('M', 2, roseY + 2, 1, 8);
+
+  // The outline: every empty pixel that touches the shape.
+  const filled = (x: number, y: number): boolean => {
+    const row = grid[y];
+    return !!row && !!row[x] && row[x] !== ' ';
+  };
+  const out = grid.map((row) => row.slice());
+  for (let y = 0; y < CAN_H; y++) {
+    for (let x = 0; x < CAN_W; x++) {
+      if (filled(x, y)) continue;
+      if (filled(x + 1, y) || filled(x - 1, y) || filled(x, y + 1) || filled(x, y - 1)) out[y]![x] = 'O';
+    }
+  }
+  return out.map((row) => row.join(''));
+}
+
 function paintCan(g: G, t: number, s: FlowerArt): void {
   const pouring = s.waterAt !== undefined && s.motion && t >= s.waterAt && t < s.waterAt + WATER_MS;
-  // The sprite is 37 wide and 31 deep, drawn from its top left corner; its foot stands on the sill.
-  const ox = pouring ? PLANT_X - 4 : CAN_RECT.x - 2;
-  const oy = pouring ? SOIL_Y - 39 : CAN_RECT.y + CAN_RECT.h - 31;
-  const O = '#2d6a8c';
-  const M = '#27566f';
-  const D = '#4a90b8';
-  const B = '#7cc4e8';
-  const L = '#a6dbf5';
-  const W = '#d9f2ff';
-  const P = (c: string, x: number, y: number, w: number, h: number): void => px(g, c, ox + x, oy + y, w, h);
-
-  /*
-   * A chunky watering can: a squat body with its mouth open at the top, a D-handle on the back,
-   * and a spout that steps out of the flank to a rose flared wider than itself. Tipped up when the
-   * can stands, tipped down over the soil while it pours.
-   */
-  const dy = pouring ? 3 : -3;
-  const steps: ReadonlyArray<readonly [number, number]> = [
-    [12, 14], [9, 14 + dy], [6, 14 + dy * 2], [3, 14 + dy * 3],
-  ];
-  for (const [x, y] of steps) P(O, x - 1, y - 1, 8, 8);
-  for (const [x, y] of steps) P(D, x, y, 6, 6);
-  for (const [x, y] of steps) P(B, x, y, 5, 4);
-  for (const [x, y] of steps) P(L, x, y, 4, 1);
-  // The rose on the tip.
-  const ry = pouring ? 19 : 1;
-  P(O, 0, ry, 7, 11);
-  P(D, 1, ry + 1, 5, 9);
-  P(B, 1, ry + 1, 5, 6);
-  P(W, 1, ry + 1, 4, 2);
-  P(M, 0, ry + 3, 2, 6);
-
-  // The body, with its mouth open at the top.
-  P(O, 14, 4, 18, 24);
-  P(M, 15, 5, 16, 3);
-  P(W, 15, 8, 15, 2);
-  P(L, 15, 10, 16, 1);
-  P(B, 15, 11, 16, 14);
-  P(D, 24, 11, 7, 14);
-  P(D, 15, 25, 16, 2);
-  // The base, a touch wider than the body.
-  P(O, 13, 28, 20, 3);
-  P(D, 14, 28, 18, 1);
-  // The D-handle at the back; its hole is left unpainted.
-  P(O, 31, 9, 6, 1);
-  P(O, 31, 19, 6, 1);
-  P(O, 36, 10, 1, 9);
-  P(B, 32, 10, 4, 1);
-  P(B, 32, 18, 4, 1);
-  P(B, 32, 10, 1, 9);
-  P(D, 35, 10, 1, 9);
+  let sprite = canSprites.get(pouring);
+  if (!sprite) {
+    sprite = buildCan(pouring);
+    canSprites.set(pouring, sprite);
+  }
+  // The can stands with its base on the sill; pouring, it leans over the soil.
+  const ox = pouring ? PLANT_X - 6 : CAN_RECT.x - 5;
+  const oy = pouring ? SOIL_Y - 32 : CAN_RECT.y + CAN_RECT.h - 32;
+  paintGrid(g, sprite, CAN_COLOURS, ox, oy);
 
   if (!pouring) return;
   // Water drops falling from the rose onto the soil.
   const since = t - (s.waterAt ?? 0);
-  const dropX = ox + 3;
-  const dropY = oy + ry + 11;
+  const dropX = ox + 4;
+  const dropY = oy + 30;
   for (let i = 0; i < 7; i++) {
     const fall = (since / 6 + i * 4) % Math.max(8, SOIL_Y - dropY);
     px(g, '#5ab4ec', dropX + (i % 3) - 1, dropY + fall, 1, 2);
