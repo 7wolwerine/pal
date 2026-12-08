@@ -389,11 +389,15 @@ function paintShards(g: G, since: number, motion: boolean): void {
   }
 }
 
+/** The rose's round head: how far it reaches from its middle on each of its eleven rows. */
+const ROSE_EDGE = [2, 4, 4, 5, 5, 5, 5, 5, 4, 4, 2];
+const ROSE_FACE = [1, 3, 3, 4, 4, 4, 4, 4, 3, 3, 1];
+
 function paintCan(g: G, t: number, s: FlowerArt): void {
   const pouring = s.waterAt !== undefined && s.motion && t >= s.waterAt && t < s.waterAt + WATER_MS;
   const ox = pouring ? PLANT_X + 12 : CAN_RECT.x + 16;
-  // Its foot stands on the sill: the body is 20 rows deep.
-  const oy = pouring ? SOIL_Y - 32 : CAN_RECT.y + CAN_RECT.h - 20;
+  // Its foot stands on the sill: the body and its base are 22 rows deep.
+  const oy = pouring ? SOIL_Y - 34 : CAN_RECT.y + CAN_RECT.h - 22;
   const body = '#7cc4e8';
   const dark = '#5aa8d0';
   const light = '#a6dbf5';
@@ -401,51 +405,53 @@ function paintCan(g: G, t: number, s: FlowerArt): void {
   const hole = '#3f7fa5';
 
   /*
-   * Drawn from photographs of galvanised garden cans: a nearly straight body with an open, flared
-   * top, a tall hoop handle standing over it, and a spout as long as the body is tall, leaving the
-   * foot at the front at a shallow angle and ending in a wide round rose full of holes.
+   * Drawn from photographs of galvanised garden cans. Four things make one: a body that widens a
+   * little towards the foot, an open top set in from the shoulder, a semicircular hoop handle
+   * standing over that opening, and a spout as long as the body is tall which leaves the foot at
+   * the front at a shallow angle and carries a wide round rose full of holes.
    */
-  const steps = 15;
-  const spoutX = (i: number): number => Math.round(ox + 1 - (i / steps) * 16);
-  const spoutY = (i: number): number => Math.round(oy + 16 + (i / steps) * (pouring ? 13 : -12));
+  const ax = ox + 2;
+  const ay = oy + 15;
+  const bx = ox - 13;
+  const by = oy + (pouring ? 26 : 4);
 
-  // The spout first, so the body covers the end that enters it.
-  for (let i = steps; i >= 0; i--) {
-    px(g, dark, spoutX(i), spoutY(i), 4, 4);
-    px(g, body, spoutX(i), spoutY(i), 4, 1);
+  // The spout first, a tapering tube, so the body covers the end that enters it.
+  for (let i = 70; i >= 0; i--) {
+    const u = i / 70;
+    const x = Math.round(ax + (bx - ax) * u);
+    const y = Math.round(ay + (by - ay) * u);
+    px(g, dark, x, y, 2, Math.round(5 - u * 2) + 1);
+    px(g, body, x, y, 2, 1);
   }
-  // The rose: a wide round head, its holes in a grid.
-  const rx = spoutX(steps) + 1;
-  const ry = spoutY(steps) + 2;
-  const R = 5;
-  for (let dy = -R; dy <= R; dy++) {
-    const w = Math.round(Math.sqrt(R * R - dy * dy));
-    px(g, edge, rx - w, ry + dy, w * 2 + 1, 1);
-  }
-  for (let dy = -R + 1; dy <= R - 1; dy++) {
-    const w = Math.round(Math.sqrt((R - 1) * (R - 1) - dy * dy));
-    px(g, dark, rx - w, ry + dy, w * 2 + 1, 1);
-  }
+  // The rose on the end.
+  const rx = bx - 3;
+  const ry = by + 1;
+  for (let i = 0; i < 11; i++) px(g, edge, rx - ROSE_EDGE[i]!, ry - 5 + i, ROSE_EDGE[i]! * 2 + 1, 1);
+  for (let i = 0; i < 11; i++) px(g, dark, rx - ROSE_FACE[i]!, ry - 5 + i, ROSE_FACE[i]! * 2 + 1, 1);
   px(g, light, rx - 2, ry - 4, 4, 1);
   for (let hy = -2; hy <= 2; hy += 2) for (let hx = -2; hx <= 2; hx += 2) px(g, hole, rx + hx, ry + hy, 1, 1);
 
-  // The body, all but straight sided.
-  for (let row = 0; row < 20; row++) {
-    const w = 15 + Math.round((row / 19) * 2);
-    const x = ox + Math.round((17 - w) / 2);
-    px(g, body, x, oy + row, w, 1);
-    px(g, dark, x + w - 4, oy + row, 4, 1);
+  // The body: a rounded shoulder, widening a little to the foot.
+  for (let r = 0; r < 21; r++) {
+    const w = 14 + Math.round((r / 20) * 4) - (r === 0 ? 3 : r === 1 ? 1 : 0);
+    const x = ox + Math.round((18 - w) / 2);
+    px(g, edge, x, oy + r, w, 1);
+    px(g, body, x + 1, oy + r, w - 2, 1);
+    px(g, dark, x + w - 5, oy + r, 4, 1);
   }
   px(g, light, ox + 4, oy + 5, 2, 10);
-  px(g, edge, ox, oy + 18, 18, 2);
-  // The open top and its flared rim.
-  px(g, edge, ox, oy - 1, 18, 2);
-  px(g, hole, ox + 2, oy, 14, 1);
-  // The hoop handle standing over the top.
-  for (let c = 0; c <= 17; c++) {
-    const lift = Math.round(Math.sin((c / 17) * Math.PI) * 9);
-    if (lift < 2) continue;
-    px(g, dark, ox + c, oy - 1 - lift, 2, 2);
+  px(g, edge, ox, oy + 20, 18, 2);
+  // The opening, set in from the shoulder.
+  px(g, edge, ox + 2, oy - 1, 14, 2);
+  px(g, hole, ox + 3, oy, 12, 1);
+  // The hoop handle standing over it.
+  for (let a = 184; a <= 356; a += 2) {
+    const rad = (a * Math.PI) / 180;
+    px(g, edge, Math.round(ox + 9 + Math.cos(rad) * 9), Math.round(oy + Math.sin(rad) * 9), 2, 2);
+  }
+  for (let a = 188; a <= 352; a += 2) {
+    const rad = (a * Math.PI) / 180;
+    px(g, dark, Math.round(ox + 9 + Math.cos(rad) * 9), Math.round(oy + Math.sin(rad) * 9), 1, 1);
   }
 
   if (!pouring) return;
