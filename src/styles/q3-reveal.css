@@ -562,3 +562,41 @@
   font-size: 14px;
   line-height: 1.5;
 }
+
+/* ---------- on a wide screen: across, not down ----------
+   On a phone the reveal is one tall column. On a computer that made a narrow window far taller
+   than the screen, with the black monitor standing empty on both sides. Here the window takes the
+   width: the record, the summary and the numbers on the left, the analysis beside them. */
+@media (min-width: 900px) {
+  :root[data-theme='revealed'] .pc {
+    width: min(100%, 1120px);
+  }
+
+  :root[data-theme='revealed'] .pc__screen > .win {
+    --win-max: 1060px;
+  }
+
+  /* The tabs span every row on the right; the last row is the flexible one, so a long tab
+     stretches only that and never pulls the items on the left apart. */
+  .reveal {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    grid-template-rows: repeat(9, auto) 1fr;
+    column-gap: 28px;
+    align-items: start;
+  }
+
+  .reveal > *,
+  .reveal__rest > * {
+    grid-column: 1;
+  }
+
+  .reveal__rest {
+    display: contents;
+  }
+
+  .reveal__rest > .tabs {
+    grid-column: 2;
+    grid-row: 1 / -1;
+  }
+}

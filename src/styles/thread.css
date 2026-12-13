@@ -226,17 +226,19 @@ body.on-talk > .uac {
     background: var(--desk);
   }
 
-  body.on-pc:not(.on-talk) .pc__room,
-  body.on-pc:not(.on-talk) .pc__tower,
-  body.on-pc:not(.on-talk) .pc__glass,
-  body.on-pc:not(.on-talk) .pc__taskbar,
-  body.on-pc:not(.on-talk) .pc__spot,
-  body.on-pc:not(.on-talk) .pc > .say {
+  :root:not([data-theme='revealed']) body.on-pc:not(.on-talk) .pc__room,
+  :root:not([data-theme='revealed']) body.on-pc:not(.on-talk) .pc__tower,
+  :root:not([data-theme='revealed']) body.on-pc:not(.on-talk) .pc__glass,
+  :root:not([data-theme='revealed']) body.on-pc:not(.on-talk) .pc__taskbar,
+  :root:not([data-theme='revealed']) body.on-pc:not(.on-talk) .pc__spot,
+  :root:not([data-theme='revealed']) body.on-pc:not(.on-talk) .pc > .say {
     display: none;
   }
 
-  body.on-pc:not(.on-talk) .pc__monitor,
-  body.on-pc:not(.on-talk) .pc__screen {
+  /* Only while the computer is drawn: at the end the black monitor is plain page content again,
+     and these would leave it no height at all. */
+  :root:not([data-theme='revealed']) body.on-pc:not(.on-talk) .pc__monitor,
+  :root:not([data-theme='revealed']) body.on-pc:not(.on-talk) .pc__screen {
     position: absolute;
     inset: 0;
     box-sizing: border-box;
