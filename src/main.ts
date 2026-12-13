@@ -8,6 +8,7 @@ import { BIG_SCENES, JOURNEY_GOAL, SCENES } from './scenes/order.ts';
 import { Dialogue } from './ui/dialogue.ts';
 import { h } from './ui/dom.ts';
 import { attachConsole } from './ui/console.ts';
+import { attachReturn } from './ui/portfolio.ts';
 import { createJourney } from './ui/journey.ts';
 import { leaveWindow } from './ui/leave.ts';
 import { watchViewport } from './ui/viewport.ts';
@@ -135,8 +136,10 @@ function boot(): void {
     mute.classList.toggle('mute--off', audio.muted);
   });
   document.body.append(mute);
+  const portfolio = attachReturn();
 
   const ctx: GameContext = {
+    portfolio,
     witness,
     profile,
     scenery,
@@ -181,6 +184,7 @@ function boot(): void {
   // The debug arrows' label; it stays a no-op unless the arrows are shown.
   let showScene: (id: string) => void = () => {};
   director = new Director(SCENES, ctx, (scene) => {
+    portfolio?.setFinished(!!scene.final);
     showScene(scene.id);
     // Whatever the thread was holding is over: it folds back in as a record.
     if (held && held.id !== scene.id) {

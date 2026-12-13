@@ -1094,6 +1094,11 @@ body {
   opacity: 1;
 }
 
+.mute.portfolio-return {
+  right: calc(max(12px, env(safe-area-inset-right)) + 52px);
+  font-size: 24px;
+}
+
 .mute {
   display: grid;
   place-items: center;

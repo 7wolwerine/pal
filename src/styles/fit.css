@@ -328,6 +328,14 @@
   margin: 0;
 }
 
+.reveal__actions:has(> :nth-child(3)) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.reveal__actions:has(> :nth-child(3)) .btn--keygen {
+  grid-column: 1 / -1;
+}
+
 .reveal__actions .btn--quiet {
   height: 44px;
   margin: 0;
@@ -385,7 +393,8 @@
 
 /* A narrow phone: the keygen's long name takes the whole row, "Hrát znovu" goes under it. */
 @media (max-width: 480px) {
-  .reveal__actions {
+  .reveal__actions,
+  .reveal__actions:has(> :nth-child(3)) {
     grid-template-columns: minmax(0, 1fr);
     gap: 6px;
   }
