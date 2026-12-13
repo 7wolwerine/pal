@@ -46,6 +46,7 @@ export const prize: GameScene = {
       date: new Date(),
       signature: profile.signature,
     };
+    profile.prizeScore = facts.score;
     const cert = drawCertificate(facts);
     const card = certificateCard(facts);
     const scoreValue = card.querySelector<HTMLElement>('.cert__value');

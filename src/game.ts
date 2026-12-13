@@ -28,6 +28,8 @@ export interface Profile {
   signature?: { text: string; style: string };
   /** Points collected in the game (chests and the like); they add up to the final score. */
   points?: number;
+  /** Snapshot of the displayed prize, without the certificate or contact. */
+  prizeScore?: number;
   /** How much each answer so far leaned towards each role. The strongest one wins the certificate. */
   tendency?: Partial<Record<RoleId, number>>;
 }
