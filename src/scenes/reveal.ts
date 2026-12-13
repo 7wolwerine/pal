@@ -453,8 +453,8 @@ export const reveal: Scene<GameContext> = {
           h('h2', { text: 'Pro klid duše' }),
           h('p', {
             text: ctx.witness.events.some((e) => e.kind === 'mail-sent')
-              ? 'Na Tvou adresu jsem poslal certifikát, o který sis řekl. Adresu z certifikátu neukládám. Skóre a čas sdílíš jen po kliknutí na tlačítko níže. Nevěř mi. Otevři DevTools a podívej se na záložku Network.'
-              : 'Odpovědi zůstanou v zařízení. Skóre a čas sdílíš jen po kliknutí na tlačítko níže. Nevěř mi. Otevři DevTools a podívej se na záložku Network.',
+              ? 'Na Tvou adresu jsem poslal certifikát, o který sis řekl. Adresu z certifikátu neukládám. Nevěř mi. Otevři DevTools a podívej se na záložku Network.'
+              : 'Odpovědi zůstanou v zařízení. Nevěř mi. Otevři DevTools a podívej se na záložku Network.',
           }),
         ),
         !!ctx.portfolio && ctx.profile.prizeScore !== undefined && shareResult(ctx.profile.prizeScore, seconds),
