@@ -767,3 +767,9 @@
   width: 58px;
   height: 54px;
 }
+
+/* A bubble that is not waiting for a click, in a scene that asks for it, is only words:
+   the click goes to the thing it happens to cover (see `through` in src/ui/speech.ts). */
+.say[data-through]:not(.say--tap):not(.say--more) {
+  pointer-events: none;
+}

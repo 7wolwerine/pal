@@ -34,7 +34,9 @@ export const shelter: GameScene = {
     const motion = !prefersReducedMotion();
     const stage = new PixelStage(STAGE_W, STAGE_H, SHELTER.sceneLabel);
     ctx.scenery.replaceChildren(stage.el);
-    const speech = new Speech(stage.el, STAGE_W, STAGE_H);
+    // Outside it stands between the hut and the cave, so close that its words cannot miss them both:
+    // a click on a bubble that is not waiting goes to whatever is under it.
+    const speech = new Speech(stage.el, STAGE_W, STAGE_H, { through: true });
     const masculine = gendered(ctx.profile, 'm', 'f') === 'm';
     const look: SpriteId = ctx.profile.assistantLook ?? 'pal';
     const avatar = sprite(look);
@@ -101,6 +103,8 @@ export const shelter: GameScene = {
       x = INSIDE_SPOT[path];
       lastSick = now;
       stage.el.classList.remove('shelter--enter');
+      // Inside, its words keep to the bare wall over its head, clear of every job in the room.
+      speech.setArea(path === 'hut' ? { x: 66, y: 0, w: 56, h: FLOOR_Y } : { x: 60, y: 0, w: 56, h: FLOOR_Y });
       void say(SHELTER.arrived[path]);
       refreshSpots();
     }

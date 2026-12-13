@@ -18,6 +18,11 @@ export interface SayOptions {
 /** Where a speaker's head is, in picture pixels; may move every frame. */
 export type Anchor = () => { x: number; y: number };
 
+/** Room kept between a bubble and the edge of its part of the picture, in page pixels. */
+const MARGIN = 6;
+/** The narrowest a bubble is squeezed to, in page pixels: narrower, a line is a column of words. */
+const MIN_ROOM = 180;
+
 /** A part of the picture, in picture pixels. */
 export interface Area {
   readonly x: number;
@@ -38,7 +43,7 @@ export class Speech {
   readonly #bubble: HTMLElement;
   readonly #text: HTMLElement;
   readonly #sizer: HTMLElement;
-  readonly #area: Area;
+  #area: Area;
   #anchor: Anchor | undefined;
   #below = false;
   #line = 0;
@@ -49,13 +54,15 @@ export class Speech {
   /**
    * `host` is the picture's positioned wrapper; `w`/`h` its size in picture pixels. `area` is the
    * part of the picture the bubble may cover — the whole of it unless something there is played
-   * with, which the words must never hide.
+   * with, which the words must never hide. `through`: a bubble that is not waiting for a click
+   * lets clicks fall through to the picture, for a scene where it cannot keep clear of every
+   * thing to press.
    */
-  constructor(host: HTMLElement, width: number, height: number, area?: Area) {
+  constructor(host: HTMLElement, width: number, height: number, opts: { area?: Area; through?: boolean } = {}) {
     this.#host = host;
     this.#w = width;
     this.#h = height;
-    this.#area = area ?? { x: 0, y: 0, w: width, h: height };
+    this.#area = opts.area ?? { x: 0, y: 0, w: width, h: height };
     this.#text = h('span');
     /* The box takes its size from the whole line before a letter of it is typed: otherwise it
        reflows under the writing, widening and then jumping to a second row, which with the
@@ -63,6 +70,7 @@ export class Speech {
     this.#sizer = h('span', { class: 'say__sizer', attrs: { 'aria-hidden': 'true' } });
     this.#bubble = h('div', { class: 'say', attrs: { role: 'status', 'aria-live': 'polite' } }, this.#sizer, this.#text);
     this.#bubble.hidden = true;
+    if (opts.through) this.#bubble.dataset.through = '';
     this.#bubble.addEventListener('click', (event) => {
       event.stopPropagation();
       this.advance();
@@ -98,6 +106,12 @@ export class Speech {
   }
 
   #onResize = (): void => this.#place();
+
+  /** Moves the part of the picture the bubble may cover; the whole picture without one. */
+  setArea(area?: Area): void {
+    this.#area = area ?? { x: 0, y: 0, w: this.#w, h: this.#h };
+    this.#place();
+  }
 
   /** Finishes typing, or answers a waiting tap; a finished line nobody has to click away is put away by a click. */
   advance(): void {
@@ -225,19 +239,35 @@ export class Speech {
   #at = { left: 0, top: 0, tail: 0, above: true };
 
   /**
+   * Where the bubble may go across, in host pixels. An area too narrow for a readable line (a
+   * small picture on a phone) widens evenly to the least that is, never past the picture's edge.
+   */
+  #across(hostW: number): [number, number] {
+    let minX = (this.#area.x / this.#w) * hostW + MARGIN;
+    let maxX = ((this.#area.x + this.#area.w) / this.#w) * hostW - MARGIN;
+    const short = Math.min(MIN_ROOM, hostW - MARGIN * 2) - (maxX - minX);
+    if (short > 0) {
+      minX -= short / 2;
+      maxX += short / 2;
+      if (minX < MARGIN) [minX, maxX] = [MARGIN, maxX + MARGIN - minX];
+      if (maxX > hostW - MARGIN) [minX, maxX] = [minX - (maxX - hostW + MARGIN), hostW - MARGIN];
+    }
+    return [minX, maxX];
+  }
+
+  /**
    * Keeps the bubble over its speaker and inside the picture. `measure` reads the sizes again:
    * the caller does that when the text or the page can have changed, never once a frame.
    */
   #place(measure = true): void {
     if (this.#bubble.hidden || !this.#anchor) return;
-    const margin = 6;
     if (measure) {
       const hostW = this.#host.clientWidth;
       const hostH = this.#host.clientHeight;
-      const room = (this.#area.w / this.#w) * hostW - margin * 2;
+      const [minX, maxX] = this.#across(hostW);
       // Never wider than its part of the picture: a line that would be breaks onto more rows.
       this.#bubble.style.maxWidth = '';
-      if (this.#bubble.offsetWidth > room) this.#bubble.style.maxWidth = `${Math.floor(room)}px`;
+      if (this.#bubble.offsetWidth > maxX - minX) this.#bubble.style.maxWidth = `${Math.floor(maxX - minX)}px`;
       this.#size = { hostW, hostH, bw: this.#bubble.offsetWidth, bh: this.#bubble.offsetHeight };
     }
     const { hostW, hostH, bw, bh } = this.#size;
@@ -245,10 +275,9 @@ export class Speech {
     if (!hostW || !hostH) return;
     const ax = (x / this.#w) * hostW;
     const ay = (y / this.#h) * hostH;
-    const minX = (this.#area.x / this.#w) * hostW + margin;
-    const maxX = ((this.#area.x + this.#area.w) / this.#w) * hostW - margin;
-    const minY = (this.#area.y / this.#h) * hostH + margin;
-    const maxY = ((this.#area.y + this.#area.h) / this.#h) * hostH - margin;
+    const [minX, maxX] = this.#across(hostW);
+    const minY = (this.#area.y / this.#h) * hostH + MARGIN;
+    const maxY = ((this.#area.y + this.#area.h) / this.#h) * hostH - MARGIN;
     let left = ax - bw / 2;
     left = Math.max(minX, Math.min(maxX - bw, left));
     // Above the head when there is room, otherwise below it.
