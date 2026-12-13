@@ -378,7 +378,7 @@ export const reveal: Scene<GameContext> = {
       // What a reader needs first is all near the top: the keygen and a way to play again, the
       // summary, then the tabs of the analysis; the longer parts open inside the tabs.
       const nodes: (Node | false)[] = [
-        h('div', { class: 'reveal__actions' }, keygen, again),
+        h('div', { class: 'reveal__actions' }, keygen, again, ctx.portfolio?.finalButton()),
         h('h1', { class: 'reveal__title', text: 'Congratz, you’ve been scammed!' }),
         h('p', { class: 'reveal__lead', text: `Trvalo to ${seconds} s a ${clicks} kliknutí. Nic z toho jsem si nemusel brát.` }),
         h(

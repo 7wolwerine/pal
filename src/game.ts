@@ -62,6 +62,7 @@ export function strongestRole(profile: Profile): RoleId {
 
 /** What scenes get to work with. */
 export interface GameContext {
+  readonly portfolio?: { finalButton(): HTMLButtonElement };
   readonly witness: Witness;
   readonly profile: Profile;
   /** Where pixel scenes put their picture, caption and buttons. */

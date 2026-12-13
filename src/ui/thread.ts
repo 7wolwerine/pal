@@ -126,7 +126,7 @@ export function createThread(): Thread {
       layer.focus();
     };
     ourPop = false;
-    history.pushState({ pal: 'scene' }, '');
+    history.pushState({ ...history.state, pal: 'scene' }, '');
     // The card and the scene are the same picture, so the browser can simply grow the one into
     // the other. Where it cannot, or where the player asked for less motion, it just opens.
     const start = document.startViewTransition?.bind(document);
