@@ -2059,43 +2059,7 @@ body {
   border-bottom: 7px solid #fffdf8;
 }
 
-.say--pal {
-  border-color: var(--btn);
-  background: #fff4f8;
-}
-
-.say--pal::after {
-  border-top-color: var(--btn);
-}
-
-.say--pal.say--below::after {
-  border-bottom-color: var(--btn);
-}
-
-.say--pal::before,
-.say--pal.say--below::before {
-  border-top-color: #fff4f8;
-  border-bottom-color: #fff4f8;
-}
-
-.say--pal.say--below::before {
-  border-top-color: transparent;
-}
-
-.say--bug {
-  border-color: #2a1a12;
-  background: #fff1d6;
-  color: #5a2a10;
-}
-
-.say--bug::before {
-  border-top-color: #fff1d6;
-}
-
-.say--bug.say--below::before {
-  border-top-color: transparent;
-  border-bottom-color: #fff1d6;
-}
+/* Everyone in a picture speaks in the same bubble: the tail, not the colour, says who it is. */
 
 .say__scribble {
   display: block;

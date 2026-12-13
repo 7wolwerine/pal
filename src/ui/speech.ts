@@ -18,6 +18,14 @@ export interface SayOptions {
 /** Where a speaker's head is, in picture pixels; may move every frame. */
 export type Anchor = () => { x: number; y: number };
 
+/** A part of the picture, in picture pixels. */
+export interface Area {
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+  readonly h: number;
+}
+
 /**
  * Speech bubbles that hang over the speaker inside a pixel picture, instead of
  * a caption line under it. Text types out; a click finishes the line, and a
@@ -30,6 +38,7 @@ export class Speech {
   readonly #bubble: HTMLElement;
   readonly #text: HTMLElement;
   readonly #sizer: HTMLElement;
+  readonly #area: Area;
   #anchor: Anchor | undefined;
   #below = false;
   #line = 0;
@@ -37,11 +46,16 @@ export class Speech {
   #tap: (() => void) | undefined;
   #frame = 0;
 
-  /** `host` is the picture's positioned wrapper; `w`/`h` its size in picture pixels. */
-  constructor(host: HTMLElement, width: number, height: number) {
+  /**
+   * `host` is the picture's positioned wrapper; `w`/`h` its size in picture pixels. `area` is the
+   * part of the picture the bubble may cover — the whole of it unless something there is played
+   * with, which the words must never hide.
+   */
+  constructor(host: HTMLElement, width: number, height: number, area?: Area) {
     this.#host = host;
     this.#w = width;
     this.#h = height;
+    this.#area = area ?? { x: 0, y: 0, w: width, h: height };
     this.#text = h('span');
     /* The box takes its size from the whole line before a letter of it is typed: otherwise it
        reflows under the writing, widening and then jumping to a second row, which with the
@@ -147,6 +161,7 @@ export class Speech {
       this.#sizer.textContent = text;
       this.#text.textContent = text;
     } else {
+      this.#sizer.textContent = text;
       this.#text.textContent = '';
       this.#typing = true;
       for (const char of text) {
@@ -215,20 +230,30 @@ export class Speech {
    */
   #place(measure = true): void {
     if (this.#bubble.hidden || !this.#anchor) return;
+    const margin = 6;
     if (measure) {
-      this.#size = { hostW: this.#host.clientWidth, hostH: this.#host.clientHeight, bw: this.#bubble.offsetWidth, bh: this.#bubble.offsetHeight };
+      const hostW = this.#host.clientWidth;
+      const hostH = this.#host.clientHeight;
+      const room = (this.#area.w / this.#w) * hostW - margin * 2;
+      // Never wider than its part of the picture: a line that would be breaks onto more rows.
+      this.#bubble.style.maxWidth = '';
+      if (this.#bubble.offsetWidth > room) this.#bubble.style.maxWidth = `${Math.floor(room)}px`;
+      this.#size = { hostW, hostH, bw: this.#bubble.offsetWidth, bh: this.#bubble.offsetHeight };
     }
     const { hostW, hostH, bw, bh } = this.#size;
     const { x, y } = this.#anchor();
     if (!hostW || !hostH) return;
     const ax = (x / this.#w) * hostW;
     const ay = (y / this.#h) * hostH;
-    const margin = 6;
+    const minX = (this.#area.x / this.#w) * hostW + margin;
+    const maxX = ((this.#area.x + this.#area.w) / this.#w) * hostW - margin;
+    const minY = (this.#area.y / this.#h) * hostH + margin;
+    const maxY = ((this.#area.y + this.#area.h) / this.#h) * hostH - margin;
     let left = ax - bw / 2;
-    left = Math.max(margin, Math.min(hostW - bw - margin, left));
+    left = Math.max(minX, Math.min(maxX - bw, left));
     // Above the head when there is room, otherwise below it.
-    const above = !this.#below && ay - bh - 12 >= margin;
-    const top = above ? ay - bh - 12 : Math.min(hostH - bh - margin, ay + 12);
+    const above = !this.#below && ay - bh - 12 >= minY;
+    const top = above ? ay - bh - 12 : Math.max(minY, Math.min(maxY - bh, ay + 12));
     const at = { left: Math.round(left), top: Math.round(top), tail: Math.round(Math.max(14, Math.min(bw - 14, ax - left))), above };
     const was = this.#at;
     if (at.left === was.left && at.top === was.top && at.tail === was.tail && at.above === was.above) return;

@@ -121,7 +121,8 @@ export const rescue: GameScene = {
     const EXIT_Y = TANK.y + TANK.h - 5;
     const stage = new PixelStage(STAGE_W, STAGE_H, RESCUE.sceneLabel);
     ctx.scenery.replaceChildren(stage.el);
-    const speech = new Speech(stage.el, STAGE_W, STAGE_H);
+    // The assistant's words stay over its own tank, from the tap down: never over the pipes being turned.
+    const speech = new Speech(stage.el, STAGE_W, STAGE_H, { x: TANK.x - 2, y: 0, w: TANK.w + 4, h: TANK.y + TANK.h + 2 });
     const masculine = gendered(ctx.profile, 'm', 'f') === 'm';
     /** Where the assistant's head is, so its words hang right by it. */
     let face = { x: TANK.x + TANK.w / 2, y: TANK.y + 40 };
