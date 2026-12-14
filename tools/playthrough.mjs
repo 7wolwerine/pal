@@ -76,7 +76,7 @@ function findPressables({ NOT_THE_GAME, DECLINES, avoid }) {
     if (cs.visibility === 'hidden' || cs.opacity === '0' || cs.pointerEvents === 'none') return null;
     const top = document.elementFromPoint(cx, cy);
     if (!top || !(top === el || el.contains(top) || top.contains(el))) return null;
-    return { x: Math.round(cx), y: Math.round(cy) };
+    return { x: Math.round(cx), y: Math.round(cy), w: Math.round(r.width), h: Math.round(r.height) };
   };
   const label = (el) => (el.getAttribute('aria-label') || el.textContent || '').trim();
 
@@ -207,7 +207,13 @@ while (Date.now() - started < RUN_BUDGET_MS) {
     const fresh = found.find((c) => !current.tried.has(`${c.label || c.what}@${c.x},${c.y}`));
     if (fresh) return fresh;
     current.round = (current.round || 0) + 1;
-    return found[current.round % found.length];
+    const again = found[current.round % found.length];
+    // Pressed there before and nothing happened: a player tries another spot of the same thing.
+    if (again.w && again.h) {
+      again.x += Math.round((Math.random() - 0.5) * again.w * 0.8);
+      again.y += Math.round((Math.random() - 0.5) * again.h * 0.8);
+    }
+    return again;
   })();
 
   if (pick) {
