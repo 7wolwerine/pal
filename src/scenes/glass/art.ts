@@ -1,4 +1,5 @@
 import { HERO_WIDTH, heroHands, heroToastHand, paintHero, type HeroPose } from '../../pixel/hero.ts';
+import type { View } from '../../pixel/frame.ts';
 import { px, type Rect } from '../../pixel/stage.ts';
 import { GLASS_H, GLASS_W, GRAVITY, TABLE_SPOT, glassPose, type DropFrom } from './model.ts';
 
@@ -105,13 +106,6 @@ function drawGlass(g: G, x: number, top: number, rot: number, sx: number, sy: nu
 const WINE = '#f2c14e';
 const FOAM = '#fff3c4';
 
-/** The whole canvas in the room's coordinates; a computer's frame shows more room than 100 × 60. */
-export interface View {
-  readonly x: number;
-  readonly y: number;
-  readonly w: number;
-  readonly h: number;
-}
 
 export function paintGlassScene(
   g: G,

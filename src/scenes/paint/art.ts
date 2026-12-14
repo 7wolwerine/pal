@@ -1,3 +1,4 @@
+import type { View } from '../../pixel/frame.ts';
 import { px, type Rect } from '../../pixel/stage.ts';
 import { HOLE, PAINTING_H, PAINTING_W, type Painting } from './model.ts';
 
@@ -65,10 +66,12 @@ export interface PaintLook {
   /** Stage time the undo arrow came off the wall, if it has. */
   readonly undoFellAt?: number;
   readonly motion: boolean;
+  /** The whole canvas in the room's coordinates, when a computer's frame shows more of the room. */
+  readonly view?: View;
 }
 
 export function paintScene(g: G, t: number, s: PaintLook): void {
-  paintRoom(g);
+  paintRoom(g, s.view ?? { x: 0, y: 0, w: STAGE_W, h: STAGE_H });
   paintEasel(g);
   paintPainting(g, t, s);
   if (s.framed > 0) paintFrame(g, s);
@@ -79,18 +82,68 @@ export function paintScene(g: G, t: number, s: PaintLook): void {
   if (s.hint && s.motion) twinkle(g, s.hint.x, s.hint.y, t);
 }
 
-function paintRoom(g: G): void {
-  px(g, '#f6e7d8', 0, 0, STAGE_W, FLOOR_Y);
-  for (let x = 2; x < STAGE_W; x += 10) px(g, '#f1dfcd', x, 0, 3, FLOOR_Y);
+function paintRoom(g: G, v: View): void {
+  const right = v.x + v.w;
+  const bottom = v.y + v.h;
+  px(g, '#f6e7d8', v.x, v.y, v.w, FLOOR_Y - v.y);
+  for (let x = 2 + 10 * Math.floor((v.x - 2) / 10); x < right; x += 10) px(g, '#f1dfcd', x, v.y, 3, FLOOR_Y - v.y);
   // a patch of sunlight from a window off to the side
-  px(g, '#fbf1e6', 152, 0, 24, 46);
+  px(g, '#fbf1e6', 152, v.y, 24, 46 - v.y);
+  if (right > STAGE_W) paintMoreRoom(g, v);
   // the skirting board and the wooden floor
-  px(g, '#d8b48c', 0, FLOOR_Y - 3, STAGE_W, 3);
-  px(g, '#c89a6a', 0, FLOOR_Y, STAGE_W, STAGE_H - FLOOR_Y);
-  for (let y = FLOOR_Y + 4; y < STAGE_H; y += 5) px(g, '#b5875a', 0, y, STAGE_W, 1);
-  for (let y = FLOOR_Y, i = 0; y < STAGE_H; y += 5, i++) {
-    for (let x = (i % 2) * 17; x < STAGE_W; x += 34) px(g, '#b5875a', x, y, 1, 5);
+  px(g, '#d8b48c', v.x, FLOOR_Y - 3, v.w, 3);
+  px(g, '#c89a6a', v.x, FLOOR_Y, v.w, bottom - FLOOR_Y);
+  for (let y = FLOOR_Y + 4; y < bottom; y += 5) px(g, '#b5875a', v.x, y, v.w, 1);
+  for (let y = FLOOR_Y, i = 0; y < bottom; y += 5, i++) {
+    for (let x = 34 * Math.floor(v.x / 34) + (i % 2) * 17; x < right; x += 34) px(g, '#b5875a', x, y, 1, 5);
   }
+  if (v.x < -12) paintPlant(g, Math.max(v.x + 3, -26));
+}
+
+/**
+ * The rest of the studio, where a computer's frame shows it: the window the sunlight comes in by
+ * on the right, and on the left two little finished paintings on the wall.
+ */
+function paintMoreRoom(g: G, v: View): void {
+  const right = v.x + v.w;
+  // The window, right of its patch of light.
+  const wx = 180;
+  if (wx + 20 <= right) {
+    const wy = Math.max(v.y + 6, 4);
+    px(g, '#d8b48c', wx - 2, wy - 2, 22, 42);
+    px(g, '#bfe6ff', wx, wy, 18, 38);
+    px(g, '#e2f4ff', wx, wy + 20, 18, 18);
+    px(g, '#ffffff', wx + 3, wy + 5, 6, 2);
+    px(g, '#d8b48c', wx + 8, wy, 2, 38);
+    px(g, '#d8b48c', wx, wy + 18, 18, 2);
+    px(g, '#c89a6a', wx - 3, wy + 38, 24, 2);
+  }
+  // Two small paintings already done, hung on the left.
+  if (v.x < -14) {
+    const frames = [
+      [-24, 14, 16, 12, '#7ec8f0', '#9fd49a'],
+      [-22, 34, 12, 14, '#ffd75e', '#d9624f'],
+    ] as const;
+    for (const [fx, fy, fw, fh, top, low] of frames) {
+      if (fx < v.x + 1) continue;
+      px(g, '#a8743f', fx - 1, fy - 1, fw + 2, fh + 2);
+      px(g, top, fx, fy, fw, fh);
+      px(g, low, fx, fy + Math.round(fh * 0.6), fw, fh - Math.round(fh * 0.6));
+      px(g, '#ffffff', fx + 2, fy + 2, 2, 1);
+    }
+  }
+}
+
+/** A potted plant standing on the floor at x. */
+function paintPlant(g: G, x: number): void {
+  px(g, '#d9624f', x, FLOOR_Y - 8, 12, 10);
+  px(g, '#b5503f', x, FLOOR_Y - 8, 12, 2);
+  for (let i = 0; i < 5; i++) {
+    const tall = 10 + ((i * 7) % 9);
+    px(g, i % 2 ? '#3f9a4f' : '#6cbf5f', x + 1 + i * 2, FLOOR_Y - 8 - tall, 2, tall);
+  }
+  px(g, '#6cbf5f', x - 2, FLOOR_Y - 18, 4, 2);
+  px(g, '#3f9a4f', x + 10, FLOOR_Y - 22, 4, 2);
 }
 
 function paintEasel(g: G): void {

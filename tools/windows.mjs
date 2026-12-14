@@ -1,5 +1,6 @@
 /*
- * No window may ever scroll, and both surfaces must be the same box.
+ * No window may ever scroll; every window scene is the same box, and every pixel scene fills the
+ * computer's frame (rám A: one pixel size for all of them, the picture drawn out to the frame).
  *
  * The window has one height for the whole game, so whether a scene fits is a property of the
  * scene's content, not of the frame. That is easy to break by writing one sentence too many,
@@ -27,13 +28,14 @@ const WINDOW_SCENES = ['welcome', 'fidgets', 'dontclick', 'chest', 'plea', 'down
 /** Scenes that are a pixel picture on the page. */
 const PIXEL_SCENES = ['mailbox', 'desk', 'paint', 'rescue', 'shelter', 'flower', 'glass'];
 
-/** How far the two surfaces may differ in width before it reads as a jump. */
+/** How far two scenes of one kind may differ in width before it reads as a jump. */
 const SAME_BOX = 24;
 
 function measure() {
   const body = document.querySelector('.win__body');
   const win = document.querySelector('.win');
   const scene = document.querySelector('.scene');
+  const pc = document.querySelector('.pc');
   const box = (el) => (el ? [Math.round(el.getBoundingClientRect().width), Math.round(el.getBoundingClientRect().height)] : null);
   return {
     // What runs past the window, in the window's own pixels: the zoom the frame applies is
@@ -43,6 +45,7 @@ function measure() {
     bar: body ? Math.round(body.offsetWidth - body.clientWidth) : null,
     win: box(win),
     scene: box(scene),
+    pc: box(pc),
   };
 }
 
@@ -84,10 +87,14 @@ for (const screen of SCREENS) {
     // A scenery scene still has the window in the page, hidden and zero-sized; take whichever
     // of the two is actually on screen.
     const shown = [seen.win, seen.scene].find((b) => b && b[0] > 0);
+    const pixel = PIXEL_SCENES.includes(scene);
     if (shown) {
-      const was = widths.get(screen.name);
-      if (was === undefined) widths.set(screen.name, shown[0]);
+      const key = `${screen.name} ${pixel ? 'obrázek' : 'okno'}`;
+      const was = widths.get(key);
+      if (was === undefined) widths.set(key, shown[0]);
       else if (Math.abs(was - shown[0]) > SAME_BOX) faults.push(`jiná šířka než ostatní scény: ${shown[0]} proti ${was}`);
+      // The picture fills the computer's frame, not a box in the middle of it.
+      if (pixel && seen.pc && seen.pc[0] - shown[0] > SAME_BOX) faults.push(`obrázek ${shown[0]} px v rámu ${seen.pc[0]} px`);
     }
     if (faults.length) {
       bad++;
@@ -100,5 +107,5 @@ await browser.close();
 
 const total = SCREENS.length * (WINDOW_SCENES.length + PIXEL_SCENES.length);
 console.log(`\n${total} měření, ${bad} s nálezem.`);
-for (const [name, w] of widths) console.log(`  ${name}: oba povrchy ${w} px široké`);
+for (const [name, w] of widths) console.log(`  ${name}: ${w} px široké`);
 process.exit(bad > 0 ? 1 : 0);

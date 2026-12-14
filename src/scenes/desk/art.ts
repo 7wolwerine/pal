@@ -114,9 +114,9 @@ function derive(): void {
   DRIVE_IN = { x: PORT.x - 1, y: PORT.y - 1 };
 }
 
-/** Slides the whole upright room to the middle of a wider picture. */
-function shiftUprightRoom(pad: number): void {
-  const at = <T extends { x: number }>(b: T): T => ({ ...b, x: b.x + pad });
+/** Slides the whole room across (and down) inside a bigger picture. */
+function shiftUprightRoom(pad: number, down = 0): void {
+  const at = <T extends { x: number; y: number }>(b: T): T => ({ ...b, x: b.x + pad, y: b.y + down });
   CAGE_AT = at(CAGE_AT);
   BEZEL = at(BEZEL);
   SCREEN_RECT = at(SCREEN_RECT);
@@ -131,10 +131,18 @@ function shiftUprightRoom(pad: number): void {
   CASE_AT = at(CASE_AT);
 }
 
+/**
+ * In a computer's frame (src/pixel/frame.ts), the wide room set in the middle of a bigger picture:
+ * the whole keyboard and the floor under the desk come into it, and so do the fan, a poster and a
+ * plant either side. `WIDE_SPARE` is the room's own left edge in the picture, 0 without a frame.
+ */
+let WIDE_SPARE = 0;
+
 /** Lays the room out for the screen it is about to be drawn on. Called once, before the scene starts. */
-export function layoutDesk(upright: boolean, ratio?: number): void {
+export function layoutDesk(upright: boolean, ratio?: number, box?: { w: number; h: number }): void {
   UPRIGHT = upright;
   PAD = 0;
+  WIDE_SPARE = 0;
   if (upright) {
     STAGE_HEIGHT = 204;
     const want = ratio === undefined ? UP_DESIGN_W : Math.round(STAGE_HEIGHT * ratio);
@@ -186,8 +194,24 @@ export function layoutDesk(upright: boolean, ratio?: number): void {
     MOUSE_AT = { x: 98, y: 88 };
     DRIVE_ON_DESK = { x: 105, y: 87 };
     CASE_AT = { x: 123, y: 19 };
+    if (box && box.w > STAGE_WIDTH && box.h > STAGE_HEIGHT) {
+      // Room under the desk for the whole keyboard and a strip of floor; the rest is wall above.
+      const under = Math.min(22, box.h - STAGE_HEIGHT);
+      const down = box.h - STAGE_HEIGHT - under;
+      const across = Math.floor((box.w - STAGE_WIDTH) / 2);
+      STAGE_WIDTH = box.w;
+      STAGE_HEIGHT = box.h;
+      // The fan stands whole on the desk, a step left of the mug, where there is room for it.
+      FAN_AT = { x: across >= 26 ? -24 : -10, y: 68 };
+      DESK_Y += down;
+      FLOOR_Y = Math.min(STAGE_HEIGHT, FLOOR_Y + down + Math.min(14, under));
+      WIDE_SPARE = across;
+      shiftUprightRoom(across, down);
+    }
   }
   derive();
+  // The fan whole in the picture: its click area is all of it.
+  if (WIDE_SPARE > 0 && FAN_AT.x >= 0) FAN_RECT = { x: FAN_AT.x, y: FAN_AT.y, w: 19, h: 30 };
 }
 
 /** Click area of the drive lying at `at`. */
@@ -722,11 +746,62 @@ export interface DeskLook {
 /** How long the boot screen shows after switching on. */
 export const BOOT_MS = 1800;
 
+/**
+ * The rest of the room in a computer's frame: a poster left of the monitor, a shelf with a
+ * plant over the case, and a desk lamp at the desk's right end. All of it out of the way of
+ * anything there is to click.
+ */
+function paintMoreRoom(g: G): void {
+  const left = BEZEL.x;
+  const wallTop = SCREEN_RECT.y - 12;
+  // A poster: a sunny hill.
+  const px0 = left - 34;
+  const py0 = Math.max(4, wallTop + 4);
+  if (px0 > 2) {
+    px(g, '#c9a27a', px0 - 1, py0 - 1, 24, 32);
+    px(g, '#bfe6ff', px0, py0, 22, 20);
+    px(g, '#ffd75e', px0 + 15, py0 + 3, 4, 4);
+    px(g, '#9fd49a', px0, py0 + 14, 22, 6);
+    px(g, '#7cc47a', px0 + 4, py0 + 12, 12, 3);
+    px(g, '#fff8ec', px0, py0 + 20, 22, 10);
+    px(g, '#c9a27a', px0 + 4, py0 + 23, 14, 1);
+    px(g, '#c9a27a', px0 + 6, py0 + 26, 10, 1);
+    px(g, '#e85d75', px0 + 10, py0 - 3, 2, 2);
+  }
+  // A shelf over the case, with a trailing plant.
+  const sx = CASE_AT.x + CASE_SIZE.w + 8;
+  const sy = Math.max(10, CAGE_AT.y + 8);
+  if (sx + 30 < STAGE_WIDTH) {
+    px(g, '#b07a4e', sx, sy, 30, 3);
+    px(g, '#8a5a3b', sx + 3, sy + 3, 2, 4);
+    px(g, '#8a5a3b', sx + 25, sy + 3, 2, 4);
+    px(g, '#e58db2', sx + 4, sy - 7, 9, 7);
+    px(g, '#ffffff', sx + 5, sy - 6, 1, 4);
+    for (let i = 0; i < 4; i++) {
+      px(g, '#6bbf6b', sx + 3 + i * 3, sy - 10 + (i % 2), 3, 3);
+      px(g, '#6bbf6b', sx + 2 + (i % 2) * 2, sy + 3 + i * 4, 3, 3);
+    }
+    // books leaning at its other end
+    const books = ['#7ec8f0', '#ffd75e', '#c9a0e8'];
+    books.forEach((colour, i) => px(g, colour, sx + 17 + i * 4, sy - 10 + (i % 2), 3, 10 - (i % 2)));
+  }
+  // A desk lamp at the desk's right end.
+  const lx = CASE_AT.x + CASE_SIZE.w + 14;
+  if (lx + 16 < STAGE_WIDTH) {
+    px(g, '#5a5f6e', lx, DESK_Y - 2, 12, 2);
+    px(g, '#5a5f6e', lx + 5, DESK_Y - 20, 2, 18);
+    px(g, '#5a5f6e', lx + 5, DESK_Y - 22, 9, 2);
+    px(g, '#e85d75', lx + 10, DESK_Y - 26, 8, 6);
+    px(g, '#ffd98a', lx + 11, DESK_Y - 20, 6, 1);
+  }
+}
+
 export function paintDesk(g: G, t: number, look: DeskLook, motion: boolean): void {
   const blink = motion ? Math.floor(t / 400) % 2 === 0 : true;
 
   px(g, C.wall, 0, 0, STAGE_WIDTH, DESK_Y);
   for (let x = 4; x < STAGE_WIDTH; x += 12) px(g, C.wallStripe, x, 0, 2, DESK_Y);
+  if (WIDE_SPARE > 0) paintMoreRoom(g);
 
   px(g, C.desk, 0, DESK_Y, STAGE_WIDTH, FLOOR_Y - DESK_Y);
   px(g, C.deskLight, 0, DESK_Y, STAGE_WIDTH, 1);

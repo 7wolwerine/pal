@@ -359,9 +359,6 @@
   max-height: none;
 }
 
-/* The band for PAL's floating bubble is in the layout now (FLOAT_BAND in pc-layout.ts) and is
-   kept in every scene, so a scene that steps PAL aside is the same size as every other one. */
-
 :root:not([data-theme='revealed']) .pc__screen > .win > .win__body {
   display: flex;
   flex-direction: column;

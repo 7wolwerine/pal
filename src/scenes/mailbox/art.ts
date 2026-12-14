@@ -1,4 +1,5 @@
 import { INK } from '../../pixel/cast.ts';
+import type { View } from '../../pixel/frame.ts';
 import { px } from '../../pixel/stage.ts';
 
 type G = CanvasRenderingContext2D;
@@ -45,6 +46,12 @@ export let SENDER_RECT = { x: 72, y: 75, w: 42, h: 13 };
 
 /** True while the garden is the upright one. */
 let UPRIGHT = false;
+/**
+ * The whole canvas in the garden's own coordinates. In a computer's frame (src/pixel/frame.ts) it
+ * is more than the 160 × 100 the garden was drawn at: the sky, the hills, the grass and the fence
+ * go on to its edges, and the character may walk anywhere on the grass in it.
+ */
+let VIEW: View = { x: 0, y: 0, w: 160, h: 100 };
 
 /**
  * Every piece of the garden is drawn at the numbers it was first drawn at. Rather than move a
@@ -140,7 +147,7 @@ function shiftUpright(pad: number): void {
   SENDER_RECT = box(SENDER_RECT);
 }
 
-export function layoutMailbox(upright: boolean, ratio?: number): void {
+export function layoutMailbox(upright: boolean, ratio?: number, view?: View): void {
   UPRIGHT = upright;
   PAD = 0;
   if (upright) {
@@ -176,6 +183,7 @@ export function layoutMailbox(upright: boolean, ratio?: number): void {
     SENDER_RECT = { x: 36, y: 154, w: 48, h: 18 };
     if (PAD > 0) shiftUpright(PAD);
     GROUND_RECT = { x: 0, y: 110, w: STAGE_WIDTH, h: 94 };
+    VIEW = { x: 0, y: 0, w: STAGE_WIDTH, h: STAGE_HEIGHT };
     return;
   }
   STAGE_WIDTH = 160;
@@ -202,6 +210,14 @@ export function layoutMailbox(upright: boolean, ratio?: number): void {
   SEAL = { x: 80, y: 74 };
   SEAL_RECT = { x: 68, y: 62, w: 24, h: 22 };
   SENDER_RECT = { x: 72, y: 75, w: 42, h: 13 };
+  VIEW = view ?? { x: 0, y: 0, w: STAGE_WIDTH, h: STAGE_HEIGHT };
+  GROUND_RECT = { x: VIEW.x, y: 78, w: VIEW.w, h: VIEW.y + VIEW.h - 78 };
+  FEET_MAX_Y = VIEW.y + VIEW.h - 1;
+}
+
+/** The garden's own coordinates of the whole canvas. */
+export function gardenView(): View {
+  return VIEW;
 }
 
 const C = {
@@ -273,6 +289,12 @@ const FLOWERS = [
   [48, 97, C.pink],
 ] as const;
 
+function TUFT(g: G, x: number, y: number): void {
+  px(g, C.grassDark, x, y, 1, 2);
+  px(g, C.grassDark, x + 2, y - 1, 1, 3);
+  px(g, C.grassLight, x + 4, y, 1, 2);
+}
+
 function cloud(g: G, x: number, y: number): void {
   px(g, C.cloud, x + 4, y - 2, 7, 2);
   px(g, C.cloud, x + 2, y, 12, 2);
@@ -304,22 +326,44 @@ function fence(g: G, from: number, to: number): void {
 export function paintBackdrop(g: G, t: number, motion: boolean, picked = 0): void {
   const time = motion ? t : 0;
   if (UPRIGHT) return paintBackdropUpright(g, time, motion, picked);
-  px(g, C.sky, 0, 0, 160, 60);
-  px(g, C.skyLow, 0, 44, 160, 16);
-  cloud(g, ((20 + time * 0.004) % 200) - 20, 10);
-  cloud(g, ((120 + time * 0.0025) % 200) - 20, 22);
+  const v = VIEW;
+  const right = v.x + v.w;
+  const bottom = v.y + v.h;
+  px(g, C.sky, v.x, v.y, v.w, 60 - v.y);
+  px(g, C.skyLow, v.x, 44, v.w, 16);
+  const drift = v.w + 40;
+  cloud(g, v.x + ((20 - v.x + time * 0.004) % drift) - 20, 10);
+  cloud(g, v.x + ((120 - v.x + time * 0.0025) % drift) - 20, 22);
+  if (v.w > 160) {
+    // A wider sky has room for more weather, higher up.
+    cloud(g, v.x + ((60 + time * 0.0018) % drift) - 20, Math.max(v.y + 6, -14));
+    cloud(g, v.x + ((180 + time * 0.003) % drift) - 20, Math.max(v.y + 10, -4));
+    // and the far hills go on either side of the ones it was drawn with
+    for (const [cx, half, h] of [
+      [-40, 30, 12],
+      [-90, 26, 9],
+      [200, 28, 11],
+      [250, 24, 8],
+    ] as const) {
+      if (cx + half > v.x && cx - half < right) mound(g, C.hillFar, cx, 52, half, h);
+    }
+  }
 
-  px(g, C.hill, 0, 50, 160, 10);
+  px(g, C.hill, v.x, 50, v.w, 10);
   px(g, C.hill, 96, 46, 44, 4);
   px(g, C.hill, 106, 43, 24, 3);
   px(g, C.hill, 0, 47, 30, 3);
 
-  px(g, C.grass, 0, 58, 160, 42);
-  for (const [x, y] of TUFTS) {
-    px(g, C.grassDark, x, y, 1, 2);
-    px(g, C.grassDark, x + 2, y - 1, 1, 3);
-    px(g, C.grassLight, x + 4, y, 1, 2);
-  }
+  px(g, C.grass, v.x, 58, v.w, bottom - 58);
+  // Tufts and flowers repeat out into the grass the garden was not drawn with.
+  const copies = (x: number, y: number): (readonly [number, number])[] => [
+    [x, y],
+    ...[-160, 160].map((d) => [x + d, y] as const).filter(([cx]) => cx >= v.x && cx < right - 4),
+  ];
+  // Below the garden, nearer the player, a scattering of tufts across the whole width.
+  const near = bottom > 104 ? Math.round((v.w * (bottom - 100)) / 160) : 0;
+  for (let i = 0; i < near; i++) TUFT(g, v.x + ((i * 37) % (v.w - 5)), 102 + ((i * 13) % (bottom - 104)));
+  for (const [x, y] of TUFTS) for (const [cx, cy] of copies(x, y)) TUFT(g, cx, cy);
 
   // Path from the door to the mailbox.
   px(g, C.path, 44, 72, 14, 14);
@@ -330,15 +374,18 @@ export function paintBackdrop(g: G, t: number, motion: boolean, picked = 0): voi
   FLOWERS.forEach(([x, y, colour], i) => {
     // Each one nods a pixel in the breeze, in its own time.
     const nod = motion && Math.floor(t / 900 + i * 0.37) % 4 === 0 ? 1 : 0;
-    px(g, C.grassDark, x, y + 2, 1, 2);
-    px(g, colour, x - 1 + nod, y, 3, 2);
-    px(g, colour === C.white ? C.yellow : C.white, x + nod, y, 1, 1);
+    for (const [fx, fy] of copies(x, y)) {
+      px(g, C.grassDark, fx, fy + 2, 1, 2);
+      px(g, colour, fx - 1 + nod, fy, 3, 2);
+      px(g, colour === C.white ? C.yellow : C.white, fx + nod, fy, 1, 1);
+    }
   });
 
   paintTree(g, time, motion, picked);
 
   fence(g, 88, 110);
-  fence(g, 140, 160);
+  fence(g, 140, Math.max(160, right));
+  if (v.x < 0) fence(g, v.x, 16);
 
   cottage(g, time);
 }
@@ -729,8 +776,8 @@ const BIRD = '#6c7b88';
 /** A few birds gliding across the sky, wings flapping. */
 export function paintBirds(g: G, t: number): void {
   for (let i = 0; i < 3; i++) {
-    const span = STAGE_WIDTH + 40;
-    const bx = Math.round(STAGE_WIDTH + 16 - ((t * 0.013 + i * 58) % span));
+    const span = VIEW.w + 40;
+    const bx = Math.round(VIEW.x + VIEW.w + 16 - ((t * 0.013 + i * 58) % span));
     const by = 5 + i * 5 + Math.round(Math.sin(t / 700 + i) * 2);
     const up = Math.floor(t / 180 + i) % 2 === 0;
     const wing = up ? -1 : 0;
@@ -806,7 +853,7 @@ function airmail(g: G, x: number, y: number, w: number, h: number): void {
  */
 export function paintCloseUp(g: G, t: number, dim: number, open: number, shine: boolean): void {
   g.globalAlpha = Math.min(0.62, dim);
-  px(g, INK, 0, 0, STAGE_WIDTH, STAGE_HEIGHT);
+  px(g, INK, VIEW.x, VIEW.y, VIEW.w, VIEW.h);
   g.globalAlpha = 1;
   const { x, y, w } = ENVELOPE;
   const flapH = 24;
@@ -822,7 +869,7 @@ export function paintCloseUp(g: G, t: number, dim: number, open: number, shine: 
     }
   }
 
-  paintEnvelopeBody(g, 0, STAGE_HEIGHT);
+  paintEnvelopeBody(g, VIEW.y, VIEW.y + VIEW.h);
 
   if (open > 0) {
     // The opening: the inside of the pocket shows above its front edge.
@@ -857,7 +904,7 @@ function paintEnvelopeBody(g: G, fromY: number, toY: number): void {
   const { x, y, w, h } = ENVELOPE;
   g.save();
   g.beginPath();
-  g.rect(0, fromY, STAGE_WIDTH, toY - fromY);
+  g.rect(VIEW.x, fromY, VIEW.w, toY - fromY);
   g.clip();
   // A soft shadow under the envelope.
   g.globalAlpha = 0.22;
@@ -962,7 +1009,7 @@ export function paintDriveOut(g: G, u: number, t: number): void {
   // Only what is above the pocket's edge shows; the rest is still inside.
   g.save();
   g.beginPath();
-  g.rect(0, 0, STAGE_WIDTH, y + 4);
+  g.rect(VIEW.x, VIEW.y, VIEW.w, y + 4 - VIEW.y);
   g.clip();
   paintDriveBig(g, dx, dy);
   g.restore();

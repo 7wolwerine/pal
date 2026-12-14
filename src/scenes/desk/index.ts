@@ -3,6 +3,7 @@ import { anomaly } from '../../ui/anomaly.ts';
 import { DESK } from '../../content/intro.ts';
 import { BUG_PX, Beetle } from '../../ui/beetle.ts';
 import type { GameScene } from '../../game.ts';
+import { sceneBox } from '../../pixel/frame.ts';
 import { PixelStage, progress, type Rect } from '../../pixel/stage.ts';
 import { desktop, pokeWallpaper, wallClock, type WallpaperHit } from '../../pixel/wallpaper.ts';
 import { h, isHandheld, prefersReducedMotion, sleep } from '../../ui/dom.ts';
@@ -95,8 +96,10 @@ export const desk: GameScene = {
     // A phone has no printer and cannot read a code off its own screen, so there it is just a picture.
     const handheld = isHandheld();
     // The room has two shapes; it takes the one that fits the screen before anything is placed.
-    layoutDesk(isUpright(), isUpright() ? uprightRatio() : undefined);
-    const stage = new PixelStage(STAGE_WIDTH, STAGE_HEIGHT, DESK.sceneLabel);
+    // In a computer's frame the picture is bigger and the room is laid out across all of it.
+    const box = sceneBox();
+    layoutDesk(isUpright(), isUpright() ? uprightRatio() : undefined, box);
+    const stage = new PixelStage(STAGE_WIDTH, STAGE_HEIGHT, DESK.sceneLabel, box && STAGE_WIDTH === box.w ? box.k : undefined);
     stage.el.classList.add('desk');
     ctx.scenery.replaceChildren(stage.el);
     const stopAnomaly = anomaly(witness, stage.el, {

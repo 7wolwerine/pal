@@ -53,12 +53,20 @@ export function inBox(box: { w: number; h: number }, bw: number, bh: number, dow
  * scene's own coordinates (`view`), for painting the extra room round it. Without a frame it is
  * the scene as drawn.
  */
+/** A rectangle of the canvas in a scene's own coordinates. */
+export interface View {
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+  readonly h: number;
+}
+
 export interface Framed {
   readonly w: number;
   readonly h: number;
   readonly k?: number;
   readonly origin: { readonly x: number; readonly y: number };
-  readonly view: { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
+  readonly view: View;
 }
 
 export function framed(bw: number, bh: number, down = 0.5): Framed {

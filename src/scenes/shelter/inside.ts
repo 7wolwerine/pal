@@ -1,7 +1,7 @@
 import type { ShelterPath, TaskId } from '../../content/shelter.ts';
 import { px, type Rect } from '../../pixel/stage.ts';
 import { mix, type ShelterModel } from './model.ts';
-import type { View } from './art.ts';
+import type { View } from '../../pixel/frame.ts';
 
 type G = CanvasRenderingContext2D;
 

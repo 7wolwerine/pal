@@ -3,6 +3,7 @@ import { MAILBOX } from '../../content/intro.ts';
 import type { GameScene } from '../../game.ts';
 
 import { HERO_HEIGHT, HERO_WIDTH, heroHands, paintHero, type HeroPose } from '../../pixel/hero.ts';
+import { framed } from '../../pixel/frame.ts';
 import { PixelStage, progress, px } from '../../pixel/stage.ts';
 import { h, prefersReducedMotion, sleep } from '../../ui/dom.ts';
 import { isUpright, uprightRatio } from '../../ui/upright.ts';
@@ -13,6 +14,7 @@ import {
   behindTree,
   CHARACTER_AT_DOOR,
   layoutMailbox,
+  gardenView,
   paintTreeOver,
   CHARACTER_AT_MAILBOX,
   CHARACTER_HOME,
@@ -50,6 +52,9 @@ import {
   type Critter,
 } from './art.ts';
 
+/** The garden across, as drawn: what a computer's frame is fitted round. */
+const STAGE_WIDTH_WIDE = 160;
+const STAGE_HEIGHT_WIDE = 100;
 const SCENE = 'mailbox';
 
 type Phase =
@@ -97,10 +102,16 @@ export const mailbox: GameScene = {
   mount(ctx, done) {
     const motion = !prefersReducedMotion();
     // Across or down the slope: chosen once, before anything is measured from it.
-    layoutMailbox(isUpright(), isUpright() ? uprightRatio() : undefined);
-    const stage = new PixelStage(STAGE_WIDTH, STAGE_HEIGHT, MAILBOX.sceneLabel);
+    // In a computer's frame the garden goes on round the cottage: more sky, hills, fence and grass.
+    const frame = isUpright() ? undefined : framed(STAGE_WIDTH_WIDE, STAGE_HEIGHT_WIDE, 0.45);
+    layoutMailbox(isUpright(), isUpright() ? uprightRatio() : undefined, frame?.view);
+    const canvasW = frame?.w ?? STAGE_WIDTH;
+    const canvasH = frame?.h ?? STAGE_HEIGHT;
+    const origin = frame?.origin ?? { x: 0, y: 0 };
+    const view = gardenView();
+    const stage = new PixelStage(canvasW, canvasH, MAILBOX.sceneLabel, frame?.k, origin);
     ctx.scenery.replaceChildren(stage.el);
-    const speech = new Speech(stage.el, STAGE_WIDTH, STAGE_HEIGHT);
+    const speech = new Speech(stage.el, canvasW, canvasH, { origin });
 
     let phase: Phase = 'quiet';
     let phaseAt = 0;
@@ -152,16 +163,18 @@ export const mailbox: GameScene = {
       if (!free()) return;
       const box = stage.el.getBoundingClientRect();
       const keyboard = event.detail === 0 || box.width === 0;
-      const x = keyboard ? STAGE_WIDTH / 2 : ((event.clientX - box.left) / box.width) * STAGE_WIDTH;
-      const y = keyboard ? FEET_Y : ((event.clientY - box.top) / box.height) * STAGE_HEIGHT;
-      let toX = Math.round(Math.min(STAGE_WIDTH - HERO_WIDTH, Math.max(0, x - HERO_WIDTH / 2)));
+      const x = keyboard ? STAGE_WIDTH / 2 : ((event.clientX - box.left) / box.width) * canvasW - origin.x;
+      const y = keyboard ? FEET_Y : ((event.clientY - box.top) / box.height) * canvasH - origin.y;
+      const minX = view.x;
+      const maxX = view.x + view.w - HERO_WIDTH;
+      let toX = Math.round(Math.min(maxX, Math.max(minX, x - HERO_WIDTH / 2)));
       const toY = Math.round(Math.min(FEET_MAX_Y, Math.max(FEET_MIN_Y, y)));
       // The mailbox is a thing in the garden, not a hole in it: stand beside it, never inside.
       const post = { x: MAILBOX_RECT.x + 4, w: MAILBOX_RECT.w - 8 };
       if (toY > MAILBOX_RECT.y && toX + HERO_WIDTH > post.x && toX < post.x + post.w) {
         const left = post.x - HERO_WIDTH - 1;
         const right = post.x + post.w + 1;
-        toX = toX + HERO_WIDTH / 2 < post.x + post.w / 2 ? Math.max(0, left) : Math.min(STAGE_WIDTH - HERO_WIDTH, right);
+        toX = toX + HERO_WIDTH / 2 < post.x + post.w / 2 ? Math.max(minX, left) : Math.min(maxX, right);
       }
       walkTo(toX, toY);
     });
@@ -201,7 +214,7 @@ export const mailbox: GameScene = {
     const sender = stage.overlay(SENDER_RECT, 'mb-sender');
     sender.append(...MAILBOX.sender.map((line) => h('span', { text: line })));
     sender.hidden = true;
-    const slot = stage.overlay({ x: ENVELOPE.x - 6, y: 0, w: ENVELOPE.w + 12, h: ENVELOPE.y + 4 }, 'mb-slot');
+    const slot = stage.overlay({ x: ENVELOPE.x - 6, y: view.y, w: ENVELOPE.w + 12, h: ENVELOPE.y + 4 - view.y }, 'mb-slot');
     const paper = h(
       'div',
       { class: 'mb-letter', attrs: { role: 'document', 'aria-label': MAILBOX.letterLabel } },
@@ -403,8 +416,8 @@ export const mailbox: GameScene = {
       }
 
       // The click area on the character follows it around.
-      selfSpot.style.left = `${(charX / STAGE_WIDTH) * 100}%`;
-      selfSpot.style.top = `${((charY - HERO_HEIGHT) / STAGE_HEIGHT) * 100}%`;
+      selfSpot.style.left = `${((charX + origin.x) / canvasW) * 100}%`;
+      selfSpot.style.top = `${((charY - HERO_HEIGHT + origin.y) / canvasH) * 100}%`;
       selfSpot.hidden = !free();
 
       paintBackdrop(g, t, motion, fallen.length);
@@ -478,16 +491,17 @@ export const mailbox: GameScene = {
       // it off the picture before anyone saw it.
       if (critter && t >= critter.at) {
         const mid = BUSH_RECT.x + BUSH_RECT.w / 2;
-        const away = mid < STAGE_WIDTH / 2 ? 1 : -1;
+        const away = mid < view.x + view.w / 2 ? 1 : -1;
         const x = mid + away * (t - critter.at) * 0.085;
-        if (x < -12 || x > STAGE_WIDTH + 12) critter = null;
+        if (x < view.x - 12 || x > view.x + view.w + 12) critter = null;
         else paintCritter(g, critter.kind, x, BUSH_RECT.y + BUSH_RECT.h - 1, motion ? t : 0);
       }
 
       if (phase === 'arriving') {
         // The letter sails in from the right in an arc and drops into the slot.
         const u = progress(since, 0, ARRIVING_MS);
-        paintSmallEnvelope(g, 170 + (MAIL_SLOT.x - 170) * u, 14 + (MAIL_SLOT.y - 14) * u - Math.sin(u * Math.PI) * 18);
+        const fromX = view.x + view.w + 10;
+        paintSmallEnvelope(g, fromX + (MAIL_SLOT.x - fromX) * u, 14 + (MAIL_SLOT.y - 14) * u - Math.sin(u * Math.PI) * 18);
       }
 
       // A small "!" over the mailbox says there is something in it; sparkles by the door say "this way".

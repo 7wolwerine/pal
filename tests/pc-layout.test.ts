@@ -42,7 +42,7 @@ describe('layoutPc', () => {
     }
   });
 
-  it('centres the window, with the band for PAL\'s floating bubble above it', () => {
+  it('centres the window across, and sets it down to the taskbar', () => {
     for (const [w, h] of [[1280, 800], [1366, 768], [1600, 900]] as const) {
       const L = layoutPc(w, h);
       const glassW = L.glass.w * L.s;
@@ -50,11 +50,10 @@ describe('layoutPc', () => {
       // It used to be pushed clear of the desktop icons; now it is centred, so it is nearer in.
       expect(L.win.left, `${w}x${h}`).toBeGreaterThanOrEqual(8);
       expect(L.win.left, `${w}x${h}`).toBeLessThan(glassW / 2);
-      // Down the screen: centred where there is room, and never higher than the band, which is
-      // what PAL's floating bubble stands in.
+      // Down the screen: inside the glass, with the room left over above it rather than below.
       const below = glassH - L.win.top - L.win.height;
       expect(below, `${w}x${h}`).toBeGreaterThanOrEqual(0);
-      expect(L.win.top, `${w}x${h}`).toBeGreaterThanOrEqual(Math.min(66, (glassH - L.win.height) / 2));
+      expect(L.win.top, `${w}x${h}`).toBeGreaterThanOrEqual(8);
       expect(L.win.top, `${w}x${h}`).toBeGreaterThanOrEqual(below - 1);
     }
   });

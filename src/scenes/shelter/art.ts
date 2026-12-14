@@ -1,4 +1,5 @@
 import type { ShelterPath } from '../../content/shelter.ts';
+import type { View } from '../../pixel/frame.ts';
 import { px, type Rect } from '../../pixel/stage.ts';
 import { mix, type ShelterModel } from './model.ts';
 
@@ -19,13 +20,6 @@ const WARM = { sky: '#2a2148', skyLow: '#5a3d6b', snow: '#f1e6e8', snowShade: '#
 /** Enough flakes for the widest picture; a smaller one shows as many as fill it as thickly. */
 const SNOW = Array.from({ length: 360 }, (_, i) => ({ x: (i * 37) % 397, y: (i * 53) % 251, v: 0.02 + ((i * 7) % 10) / 450 }));
 
-/** The whole canvas in the scene's coordinates: more than the 160 × 100 drawn, in a computer's frame. */
-export interface View {
-  readonly x: number;
-  readonly y: number;
-  readonly w: number;
-  readonly h: number;
-}
 export const DRAWN: View = { x: 0, y: 0, w: STAGE_W, h: STAGE_H };
 
 export interface ShelterLook {

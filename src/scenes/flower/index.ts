@@ -3,6 +3,7 @@ import { BUG_FLOWER, pickLine } from '../../content/bug.ts';
 import { FLOWER } from '../../content/flower.ts';
 import type { GameScene } from '../../game.ts';
 import { isUpright, uprightRatio } from '../../ui/upright.ts';
+import { framed } from '../../pixel/frame.ts';
 import { PixelStage } from '../../pixel/stage.ts';
 import { BUG_PX, Beetle } from '../../ui/beetle.ts';
 import { h, prefersReducedMotion, sleep } from '../../ui/dom.ts';
@@ -35,9 +36,11 @@ export const flower: GameScene = {
   mount(ctx, done) {
     const motion = !prefersReducedMotion();
     layoutFlower(isUpright(), isUpright() ? uprightRatio() : undefined);
-    const stage = new PixelStage(STAGE_W, STAGE_H, FLOWER.sceneLabel);
+    // In a computer's frame the room goes on round the sill: a clock, a shelf, more pots.
+    const frame = framed(STAGE_W, STAGE_H, 0.4);
+    const stage = new PixelStage(frame.w, frame.h, FLOWER.sceneLabel, frame.k, frame.origin);
     ctx.scenery.replaceChildren(stage.el);
-    const speech = new Speech(stage.el, STAGE_W, STAGE_H);
+    const speech = new Speech(stage.el, frame.w, frame.h, { origin: frame.origin });
 
     const model = new FlowerModel();
     const startedAt = performance.now();
@@ -63,7 +66,8 @@ export const flower: GameScene = {
       const w = stage.el.clientWidth;
       const hgt = stage.el.clientHeight;
       // Feet on the sill, not sunk into it, and clear of the glass to his right.
-      beetle.jump(Math.max(8, w * 0.03), (TABLE_Y / STAGE_H) * hgt - BUG_PX + 1);
+      const left = frame.k ? ((frame.origin.x + 4) / frame.w) * w : Math.max(8, w * 0.03);
+      beetle.jump(left, ((TABLE_Y + frame.origin.y) / frame.h) * hgt - BUG_PX + 1);
     };
     requestAnimationFrame(placeBug);
     window.addEventListener('resize', placeBug);
@@ -214,7 +218,7 @@ export const flower: GameScene = {
       now = t;
       const idle = t - actedAt > HINT_AFTER_MS && !finished;
       const hint = !idle ? undefined : model.state === 'domed' ? 'dome' : model.state === 'broken' ? 'can' : undefined;
-      paintFlower(g, t, { cracks: model.cracks, shatterAt, waterAt, bloomed, hint, pestsAt, motion });
+      paintFlower(g, t, { cracks: model.cracks, shatterAt, waterAt, bloomed, hint, pestsAt, motion, view: frame.view });
     });
 
     return () => {

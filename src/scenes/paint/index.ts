@@ -1,6 +1,7 @@
 import { audio } from '../../audio/engine.ts';
 import { PAINT } from '../../content/paint.ts';
 import type { GameScene } from '../../game.ts';
+import { framed as framedIn } from '../../pixel/frame.ts';
 import { PixelStage } from '../../pixel/stage.ts';
 import { bugWarns } from '../../ui/bug-cameo.ts';
 import { h, prefersReducedMotion, sleep } from '../../ui/dom.ts';
@@ -33,7 +34,9 @@ export const paint: GameScene = {
   surface: 'scenery',
   mount(ctx, done) {
     const motion = !prefersReducedMotion();
-    const stage = new PixelStage(STAGE_W, STAGE_H, PAINT.sceneLabel);
+    // In a computer's frame the studio goes on round the easel: its window, a plant, two pictures.
+    const room = framedIn(STAGE_W, STAGE_H, 0.4);
+    const stage = new PixelStage(room.w, room.h, PAINT.sceneLabel, room.k, room.origin);
     ctx.scenery.replaceChildren(stage.el);
 
     const painting = new Painting(paintingRows());
@@ -261,7 +264,7 @@ export const paint: GameScene = {
         else if (step === 'sign') hint = { x: QUILL_RECT.x + 16, y: QUILL_RECT.y + 4 };
       }
       if (framedAt !== undefined) framed = Math.min(1, (t - framedAt) / 500);
-      paintScene(g, t, { painting, held, framed, tilt, glitchAt, hint, motion, bucketTaken, undoFellAt, brushAt: flight && brushPos(t - flight.at, flight.to) });
+      paintScene(g, t, { painting, held, framed, tilt, glitchAt, hint, motion, bucketTaken, undoFellAt, brushAt: flight && brushPos(t - flight.at, flight.to), view: room.view });
     });
 
     /** Where the flying brush's bristles are, `ms` after it left the tin. */

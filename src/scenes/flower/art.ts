@@ -1,3 +1,4 @@
+import type { View } from '../../pixel/frame.ts';
 import { paintGrid, progress, px, type Rect } from '../../pixel/stage.ts';
 import { PEST_COUNT, chewAt, eatenAt, pestPose, settleSpot } from './model.ts';
 import { BLOOM_SIZE, DRIED_ROWS, FLOWER_PALETTE, bloomRows, chewedRows } from './sprites.ts';
@@ -88,6 +89,8 @@ export interface FlowerArt {
   /** When the crawlers set out for the bloom, once nothing keeps them out any more. */
   readonly pestsAt?: number;
   readonly motion: boolean;
+  /** The whole canvas in the room's coordinates, when a computer's frame shows more of the room. */
+  readonly view?: View;
 }
 
 const BLOOM = bloomRows();
@@ -106,7 +109,7 @@ function noise(n: number): number {
 
 export function paintFlower(g: G, t: number, s: FlowerArt): void {
   const chew = chewOf(t, s);
-  paintRoom(g);
+  paintRoom(g, s.view ?? { x: 0, y: 0, w: STAGE_W, h: STAGE_H });
   if (s.bloomed && chew < 0.5) paintGlow(g, t, s.motion, 1 - chew * 2);
   paintPot(g);
   paintPlant(g, t, s, chew);
@@ -158,11 +161,13 @@ function twinkle(g: G, x: number, y: number, t: number): void {
   px(g, '#ffffff', x, y, 1, 1);
 }
 
-function paintRoom(g: G): void {
-  px(g, '#f3e3f0', 0, 0, STAGE_W, TABLE_Y);
-  for (let y = 4; y < TABLE_Y; y += 8) {
-    for (let x = (y / 8) % 2 ? 4 : 0; x < STAGE_W; x += 8) px(g, '#ead3e6', x, y, 1, 1);
+function paintRoom(g: G, v: View): void {
+  const right = v.x + v.w;
+  px(g, '#f3e3f0', v.x, v.y, v.w, TABLE_Y - v.y);
+  for (let y = 4 + 8 * Math.floor((v.y - 4) / 8); y < TABLE_Y; y += 8) {
+    for (let x = 8 * Math.floor(v.x / 8) + ((((y - 4) / 8) % 2) + 2) % 2 * 4; x < right; x += 8) px(g, '#ead3e6', x, y, 1, 1);
   }
+  if (v.w > STAGE_W) paintMore(g, v);
   // The window with a bit of sky.
   const w = WINDOW;
   const half = Math.round(w.h / 2);
@@ -193,10 +198,88 @@ function paintRoom(g: G): void {
   px(g, '#ff8fb8', hx + 9, hy + 11, 2, 1);
   px(g, '#8a5a3b', hx + 9, hy - 4, 2, 4);
   // The windowsill.
-  px(g, '#c98f5e', 0, TABLE_Y, STAGE_W, 3);
-  px(g, '#a8744d', 0, TABLE_Y + 3, STAGE_W, 1);
-  px(g, '#b37a4c', 0, TABLE_Y + 4, STAGE_W, STAGE_H - TABLE_Y - 4);
+  px(g, '#c98f5e', v.x, TABLE_Y, v.w, 3);
+  px(g, '#a8744d', v.x, TABLE_Y + 3, v.w, 1);
+  px(g, '#b37a4c', v.x, TABLE_Y + 4, v.w, v.y + v.h - TABLE_Y - 4);
+  if (v.y + v.h > STAGE_H + 6) {
+    // The cupboard under the sill: doors with knobs.
+    const top = TABLE_Y + 12;
+    for (let x = 4 + 40 * Math.floor((v.x - 4) / 40); x < right; x += 40) {
+      px(g, '#a8744d', x, top, 34, v.y + v.h - top);
+      px(g, '#bd8656', x + 1, top + 1, 32, v.y + v.h - top - 1);
+      px(g, '#8a5a3b', x + 29, top + 10, 2, 2);
+    }
+  }
+  paintSill(g, v);
   paintPlate(g);
+}
+
+/**
+ * The rest of the room, where a computer's frame shows it: a clock on the wall to the left, a
+ * shelf with books to the right, and a few small pots along the sill on either side.
+ */
+function paintMore(g: G, v: View): void {
+  const right = v.x + v.w;
+  // A round clock, left of the window.
+  const cx = WINDOW.x - 26;
+  const cy = Math.max(v.y + 14, WINDOW.y + 12);
+  if (cx - 8 > v.x) {
+    for (let y = -7; y <= 7; y++) {
+      const half = Math.round(Math.sqrt(49 - y * y));
+      px(g, '#d98b40', cx - half, cy + y, half * 2 + 1, 1);
+      if (Math.abs(y) < 6) {
+        const inner = Math.round(Math.sqrt(36 - y * y));
+        px(g, '#fff5fa', cx - inner + 1, cy + y, inner * 2 - 1, 1);
+      }
+    }
+    px(g, '#5a3d2c', cx, cy - 4, 1, 5);
+    px(g, '#5a3d2c', cx, cy, 3, 1);
+  }
+  // A shelf with books, right of the heart.
+  const sx = HEART_AT.x + 30;
+  const sy = HEART_AT.y + 26;
+  if (sx < right) {
+    px(g, '#a8744d', sx, sy, 36, 3);
+    px(g, '#8a5a3b', sx + 3, sy + 3, 2, 4);
+    px(g, '#8a5a3b', sx + 31, sy + 3, 2, 4);
+    const books = ['#ff8fb8', '#7ec8f0', '#ffd75e', '#9fd49a', '#c9a0e8', '#ff8fb8'];
+    books.forEach((colour, i) => {
+      const tall = 9 + ((i * 5) % 4);
+      px(g, colour, sx + 3 + i * 4, sy - tall, 3, tall);
+      px(g, '#ffffff', sx + 3 + i * 4, sy - tall + 2, 3, 1);
+    });
+    // A little round pot at the end of the shelf.
+    px(g, '#e58db2', sx + 28, sy - 6, 6, 6);
+    px(g, '#6bbf6b', sx + 29, sy - 10, 2, 4);
+    px(g, '#6bbf6b', sx + 31, sy - 9, 2, 3);
+  }
+}
+
+/** Small pots along the sill, out beyond the room the scene was drawn in. */
+function paintSill(g: G, v: View): void {
+  const right = v.x + v.w;
+  const pots = [
+    [-20, '#e58db2', 'cactus'],
+    [-40, '#7ec8f0', 'leaves'],
+    [STAGE_W + 12, '#ffd75e', 'leaves'],
+    [STAGE_W + 34, '#c9a0e8', 'cactus'],
+  ] as const;
+  for (const [x, colour, kind] of pots) {
+    if (x < v.x + 2 || x + 10 > right - 2) continue;
+    px(g, colour, x, TABLE_Y - 7, 10, 7);
+    px(g, '#ffffff', x + 1, TABLE_Y - 6, 1, 4);
+    px(g, '#5a3d2c', x + 1, TABLE_Y - 8, 8, 1);
+    if (kind === 'cactus') {
+      px(g, '#4fa36b', x + 3, TABLE_Y - 18, 4, 10);
+      px(g, '#4fa36b', x + 1, TABLE_Y - 15, 2, 4);
+      px(g, '#4fa36b', x + 7, TABLE_Y - 14, 2, 3);
+      px(g, '#ff8fb8', x + 4, TABLE_Y - 19, 2, 1);
+    } else {
+      px(g, '#6bbf6b', x + 2, TABLE_Y - 13, 3, 5);
+      px(g, '#6bbf6b', x + 5, TABLE_Y - 16, 3, 8);
+      px(g, '#8ad48a', x + 4, TABLE_Y - 11, 4, 3);
+    }
+  }
 }
 
 /** The little brass plate on the sill in front of the glass; its words are laid over it as text. */

@@ -281,32 +281,17 @@ function desktop(gw: number, gh: number, s: number): Desktop {
  */
 /** The tallest PAL's window gets on a big screen; more would only be empty space. */
 /**
- * The tallest the window gets, band included. Set so that on a full-size screen the window ends
- * up the same height it has always been and the room left over is shared more evenly above and
- * below it, rather than piling up under the band.
+ * The tallest the window gets. PAL no longer floats a bubble above it (it speaks from a slim row
+ * inside the window), so the band once kept for that is the window's own height now.
  */
 const WIN_MAX_H = 640;
-
-/**
- * The band kept free above the window for PAL's floating bubble. It is kept in every scene, not
- * only the ones that use it, so that the window is the same box throughout the game and nothing
- * jumps under the player's hand when a scene hands over to the next.
- */
-const FLOAT_BAND = 58;
 
 function windowPlace(gw: number, gh: number, s: number, desk: Desktop, roomy: boolean): PcLayout['win'] {
   const glassW = gw * s;
   const glassH = gh * s;
   const winW = Math.min(WIN_W, glassW - 16);
-  const height = Math.round(roomy ? Math.min(WIN_MAX_H, glassH - 16) - FLOAT_BAND : glassH - 16);
-  /*
-   * In the middle of the screen, across and down. The band for PAL's floating bubbles is taken
-   * off the window's height, not off the room above it: the window is then really in the middle,
-   * and what is left over is the same above and below.
-   */
-  // Centred, but never so high that PAL's floating bubble has nowhere to be: the band above the
-  // window is what that bubble stands in, and without it the bubble lay over the title bar.
-  const band = roomy ? FLOAT_BAND + 8 : 8;
+  const height = Math.round(roomy ? Math.min(WIN_MAX_H, glassH - 16) : glassH - 16);
+  const band = 8;
   return {
     width: Math.round(winW),
     zoom: artZoom(winW, height),
