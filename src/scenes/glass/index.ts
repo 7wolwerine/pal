@@ -5,6 +5,7 @@ import { HERO_HEIGHT, HERO_WIDTH } from '../../pixel/hero.ts';
 import { PixelStage } from '../../pixel/stage.ts';
 import { prefersReducedMotion, sleep } from '../../ui/dom.ts';
 import { Speech } from '../../ui/speech.ts';
+import { livingSprite } from '../../ui/sprites.ts';
 import {
   GLASS_RECT,
   HERO_FEET_Y,
@@ -22,6 +23,8 @@ import {
 import { dropTimes } from './model.ts';
 
 const SCENE = 'glass';
+/** PAL's portrait, top left, over the bunting. */
+const PORTRAIT = { x: 3, y: 3, w: 11, h: 11 } as const;
 /** A while with nothing touched, and the glass starts to catch the light. */
 const SHINE_AFTER_MS = 4000;
 /** If the player still does not touch the glass, the character goes for it anyway. */
@@ -48,9 +51,12 @@ export const glass: GameScene = {
     const stage = new PixelStage(STAGE_W, STAGE_H, GLASS.sceneLabel);
     ctx.scenery.replaceChildren(stage.el);
     const speech = new Speech(stage.el, STAGE_W, STAGE_H);
-    // PAL is not in the picture; its words come from just above the table.
-    const voice = (): { x: number; y: number } => ({ x: GLASS_RECT.x + GLASS_RECT.w / 2, y: GLASS_RECT.y - 4 });
-    void speech.say(GLASS.toast, voice, { who: 'pal' });
+    // PAL is not in the picture: it speaks from its portrait in the corner, as from the head of its
+    // window, so its words are never taken for the character's.
+    const portrait = stage.overlay(PORTRAIT, 'scene__pal');
+    portrait.append(livingSprite(ctx.profile.assistantLook ?? 'pal'));
+    const voice = (): { x: number; y: number } => ({ x: PORTRAIT.x + PORTRAIT.w, y: PORTRAIT.y + PORTRAIT.h / 2 });
+    void speech.say(GLASS.toast, voice, { who: 'pal', side: true });
 
     let alive = true;
     let now = 0;
@@ -165,7 +171,7 @@ export const glass: GameScene = {
       if (!alive) return;
       busy = false;
       ctx.witness.record({ scene: SCENE, kind: 'glass-bounced', trick: 'broken-physics', data: { touched } });
-      await speech.say(GLASS.after, voice, { who: 'pal', tap: true });
+      await speech.say(GLASS.after, voice, { who: 'pal', tap: true, side: true });
       // Someone still at the mirror finishes the thought first.
       while (alive && busy) await sleep(200);
       if (alive) done();

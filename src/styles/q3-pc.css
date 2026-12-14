@@ -331,68 +331,6 @@
   position: relative;
 }
 
-/* The band above the window is kept in every scene (see FLOAT_BAND in pc-layout.ts), so the
-   window is the same box throughout and PAL's floating bubble has somewhere to be. */
-
-/* PAL steps aside: no avatar, no conversation column. PAL's bubble floats above the window on
-   its own, shows when PAL says something and fades again a little after the line is finished. */
-.pal.pal--float {
-  position: absolute;
-  /* In the band the layout keeps above the window (FLOAT_BAND in pc-layout.ts). */
-  top: max(8px, calc(var(--pc-win-top, 66px) - 58px));
-  left: var(--pc-win-left, 8px);
-  right: 8px;
-  /* The window is wide now, so PAL's line has room: it used to be cut off mid-word. */
-  max-width: 620px;
-  z-index: 3;
-  pointer-events: none;
-}
-
-.pal--float .pal__who {
-  display: none;
-}
-
-.pal--float .pal__bubble {
-  min-height: 0;
-  /* Two lines, which is what the band above the window (FLOAT_BAND) is sized for. */
-  max-height: 58px;
-  overflow: hidden;
-  padding: 8px 14px;
-  font-size: 14px;
-  line-height: 1.3;
-  opacity: 0;
-  transform: translateY(-6px);
-  transition:
-    opacity 260ms ease,
-    transform 260ms ease;
-  box-shadow:
-    0 8px 20px rgba(0, 0, 0, 0.25),
-    0 3px 0 var(--line);
-}
-
-/* A little tail pointing down at the window. */
-.pal--float .pal__bubble::before {
-  left: 28px;
-  top: auto;
-  bottom: -12px;
-  border-right: 9px solid transparent;
-  border-left: 9px solid transparent;
-  border-top: 10px solid var(--btn);
-  border-bottom: 0;
-}
-
-.pal--float .pal__bubble--live {
-  opacity: 1;
-  transform: none;
-  pointer-events: auto;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .pal--float .pal__bubble {
-    transition: none;
-    transform: none;
-  }
-}
 
 /* ---------- phone: the window starts tall enough that PAL's lines do not keep resizing it ---------- */
 
@@ -458,23 +396,10 @@
   align-items: center;
 }
 
-/* The bubble floating over the window keeps to its two lines on a phone too. */
-.pc[data-mode='compact'] .pal--float .pal__bubble {
-  min-height: 0;
-}
-
 /* On a phone the five looks go three to a row: two rows fit under PAL's bubble without scrolling. */
 .pc[data-mode='compact'] .picks {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
-}
-
-/* A floating bubble the story waits on is its own state: it stays visible and clickable until it
-   is tapped, whatever the timer for ordinary lines says. */
-.pal--float .pal__bubble--tap {
-  opacity: 1;
-  transform: none;
-  pointer-events: auto;
 }
 
 

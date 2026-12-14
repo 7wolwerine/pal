@@ -68,14 +68,9 @@ export class Dialogue {
         class: 'pal__bubble',
         on: {
           click: () => {
-            // Between two bubbles of a long line a click moves on; while typing it finishes the line;
-            // a finished line floating over the window, that nothing waits on, is put away.
+            // Between two bubbles of a long line a click moves on; while typing it finishes the line.
             if (this.#next) this.#next();
             else if (this.#typing) this.#skip = true;
-            else if (!this.#cancelTap && this.el.classList.contains('pal--float')) {
-              window.clearTimeout(this.#liveTimer);
-              this.#bubble.classList.remove('pal__bubble--live');
-            }
           },
         },
       },
@@ -251,8 +246,8 @@ export class Dialogue {
     const line = ++this.#line;
     this.#supersede();
     // A long line comes as a few bubbles, one after another; screen readers get it whole.
-    // The bubble floating over the window has room for two lines only.
-    const floating = this.el.classList.contains('pal--float');
+    // The slim row at the head of a busy window has room for two lines only.
+    const floating = this.el.classList.contains('pal--slim');
     const parts = chunks(text, floating ? Math.min(bubbleMax(), 80) : bubbleMax());
     this.#spoken.textContent = text;
     this.#light();

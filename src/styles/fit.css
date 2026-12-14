@@ -125,25 +125,6 @@
   grid-area: actions;
 }
 
-.pc[data-mode='short'] .pal.pal--float {
-  top: calc(var(--pc-win-top) + 4px);
-  left: calc(var(--pc-win-left) + 74px);
-  /* Clear of the window's buttons and of the corner BUG walks along. */
-  right: max(120px, 28%);
-  max-width: none;
-}
-
-.pc[data-mode='short'] .pal--float .pal__bubble {
-  max-height: 46px;
-  padding: 4px 10px;
-  font-size: 14px;
-  line-height: 1.3;
-}
-
-.pc[data-mode='short'] .pal--float .pal__bubble::before {
-  display: none;
-}
-
 /* ---------- the certificate ----------
    The e-mail field on its own line, "Ne, díky" and "Pošli mi ho" side by side under it. Once the
    form is there, the certificate is only a small preview, so all of it fits a small phone. */
@@ -772,4 +753,122 @@
    the click goes to the thing it happens to cover (see `through` in src/ui/speech.ts). */
 .say[data-through]:not(.say--tap):not(.say--more) {
   pointer-events: none;
+}
+
+/* ---------- PAL speaking into a picture it is not in ----------
+   Its portrait in the corner, drawn like the face at the head of its window, and its bubble
+   beside it with the tail to the left: the same speaker, wherever the scene happens. */
+.scene__pal {
+  position: absolute;
+  box-sizing: border-box;
+  z-index: 4;
+  padding: 6px;
+  border: 2px solid var(--btn);
+  border-radius: 10px;
+  background: var(--bubble);
+  box-shadow: 0 2px 0 var(--line);
+  pointer-events: none;
+}
+
+.scene__pal > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+.say.say--side::after {
+  left: -9px;
+  bottom: auto;
+  top: calc(var(--tail, 20px) - 7px);
+  border: 7px solid transparent;
+  border-left: 0;
+  border-right: 9px solid var(--ink);
+}
+
+.say.say--side::before {
+  left: -6px;
+  bottom: auto;
+  top: calc(var(--tail, 20px) - 5px);
+  border: 5px solid transparent;
+  border-left: 0;
+  border-right: 7px solid #fffdf8;
+}
+
+/* Waiting on a click, the side bubble keeps its tail: the arrow is the one inside its corner. */
+.say--side.say--tap::before {
+  display: block;
+}
+
+/* ---------- PAL in a slim row at the head of a busy window ----------
+   Fidgets, chests and the prize need most of the window. PAL does not leave it: its face shrinks
+   and its line keeps to one or two rows beside it, at the head of the window as everywhere else. */
+.pc .pc__screen .win__body > .pal.pal--slim {
+  --pal-face: 44px;
+  flex: none;
+  gap: 10px;
+  align-items: center;
+}
+
+.pc .pc__screen .win__body > .pal.pal--slim .pal__avatar {
+  width: 44px;
+  height: 44px;
+  padding: 3px;
+  border-width: 2px;
+  animation: none;
+}
+
+.pc .pc__screen .win__body > .pal.pal--slim .pal__name {
+  display: none;
+}
+
+.pc .pc__screen .win__body > .pal.pal--slim .pal__bubble {
+  flex: 1 1 auto;
+  width: auto;
+  min-height: 44px;
+  max-height: calc(2 * 1.3em + 16px);
+  overflow: hidden;
+  padding: 6px 12px;
+  border-width: 2px;
+  font-size: 15px;
+  line-height: 1.3;
+  display: flex;
+  align-items: center;
+}
+
+.pc .pc__screen .win__body > .pal.pal--slim .pal__bubble::before {
+  top: 50%;
+  margin-top: -8px;
+}
+
+.pc .pc__screen .win--focus > .win__body > .stage {
+  margin-top: 8px;
+}
+
+/* A phone on its side has no height to give: the slim row goes into the title bar. */
+.pc[data-mode='short'] .pc__screen .win--focus > .win__body {
+  position: static;
+}
+
+.pc[data-mode='short'] .pc__screen .win__body > .pal.pal--slim {
+  position: absolute;
+  top: 4px;
+  left: 74px;
+  right: max(120px, 28%);
+  z-index: 3;
+}
+
+.pc[data-mode='short'] .pc__screen .win__body > .pal.pal--slim .pal__who {
+  display: none;
+}
+
+.pc[data-mode='short'] .pc__screen .win__body > .pal.pal--slim .pal__bubble {
+  min-height: 0;
+  max-height: 46px;
+  padding: 4px 10px;
+  font-size: 14px;
+}
+
+.pc[data-mode='short'] .pc__screen .win__body > .pal.pal--slim .pal__bubble::before {
+  display: none;
 }

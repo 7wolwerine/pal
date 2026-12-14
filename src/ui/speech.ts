@@ -11,6 +11,11 @@ export interface SayOptions {
   readonly ms?: number;
   /** Hang the bubble under the speaker instead of over it. */
   readonly below?: boolean;
+  /**
+   * Beside the speaker rather than over it, tail to the left: for PAL, who is not in the picture
+   * and speaks from its portrait in the corner, as it does from the head of its window.
+   */
+  readonly side?: boolean;
   /** BUG's angry scribble instead of words. */
   readonly scribble?: boolean;
 }
@@ -46,6 +51,7 @@ export class Speech {
   #area: Area;
   #anchor: Anchor | undefined;
   #below = false;
+  #side = false;
   #line = 0;
   #skip = false;
   #tap: (() => void) | undefined;
@@ -160,8 +166,9 @@ export class Speech {
     this.#typing = false;
     this.#anchor = anchor;
     this.#below = opts.below ?? false;
+    this.#side = opts.side ?? false;
     const who = opts.who ?? 'hero';
-    this.#bubble.className = `say say--${who}${opts.scribble ? ' say--scribble' : ''}`;
+    this.#bubble.className = `say say--${who}${opts.scribble ? ' say--scribble' : ''}${this.#side ? ' say--side' : ''}`;
     this.#bubble.hidden = false;
     this.#bubble.setAttribute('aria-label', text);
     this.#place();
@@ -278,19 +285,29 @@ export class Speech {
     const [minX, maxX] = this.#across(hostW);
     const minY = (this.#area.y / this.#h) * hostH + MARGIN;
     const maxY = ((this.#area.y + this.#area.h) / this.#h) * hostH - MARGIN;
+    if (this.#side) {
+      // Right of the portrait, the tail at the height of its face.
+      const left = Math.min(maxX - bw, ax + 12);
+      const top = Math.max(minY, Math.min(maxY - bh, ay - 20));
+      this.#put({ left: Math.round(left), top: Math.round(top), tail: Math.round(Math.max(12, Math.min(bh - 12, ay - top))), above: true });
+      return;
+    }
     let left = ax - bw / 2;
     left = Math.max(minX, Math.min(maxX - bw, left));
     // Above the head when there is room, otherwise below it.
     const above = !this.#below && ay - bh - 12 >= minY;
     const top = above ? ay - bh - 12 : Math.max(minY, Math.min(maxY - bh, ay + 12));
-    const at = { left: Math.round(left), top: Math.round(top), tail: Math.round(Math.max(14, Math.min(bw - 14, ax - left))), above };
+    this.#put({ left: Math.round(left), top: Math.round(top), tail: Math.round(Math.max(14, Math.min(bw - 14, ax - left))), above });
+  }
+
+  #put(at: { left: number; top: number; tail: number; above: boolean }): void {
     const was = this.#at;
     if (at.left === was.left && at.top === was.top && at.tail === was.tail && at.above === was.above) return;
     this.#at = at;
     this.#bubble.style.left = `${at.left}px`;
     this.#bubble.style.top = `${at.top}px`;
     this.#bubble.style.setProperty('--tail', `${at.tail}px`);
-    this.#bubble.classList.toggle('say--below', !above);
+    this.#bubble.classList.toggle('say--below', !at.above);
   }
 }
 
