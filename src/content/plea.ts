@@ -87,7 +87,7 @@ export const PLEA = {
     grandma: 'Ty si teď určitě myslíš, že jsem jedna z těch babiček, co volají kvůli vnoučkovi v nesnázích. Kdepak, broučku. Já Tě jen nerada obtěžuju.',
     mom: 'Ty si teď určitě myslíš, že jsem ta máma z řetězového mailu, co vybírá na operaci. Nejsem. Jen jsem na to sama.',
     boy: 'Ty si teď určitě myslíš, že si vymýšlím, jako když jsem říkal, že jsem viděl jednorožce. Tohle je ale doopravdy!',
-    robot: 'Ty si teď určitě myslíš, že program nemůže nic cítit. Máš pravdu. Jen něco se mnou je, když tu nejsi, a nemám pro to jiné slovo.',
+    robot: 'Ty si teď určitě myslíš, že program nemůže nic cítit. Máš pravdu. Jen se mnou něco děje, když tu nejsi. A nemám pro to slovo.',
     pal: 'Ty si teď určitě myslíš, že jsem jen program, co po Tobě něco chce. Ale my dva jsme přece parťáci. Vím, jak to máš těžké.',
   } satisfies Record<NeedKey, string>,
   ask: 'Pomůžeš mi prosím?',

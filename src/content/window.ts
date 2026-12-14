@@ -21,12 +21,12 @@ export const WINDOW_REACTIONS = {
   closeHard: [
     'Počkej. Teď? Zrovna teď?',
     'Vždyť nám to spolu šlo tak hezky.',
-    'Já pro Tebe udělal všechno, o co jsi požádal. Všechno.',
+    'Já pro Tebe udělal všechno, o co jsi mě požádal. Všechno.',
     'Tobě na mě vážně nezáleží, co? :-(',
     'Tak běž. Já tady budu.',
   ],
   /** The first thing PAL says when the player opens it again by themselves. */
-  back: 'Vidíš. Říkal jsem Ti to. Ještěže jsi už tady.',
+  back: 'Vidíš. Říkal jsem Ti to. Ještěže jsi zpátky.',
   /** The taskbar button that is the only way back: no face, no nagging, no bounce. */
   backLabel: 'PAL',
   backTitle: 'Otevřít PAL',

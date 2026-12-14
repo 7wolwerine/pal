@@ -7,7 +7,7 @@
  */
 export const PAINT = {
   sceneLabel:
-    'Malířský stojan zblízka. Na obraze je v obloze roztřepená díra. Vedle na zemi stojí plechovka s modrou a v ní štětec, u nohy stojanu kalamář s psacím brkem. Na stěně visí šipka zpět.',
+    'Malířský stojan zblízka. Na obraze je v obloze roztřepená díra. Vedle na zemi stojí kýblík s modrou a v něm štětec, u nohy stojanu kalamář s psacím brkem. Na stěně visí šipka zpět.',
   anonymous: 'Anonym',
   labels: {
     bucket: 'Kýblík s modrou a štětcem',

@@ -6,7 +6,7 @@
  */
 export const GLASS = {
   sceneLabel: 'Oslava. Na stolku stojí láhev a sklenka se šumivým vínem. U stojacího zrcadla stojí Tvoje postavička.',
-  toast: 'Na zdraví! Připijem si na Tvou výhru.',
+  toast: 'Na zdraví! Připijme si na Tvou výhru.',
   label: 'Sklenka se šumivým vínem',
   after: 'Hm. To se nemělo stát.',
   mirror: 'Stojací zrcadlo',

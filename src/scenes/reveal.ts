@@ -381,7 +381,7 @@ export const reveal: Scene<GameContext> = {
       const nodes: (Node | false)[] = [
         h('div', { class: 'reveal__actions' }, keygen, again, ctx.portfolio?.finalButton()),
         h('h1', { class: 'reveal__title', text: 'Congratz, you’ve been scammed!' }),
-        h('p', { class: 'reveal__lead', text: `Trvalo to ${seconds} s a ${clicks} kliknutí. Nic z toho jsem si nemusel brát.` }),
+        h('p', { class: 'reveal__lead', text: `Trvalo to ${seconds} s a ${clicks} kliknutí. Nic z toho jsem si nemusel vzít. Všechno jsi mi dal sám.` }),
         h(
           'ul',
           { class: 'stats' },

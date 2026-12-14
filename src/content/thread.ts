@@ -11,7 +11,7 @@ export const THREAD = {
   } as Record<string, string>,
   sentDefault: 'Poslal jsem Ti něco. Mrkneš na to?',
   /** When the player backs out of a scene, PAL sends it again. */
-  again: ['Vypadlo Ti to? Posílám znovu.', 'Zase to zavřelo. Zkus to ještě jednou.', 'Prosím. Je to důležité.'],
+  again: ['Vypadlo Ti to? Posílám znovu.', 'Zase se to zavřelo. Zkus to ještě jednou.', 'Prosím. Je to důležité.'],
   /** The attachment card. */
   attachment: 'Příloha',
   open: 'Otevřít',

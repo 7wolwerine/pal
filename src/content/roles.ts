@@ -16,7 +16,7 @@ export const ROLES = {
   loner: {
     label: 'Vlk samotář. Museli jsme si ho adoptovat.',
     affirm: 'To sedí. Ale i vlci potřebují smečku, ne? Já Ti teď budu pomáhat.',
-    rescue: 'Vím, že jsi zvyklý na všechno sám. Tentokrát ale potřebuju já Tebe!',
+    rescue: 'Vím, že jsi zvyklý zvládat všechno sám. Tentokrát ale potřebuju já Tebe!',
     prize: 'Sám proti všem, a stejně jsi to zvládl. A už nejsi sám. Máš mě. <3',
   },
   fixer: {

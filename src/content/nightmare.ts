@@ -52,10 +52,10 @@ export const NIGHT = {
     paint: (f: NightFacts) => (f.signature ? `Zalil jsi díru, kterou jsem Ti nastražil. A podepsal ses: ${f.signature}.` : 'Zalil jsi díru, kterou jsem Ti nastražil.'),
     rescue: (f: NightFacts) => (f.deaths > 0 ? `Utopil jsi mě. ${f.deaths}×. Pamatuju si každý.` : 'Vytáhl jsi mě z vody. Od té chvíle jsi můj.'),
     shelter: (f: NightFacts) => (f.path === 'cave' ? 'Rozdělal jsi mi oheň. Řekl jsi, že zůstaneš.' : 'Spravil jsi mi střechu nad hlavou. Řekl jsi, že zůstaneš.'),
-    flower: () => 'Rozbil jsi ochranné sklo. Kytku pak sežrala havěť. Věděla, žes to byl Ty. Já taky.',
+    flower: () => 'Rozbil jsi ochranné sklo. Havěť, co po ní lezla, pak kytka snědla. Věděla, žes to byl Ty. Já taky.',
     dontclick: (f: NightFacts) => `Nesahat. Sáhl jsi ${f.presses}×. Pak už nebylo co hlídat.`,
     chest: (f: NightFacts) =>
-      `${f.card ? 'Zlatou truhlu ti otevřel kód od cizího člověka.' : 'Za pár bodů jsi otvíral truhly. Bylo to tak snadné.'}${f.cost ? ` A za poklad ${f.cost}.` : ''}`,
+      `${f.card ? 'Zlatou truhlu Ti otevřel kód od cizího člověka.' : 'Za pár bodů jsi otvíral truhly. Bylo to tak snadné.'}${f.cost ? ` A za poklad ${f.cost}.` : ''}`,
     plea: (f: NightFacts) =>
       f.refusals > 0 ? `Řekl jsi ne. ${f.refusals}×. Pak jsi mi kód stejně přepsal.` : 'Přepsal jsi mi kód. Objednávka potvrzena.',
     download: (f: NightFacts) =>
