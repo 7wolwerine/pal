@@ -5,10 +5,13 @@
 .bug__bubble {
   z-index: 1;
   max-width: min(190px, 62vw);
-  padding: 4px 9px;
-  border-color: #b98a9b;
-  background: #fffaf0;
-  color: #6d4b5e;
+  /* The same bubble as everyone else's in a picture (.say), only sized to a small speaker. */
+  padding: 5px 10px;
+  border-color: var(--ink);
+  border-radius: 14px;
+  background: #fffdf8;
+  color: var(--ink);
+  font-weight: 800;
   line-height: 1.25;
   text-wrap: balance;
   transform: translateX(calc(-50% + var(--shift, 0px)));
@@ -18,8 +21,8 @@
 
 .bug__bubble::after {
   margin-left: calc(-3px - var(--shift, 0px));
-  background: #fffaf0;
-  border-color: #b98a9b;
+  background: #fffdf8;
+  border-color: var(--ink);
 }
 
 /* No room above him: the bubble hangs under his feet instead. */
