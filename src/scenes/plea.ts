@@ -146,7 +146,7 @@ export const plea: GameScene = {
       return new Promise((resolve) => {
         const input = h('input', {
           class: 'field',
-          attrs: { type: 'text', inputmode: 'numeric', autocomplete: 'one-time-code', placeholder: '000 000', 'aria-label': PLEA.codeLabel, maxlength: '9' },
+          attrs: { type: 'text', inputmode: 'numeric', autocomplete: 'off', placeholder: '000 000', 'aria-label': PLEA.codeLabel, maxlength: '9' },
         });
         const error = h('p', { class: 'error', attrs: { role: 'alert' } });
         const form = h(

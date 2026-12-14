@@ -84,6 +84,33 @@ export function createLayout(): PipeLayout {
   return { cols: 4, rows: 4, pieces, inlet: { col: 0, row: 3, side: W }, outlet: { col: 3, row: 3, side: S } };
 }
 
+/** The one run of pipes that drains the tank, piece by piece in the order the water takes. */
+export const SOLUTION: readonly (readonly [string, number])[] = [
+  ['p03', W | N],
+  ['p02', S | E],
+  ['p12', W | N],
+  ['p11', S | E],
+  ['p21', W | E],
+  ['p31', W | S],
+  ['p32', N | S],
+  ['p33', N | S],
+];
+
+/** After drowning a few times nobody should still be guessing. */
+export const HINT_AFTER = 2;
+
+/**
+ * The first pipe along the water's way that still faces wrong: the one to turn
+ * next. Undefined once the whole run is right.
+ */
+export function nextHint(layout: PipeLayout): Piece | undefined {
+  for (const [id, openings] of SOLUTION) {
+    const piece = layout.pieces.find((p) => p.id === id);
+    if (piece && piece.openings !== openings) return piece;
+  }
+  return undefined;
+}
+
 function at(layout: PipeLayout, col: number, row: number): Piece | undefined {
   return layout.pieces.find((p) => p.col === col && p.row === row);
 }

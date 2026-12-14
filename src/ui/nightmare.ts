@@ -236,6 +236,7 @@ function factsOf(events: readonly WitnessEvent[], profile: Profile): NightFacts 
     food: disclosed.get('comfortFood'),
     email: profile.email,
     deaths: events.filter((e) => e.kind === 'death').length,
+    tidied: events.some((e) => e.kind === 'first-touch' || e.kind === 'tidied'),
     presses: events.filter((e) => e.kind === 'forbidden-press').length,
     points: profile.points ?? 0,
     path: typeof path === 'string' ? path : undefined,

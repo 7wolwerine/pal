@@ -29,6 +29,9 @@ export const FIDGETS = {
   bugShove: ['Dost! Nech to bejt!', 'Au! Přestaň!', 'To je fakt hnusný!'],
   bugFlung: 'Jau…',
   bugResigns: 'Fajn. Tak si dělej, co chceš!',
+  /** Nobody tidied for a minute: BUG keeps his mess and PAL moves on. */
+  bugKeeps: 'No vidíš. Takhle je to dobrý.',
+  palLetsGo: 'Tak jo, necháme to být. Jdeme dál.',
 
   /** After the lock clicks open. */
   quizIntro: 'Jsme na správné cestě!',

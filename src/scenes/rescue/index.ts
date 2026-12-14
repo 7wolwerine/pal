@@ -8,7 +8,7 @@ import { Speech } from '../../ui/speech.ts';
 import { sprite, type SpriteId } from '../../ui/sprites.ts';
 import { isUpright, uprightRatio } from '../../ui/upright.ts';
 import { inBox, sceneBox } from '../../pixel/frame.ts';
-import { DIRS, E, MERCY_AFTER, N, S, START_LEVEL, W, createLayout, isConnected, isPerfect, leaks, rise, rotateCW, rotatePiece, wetPieces, type Dir, type PipeLayout } from './model.ts';
+import { DIRS, E, HINT_AFTER, MERCY_AFTER, N, S, START_LEVEL, W, createLayout, isConnected, isPerfect, leaks, nextHint, rise, rotateCW, rotatePiece, wetPieces, type Dir, type PipeLayout } from './model.ts';
 
 const SCENE = 'rescue';
 
@@ -95,6 +95,7 @@ const C = {
   cellLo: '#17243a',
   grate: '#11192a',
   danger: '#ff6b6b',
+  hint: '#ffd75e',
 } as const;
 
 /** Rotates each movable piece a random amount; reruns until it is not already solved. */
@@ -159,6 +160,8 @@ export const rescue: GameScene = {
     let water = START_LEVEL;
     let deaths = 0;
     let threatened = false;
+    /** The pipe the player is shown to turn next, once they have drowned enough. */
+    let hinted: string | undefined;
     let lastT = 0;
     let now = 0;
     /** When the pipes last changed, so the water can run along them from there. */
@@ -189,7 +192,16 @@ export const rescue: GameScene = {
           .map(([, name]) => name)
           .join(', ');
         spot.setAttribute('aria-label', RESCUE.pipeLabel(layout.pieces.indexOf(piece) + 1, open));
+        spot.removeAttribute('data-hint');
       }
+      // After a couple of drownings the next pipe to turn is marked, for the eye and for a screen reader alike.
+      const hint = deaths >= HINT_AFTER ? nextHint(layout) : undefined;
+      const spot = hint && pipeSpots.get(hint.id);
+      if (spot) {
+        spot.dataset.hint = '';
+        spot.setAttribute('aria-label', `${spot.getAttribute('aria-label') ?? ''}. ${RESCUE.hintLabel}`);
+      }
+      hinted = hint?.id;
     };
     for (const piece of layout.pieces) {
       if (piece.fixed) continue;
@@ -424,6 +436,14 @@ export const rescue: GameScene = {
         if (motion && turn < 1) g.rotate(-(1 - turn) * (Math.PI / 2));
         drawPiece(g, piece.openings, isWet, flowing, t, back);
         g.restore();
+        if (piece.id === hinted && phase === 'play' && (!motion || Math.floor(t / 450) % 2 === 0)) {
+          const x0 = cx - CELL / 2;
+          const y0 = cy - CELL / 2;
+          px(g, C.hint, x0, y0, CELL, 1);
+          px(g, C.hint, x0, y0 + CELL - 1, CELL, 1);
+          px(g, C.hint, x0, y0, 1, CELL);
+          px(g, C.hint, x0 + CELL - 1, y0, 1, CELL);
+        }
       }
 
       // Water spraying out of every open end it reaches.

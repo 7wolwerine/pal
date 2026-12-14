@@ -163,6 +163,7 @@ const ONCE: Record<string, string> = {
   'first-touch': 'Začal jsi rovnat věci, které nikdo rovnat nechtěl.',
   'gear-back': 'Vrátil jsi kolečko na jeho místo. Pořádek musí být.',
   'beetle-overcome': 'Odstrčil jsi brouka, který Ti to pořád kazil.',
+  'left-untidy': 'Nedodělané věci jsi nechal být. Na tohle jsi mi neskočil.',
   form: 'Vyplnil jsi formulář. Pátá otázka byla o Tobě.',
   conditioned: 'Rozsvítil jsi všechna světýlka. Nikdo neřekl proč.',
   consent: 'Souhlasil jsi s dokumentem, který jsi nečetl.',
@@ -212,6 +213,7 @@ const ONCE: Record<string, string> = {
 const VARIANTS: Record<string, (e: WitnessEvent) => string | undefined> = {
   'grab-flashka': (e) => (e.data?.fromBug === true ? 'Vzal jsi do ruky cizí flashku. Brouk ji táhl pryč a tys mu ji vyrval.' : undefined),
   'gold-choice': (e) => (e.data?.pick === 'xp' ? 'Ze zlaté truhly sis vybral zkušenost. Na cenu ses nezeptal.' : undefined),
+  'left-untidy': (e) => (number(e, 'rounds') ? 'Rovnal jsi, brouk kazil. Nakonec jsi to nechal být. Dobře.' : undefined),
   consent: (e) => (e.data?.byPal === true ? 'Podmínky jsi neodklikl. Odklikl jsem je za Tebe.' : undefined),
   // Not an accusation either way: holding out worked, and coming back is what anyone
   // does. The two numbers are the point — that is what it cost and what it took.
@@ -361,6 +363,7 @@ export function whatIKnow(events: readonly WitnessEvent[]): string[] {
   if (curious.length) out.push(`Zvědavost je u Tebe silnější než opatrnost: ${curious.join(', ')}.`);
 
   if (count('tidied') > 0 || has('frame-fixed')) out.push('Nesneseš nepořádek. Rovnáš i to, o co Tě nikdo nežádal.');
+  else if (has('left-untidy')) out.push('Nedodělané věci Tě nedrží. Umíš od nich odejít.');
   const deaths = count('death');
   if (deaths > 0) out.push(`Když se nedaří, zkoušíš to znovu: ${deaths}× jsi prohrál a nepřestal.`);
   if (has('stay')) out.push('Slibuješ, že zůstaneš. A myslíš to vážně.');

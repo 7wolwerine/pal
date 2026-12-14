@@ -10,6 +10,7 @@ type Forms = (masculine: boolean) => string;
 export const RESCUE = {
   sceneLabel: 'Asistent v nádrži, do které teče voda z kohoutku. Z nádrže vede potrubí k odtoku v podlaze.',
   pipeLabel: (n: number, open: string) => `Trubka ${n}: ${open}`,
+  hintLabel: 'Tuhle otoč',
   sides: { n: 'nahoru', e: 'vpravo', s: 'dolů', w: 'vlevo' },
 
   /** Said when each attempt begins. Index by number of deaths so far (0..3). */

@@ -15,6 +15,8 @@ const BUBBLE_MAX = 190;
 /** Short month names for the calendar's header. */
 const MONTHS = ['LED', 'ÚNO', 'BŘE', 'DUB', 'KVĚ', 'ČVN', 'ČVC', 'SRP', 'ZÁŘ', 'ŘÍJ', 'LIS', 'PRO'];
 const STAND_ORDER = ['book', 'chain', 'screw', 'calendar', 'mail', 'tilt'];
+/** This long with nothing put right (or never touched at all) and PAL lets the panel be. */
+export const GIVE_UP_MS = 60_000;
 
 interface Cell {
   readonly el: HTMLElement;
@@ -49,6 +51,11 @@ export function tidy(ctx: GameContext, signal: AbortSignal): Promise<void> {
     let busy = false;
     let lastPlea = 0;
     let pleas = 0;
+    /** The last time the player got anywhere; BUG's own mischief does not count against them. */
+    let progressAt = startedAt;
+    /** BUG sits on a control and waits to be shoved: the clock runs again. */
+    let standing = false;
+    let left = false;
 
     const beetle = new Beetle();
     const panel = h('div', { class: 'fidgets' });
@@ -120,6 +127,7 @@ export function tidy(ctx: GameContext, signal: AbortSignal): Promise<void> {
 
     const change: Change = (id, options = {}) => {
       if (busy) return;
+      progressAt = performance.now();
       touch(id);
       const control = model.get(id);
       const before = control.value;
@@ -149,6 +157,7 @@ export function tidy(ctx: GameContext, signal: AbortSignal): Promise<void> {
     const gearLamp = h('span', { class: 'lamp', attrs: { 'aria-hidden': 'true' } });
     const gears = gearBoard(FIDGETS.gearsLabel, FIDGETS.gearLabel, (_id, all) => {
       touch('gears');
+      progressAt = performance.now();
       if (!all) return;
       gearLamp.classList.add('lamp--on');
       gearCell.classList.add('cell--done');
@@ -183,7 +192,8 @@ export function tidy(ctx: GameContext, signal: AbortSignal): Promise<void> {
 
       if (model.finished) {
         await lastStand();
-        if (signal.aborted) return;
+        window.clearInterval(watch);
+        if (signal.aborted || left) return;
         panel.inert = true;
         panel.classList.add('fidgets--done');
         beetle.setMood('sad');
@@ -235,6 +245,7 @@ export function tidy(ctx: GameContext, signal: AbortSignal): Promise<void> {
       // PAL sighs along with the player and keeps them going.
       void pal.say(FIDGETS.palMocks[round - 1] ?? '');
       roundStartedAt = performance.now();
+      progressAt = roundStartedAt;
       busy = false;
       // Clear only his own line: a newer one said in the meantime stays.
       window.setTimeout(() => {
@@ -269,10 +280,13 @@ export function tidy(ctx: GameContext, signal: AbortSignal): Promise<void> {
         })();
 
         const startedShoveAt = performance.now();
+        standing = true;
+        progressAt = startedShoveAt;
         const overlay = h('button', { class: 'shove', attrs: { type: 'button', 'aria-label': 'Brouk' } });
         overlay.addEventListener('click', () => {
           if (signal.aborted || shoves >= need) return;
           shoves++;
+          progressAt = performance.now();
           beetle.setMood(shoves % 2 ? 'panic' : 'angry');
           beetle.say(FIDGETS.bugShove[Math.min(shoves, need) - 1] ?? '');
           audio.click(50 + shoves * 3, 0.4);
@@ -281,6 +295,7 @@ export function tidy(ctx: GameContext, signal: AbortSignal): Promise<void> {
           cell?.el.classList.add('cell--kicked');
           if (shoves < need) return;
           overlay.remove();
+          standing = false;
           beetle.onPoke = undefined;
           witness.record({
             scene: SCENE,
@@ -307,7 +322,41 @@ export function tidy(ctx: GameContext, signal: AbortSignal): Promise<void> {
       });
     }
 
+    /**
+     * Nobody has to tidy up. A minute with nothing put right and PAL lets it be,
+     * BUG keeps his mess, and the game goes on: nobody gets stuck on a panel.
+     */
+    async function leave(): Promise<void> {
+      left = true;
+      busy = true;
+      window.clearInterval(watch);
+      panel.inert = true;
+      panel.querySelector('.shove')?.remove();
+      beetle.onPoke = undefined;
+      witness.record({
+        scene: SCENE,
+        kind: 'left-untidy',
+        data: { rounds: model.rounds, touched, ms: Math.round(performance.now() - startedAt) },
+      });
+      beetle.setMood('stand');
+      beetle.say(FIDGETS.bugKeeps);
+      await pal.say(FIDGETS.palLetsGo);
+      if (signal.aborted) return;
+      beetle.say('');
+      gears.stop();
+      resolve();
+    }
+    const watch = window.setInterval(() => {
+      if (signal.aborted || left) {
+        window.clearInterval(watch);
+        return;
+      }
+      if (busy && !standing) return;
+      if (performance.now() - progressAt >= GIVE_UP_MS) void leave();
+    }, 1000);
+
     signal.addEventListener('abort', () => {
+      window.clearInterval(watch);
       beetle.stop();
       gears.stop();
     });

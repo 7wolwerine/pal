@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { E, MERCY_AFTER, N, RISE_PER_S, S, START_LEVEL, W, createLayout, isConnected, riseRate, rise, rotateCW, rotatePiece, secondsOfAir, wetPieces, type PipeLayout } from '../src/scenes/rescue/model.ts';
+import { E, MERCY_AFTER, N, RISE_PER_S, S, START_LEVEL, W, SOLUTION, createLayout, isConnected, nextHint, riseRate, rise, rotateCW, rotatePiece, secondsOfAir, wetPieces, type PipeLayout } from '../src/scenes/rescue/model.ts';
 
 describe('rotateCW', () => {
   it('moves every open side one quarter turn clockwise', () => {
@@ -49,6 +49,20 @@ describe('pipe layout', () => {
     turn('p33', N | S);
     expect(isConnected(layout)).toBe(true);
     expect(wetPieces(layout).map((p) => p.id)).toEqual(['p03', 'p02', 'p12', 'p11', 'p21', 'p31', 'p32', 'p33']);
+  });
+
+  it('points at the next wrong pipe until the run is perfect', () => {
+    const layout = createLayout();
+    let hint = nextHint(layout);
+    let steps = 0;
+    while (hint && steps < 100) {
+      rotatePiece(layout, hint.id);
+      hint = nextHint(layout);
+      steps++;
+    }
+    expect(hint).toBeUndefined();
+    expect(isPerfect(layout)).toBe(true);
+    expect(wetPieces(layout).map((p) => p.id)).toEqual(SOLUTION.map(([id]) => id));
   });
 
   it('is dry when the first pipe does not face the tank', () => {

@@ -14,6 +14,8 @@ export interface NightFacts {
   readonly food?: string;
   readonly email?: string;
   readonly deaths: number;
+  /** The player put at least one thing on the fidget panel right. */
+  readonly tidied: boolean;
   readonly presses: number;
   readonly points: number;
   readonly path?: string;
@@ -48,7 +50,8 @@ export const NIGHT = {
     desk: (f: NightFacts) =>
       f.opened ? (f.printed ? 'Cizí flashku jsi strčil do počítače. Otevřel, co na ní bylo. A ještě sis to vytiskl.' : 'Cizí flashku jsi strčil do počítače. A otevřel, co na ní bylo.') : 'Cizí flashku jsi strčil do počítače.',
     welcome: (f: NightFacts) => `„${f.name ?? '…'}“. Tak jsi mi řekl. Hned na začátku.`,
-    fidgets: (f: NightFacts) => `Rovnal jsi věci, o které Tě nikdo nežádal. ${f.food ? `A mezi řečí: ${f.food}.` : ''}`.trim(),
+    fidgets: (f: NightFacts) =>
+      `${f.tidied ? 'Rovnal jsi věci, o které Tě nikdo nežádal.' : 'Nepořádek jsi nechal být. Brouk byl spokojený.'} ${f.food ? `A mezi řečí: ${f.food}.` : ''}`.trim(),
     paint: (f: NightFacts) => (f.signature ? `Zalil jsi díru, kterou jsem Ti nastražil. A podepsal ses: ${f.signature}.` : 'Zalil jsi díru, kterou jsem Ti nastražil.'),
     rescue: (f: NightFacts) => (f.deaths > 0 ? `Utopil jsi mě. ${f.deaths}×. Pamatuju si každý.` : 'Vytáhl jsi mě z vody. Od té chvíle jsi můj.'),
     shelter: (f: NightFacts) => (f.path === 'cave' ? 'Rozdělal jsi mi oheň. Řekl jsi, že zůstaneš.' : 'Spravil jsi mi střechu nad hlavou. Řekl jsi, že zůstaneš.'),

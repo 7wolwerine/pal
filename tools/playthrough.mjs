@@ -24,6 +24,10 @@ const H = phone ? 844 : 768;
 
 /** Per scene, before we call it stuck. The three puzzles are the slow ones. */
 const SCENE_BUDGET_MS = 75000;
+/** The pipes show the way only after two drownings; the panel lets go after a minute left alone. */
+const BUDGET_FOR = { rescue: 180000, fidgets: 200000 };
+/** How long the bot fiddles with the panel of little things before it leaves them, like a player would. */
+const FIDGET_FOR_MS = 15000;
 const RUN_BUDGET_MS = 900000;
 /** The reveal replays the whole game before its analysis; that is allowed to be long. */
 const REVEAL_BUDGET_MS = 420000;
@@ -61,7 +65,7 @@ function tagPressables() {
   };
 }
 
-function findPressables({ NOT_THE_GAME, DECLINES }) {
+function findPressables({ NOT_THE_GAME, DECLINES, avoid }) {
   const vis = (el) => {
     const r = el.getBoundingClientRect();
     if (r.width < 4 || r.height < 4) return null;
@@ -95,7 +99,7 @@ function findPressables({ NOT_THE_GAME, DECLINES }) {
     return [{ kind: 'fill', hint, onScreen, x: at.x, y: at.y }];
   }
 
-  for (const sel of ['.pal__bubble--tap', '.say--tap', '.thread__card', '.thread__go']) {
+  for (const sel of ['.pal__bubble--tap', '.say--tap', '.thread__card', '.thread__go', '[data-hint]']) {
     const el = document.querySelector(sel);
     const at = el && vis(el);
     if (at) return [{ kind: 'click', what: sel, label: label(el), x: at.x, y: at.y }];
@@ -107,6 +111,7 @@ function findPressables({ NOT_THE_GAME, DECLINES }) {
     if (b === document.body || b === document.documentElement) continue;
     if (NOT_THE_GAME.some((c) => String(b.className).includes(c))) continue;
     if (b.closest('.debug, .console, .win__bar')) continue;
+    if (avoid && b.closest(avoid)) continue;
     const at = vis(b);
     if (!at) continue;
     const text = label(b);
@@ -195,7 +200,8 @@ while (Date.now() - started < RUN_BUDGET_MS) {
     continue;
   }
 
-  const found = await page.evaluate(findPressables, { NOT_THE_GAME, DECLINES });
+  const avoid = current.id === 'fidgets' && Date.now() - current.at > FIDGET_FOR_MS ? '.fidgets' : '';
+  const found = await page.evaluate(findPressables, { NOT_THE_GAME, DECLINES, avoid });
   const pick = (() => {
     if (!found || found.length === 0) return null;
     const fresh = found.find((c) => !current.tried.has(`${c.label || c.what}@${c.x},${c.y}`));
@@ -211,7 +217,7 @@ while (Date.now() - started < RUN_BUDGET_MS) {
     clicks++;
   }
 
-  if (Date.now() - current.at > SCENE_BUDGET_MS) {
+  if (Date.now() - current.at > (BUDGET_FOR[current.id] ?? SCENE_BUDGET_MS)) {
     // A puzzle this cannot solve by pressing things is not a failure; it is reported
     // and skipped, so the rest of the road still gets walked.
     current.stuck = true;
