@@ -233,6 +233,9 @@ export function createThread(): Thread {
             attrs: { type: 'button' },
             on: {
               click: () => {
+                // An attachment opens once. Left in the thread, an old card would open whatever
+                // scene runs now without waking it: a picture that does not move.
+                card.inert = true;
                 showLayer(sceneId, card);
                 resolve();
               },

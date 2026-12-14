@@ -24,8 +24,8 @@ const H = phone ? 844 : 768;
 
 /** Per scene, before we call it stuck. The three puzzles are the slow ones. */
 const SCENE_BUDGET_MS = 75000;
-/** The pipes show the way only after two drownings; the panel lets go after a minute left alone. */
-const BUDGET_FOR = { rescue: 180000, fidgets: 200000 };
+/** The pipes show the way only after two drownings; the panel lets go after a minute left alone; the prize has a whole desk of things to press before the quiet way out. */
+const BUDGET_FOR = { rescue: 180000, fidgets: 200000, prize: 150000 };
 /** How long the bot fiddles with the panel of little things before it leaves them, like a player would. */
 const FIDGET_FOR_MS = 15000;
 const RUN_BUDGET_MS = 900000;
