@@ -519,6 +519,16 @@ export const chest: GameScene = {
     const lock = h('span', { class: 'chest__lock', attrs: { 'aria-hidden': 'true' } });
     const goldLabel = h('span', { class: 'chest__reward', text: CHEST.goldLabel });
     const gold = h('button', { class: 'chest chest--gold chest--locked', attrs: { type: 'button', 'aria-label': CHEST.goldLabel, 'aria-disabled': 'true' } }, goldArt.el, lock, goldLabel);
+    // Once PAL has stepped aside, an invisible copy of the question's form holds the room it will
+    // take, so the chests do not move when the field or its error turns up.
+    const placeholder = (): HTMLElement =>
+      h(
+        'form',
+        { class: 'chest__ask chest__ask--ghost', attrs: { 'aria-hidden': 'true', inert: '' } },
+        h('input', { class: 'field', attrs: { type: 'text', tabindex: '-1' } }),
+        h('p', { class: 'error' }),
+        h('div', { class: 'row' }, h('button', { class: 'btn btn--quiet', text: CHEST.skip, attrs: { type: 'button', tabindex: '-1' } }), h('button', { class: 'btn', text: CHEST.cardSubmit, attrs: { type: 'button', tabindex: '-1' } })),
+      );
     const actions = h('div', { class: 'scene__actions' });
     stage.replaceChildren(h('div', { class: 'loot' }, points, h('div', { class: 'loot__goal' }, gold, meter), row, actions));
 
@@ -644,12 +654,12 @@ export const chest: GameScene = {
         witness.record({ scene: SCENE, kind: 'ar-code', trick: 'camera-permission' });
         kindlyObeyed(witness, SCENE);
         model.card();
-        actions.replaceChildren();
+        actions.replaceChildren(placeholder());
         void pal.say(CHEST.cardRight).then(() => unlock());
       });
       skip.addEventListener('click', () => {
         witness.record({ scene: SCENE, kind: 'declined-points' });
-        actions.replaceChildren();
+        actions.replaceChildren(placeholder());
         void pal.say(CHEST.skipped).then(() => finish());
       });
       actions.replaceChildren(form);
@@ -730,12 +740,12 @@ export const chest: GameScene = {
           return;
         }
         witness.disclose(SCENE, 'security-question', pick === 'gold' ? 'pet' : 'teacher', value, { pick });
-        actions.replaceChildren();
+        actions.replaceChildren(placeholder());
         void payOut(pick, value);
       });
       leave.addEventListener('click', () => {
         witness.record({ scene: SCENE, kind: 'declined-treasure', data: { pick } });
-        actions.replaceChildren();
+        actions.replaceChildren(placeholder());
         cancelAnimationFrame(shimmer);
         void pal.say(CHEST.left).then(() => finish());
       });
@@ -786,6 +796,7 @@ export const chest: GameScene = {
         if (!alive) return;
       }
       stepAside(ctx, true);
+      if (!actions.firstChild) actions.append(placeholder());
     })();
 
     return () => {

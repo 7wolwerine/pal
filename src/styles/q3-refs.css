@@ -308,8 +308,13 @@
   gap: 6px;
 }
 
-.chest__ask .error:empty {
-  display: none;
+/* An empty error keeps its line, so a wrong answer does not push the chests up. */
+.chest__ask .error:empty::before {
+  content: '\00a0';
+}
+
+.chest__ask--ghost {
+  visibility: hidden;
 }
 
 .loot .points {

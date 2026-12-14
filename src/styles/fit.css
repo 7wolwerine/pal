@@ -825,8 +825,10 @@
 .pc .pc__screen .win__body > .pal.pal--slim .pal__bubble {
   flex: 1 1 auto;
   width: auto;
-  min-height: 44px;
-  max-height: calc(2 * 1.3em + 16px);
+  /* Always two rows high: a one-row line must not let the scene under it jump up and back. */
+  height: calc(2 * 1.3em + 16px);
+  min-height: 0;
+  max-height: none;
   overflow: hidden;
   padding: 6px 12px;
   border-width: 2px;
