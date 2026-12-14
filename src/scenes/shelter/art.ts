@@ -16,7 +16,17 @@ export const SPOT = { start: 76, hut: 56, cave: 104 } as const;
 const COLD = { sky: '#141c33', skyLow: '#2a3557', snow: '#d9e2ee', snowShade: '#b8c4d6', rock: '#4a5266', rockHi: '#5f6880' };
 const WARM = { sky: '#2a2148', skyLow: '#5a3d6b', snow: '#f1e6e8', snowShade: '#d8c8d0', rock: '#5f5468', rockHi: '#7a6a80' };
 
-const SNOW = Array.from({ length: 90 }, (_, i) => ({ x: (i * 37) % STAGE_W, y: (i * 53) % STAGE_H, v: 0.02 + ((i * 7) % 10) / 450 }));
+/** Enough flakes for the widest picture; a smaller one shows as many as fill it as thickly. */
+const SNOW = Array.from({ length: 360 }, (_, i) => ({ x: (i * 37) % 397, y: (i * 53) % 251, v: 0.02 + ((i * 7) % 10) / 450 }));
+
+/** The whole canvas in the scene's coordinates: more than the 160 × 100 drawn, in a computer's frame. */
+export interface View {
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+  readonly h: number;
+}
+export const DRAWN: View = { x: 0, y: 0, w: STAGE_W, h: STAGE_H };
 
 export interface ShelterLook {
   readonly model?: ShelterModel;
@@ -24,6 +34,7 @@ export interface ShelterLook {
   readonly warmth: number;
   readonly done: boolean;
   readonly motion: boolean;
+  readonly view?: View;
 }
 
 export function paintShelter(g: G, t: number, s: ShelterLook): void {
@@ -37,29 +48,51 @@ export function paintShelter(g: G, t: number, s: ShelterLook): void {
     return j ? j.done / j.knocks : 0;
   };
 
+  const v = s.view ?? DRAWN;
+  const right = v.x + v.w;
+  const bottom = v.y + v.h;
+  /** How many times the drawn picture's area the canvas is: stars and flakes keep their density. */
+  const room = (v.w * v.h) / (STAGE_W * STAGE_H);
+
   // Sky and stars.
-  px(g, c('sky'), 0, 0, STAGE_W, 60);
-  px(g, c('skyLow'), 0, 46, STAGE_W, 38);
-  for (let i = 0; i < 18; i++) {
+  px(g, c('sky'), v.x, v.y, v.w, 60 - v.y);
+  px(g, c('skyLow'), v.x, 46, v.w, 38);
+  const stars = Math.round(18 * room);
+  for (let i = 0; i < stars; i++) {
     if ((i * 13 + Math.floor(time / 900)) % 7 === 0) continue;
-    px(g, '#e8ecf6', (i * 41) % STAGE_W, (i * 17) % 40, 1, 1);
+    px(g, '#e8ecf6', v.x + ((i * 41) % v.w), v.y + ((i * 17) % (40 - v.y)), 1, 1);
   }
   paintCrescent(g, 82, 12, c('sky'));
 
   // Snowy ground.
-  px(g, c('snow'), 0, GROUND_Y - 4, STAGE_W, STAGE_H - GROUND_Y + 4);
-  px(g, c('snowShade'), 0, GROUND_Y - 4, STAGE_W, 1);
-  for (let i = 0; i < 10; i++) px(g, c('snowShade'), (i * 29) % STAGE_W, 88 + (i % 4) * 3, 6, 1);
+  px(g, c('snow'), v.x, GROUND_Y - 4, v.w, bottom - GROUND_Y + 4);
+  px(g, c('snowShade'), v.x, GROUND_Y - 4, v.w, 1);
+  const drifts = Math.round((10 * v.w * (bottom - GROUND_Y)) / (STAGE_W * (STAGE_H - GROUND_Y)));
+  for (let i = 0; i < drifts; i++) px(g, c('snowShade'), v.x + ((i * 53) % v.w), 88 + ((i * 7) % (bottom - 89)), 6, 1);
+
+  // Snowy pines out to the left, past the hut, when the picture reaches that far.
+  for (let x = -14; x > v.x - 10; x -= 23) paintPine(g, x, GROUND_Y - 2 + ((x * 7) % 3), 18 + ((-x * 5) % 9), c('snow'));
 
   paintHut(g, time, s, path === 'hut', doneOf);
-  paintCave(g, time, s, path === 'cave', doneOf);
+  paintCave(g, time, s, path === 'cave', doneOf, right);
 
   // Snow, thinning out as it warms up.
-  const flakes = Math.round(SNOW.length * Math.max(0.15, 1 - w));
+  const flakes = Math.min(SNOW.length, Math.round(90 * room * Math.max(0.15, 1 - w)));
   for (let i = 0; i < flakes; i++) {
     const f = SNOW[i];
     if (!f) continue;
-    px(g, '#ffffff', (f.x + time * f.v * 1.5) % STAGE_W, (f.y + time * f.v * 2.4) % STAGE_H, 1, 1);
+    px(g, '#ffffff', v.x + ((f.x + time * f.v * 1.5) % v.w), v.y + ((f.y + time * f.v * 2.4) % v.h), 1, 1);
+  }
+}
+
+/** A dark pine standing on the snow at (x, foot), `tall` pixels high, its branches snowy. */
+function paintPine(g: G, x: number, foot: number, tall: number, snow: string): void {
+  px(g, '#3b2a20', x - 1, foot - 3, 3, 3);
+  for (let row = 0; row < tall - 3; row++) {
+    const half = Math.round(1 + ((row % 6) + row / 3) * 0.55);
+    const y = foot - tall + row;
+    px(g, '#1f3a34', x - half, y, half * 2 + 1, 1);
+    if (row % 6 === 0) px(g, snow, x - half, y, half * 2 + 1, 1);
   }
 }
 
@@ -126,17 +159,21 @@ function paintHut(g: G, t: number, s: ShelterLook, chosen: boolean, doneOf: (id:
   }
 }
 
-function paintCave(g: G, t: number, s: ShelterLook, chosen: boolean, doneOf: (id: string) => number): void {
+function paintCave(g: G, t: number, s: ShelterLook, chosen: boolean, doneOf: (id: string) => number, right = STAGE_W): void {
   const rock = mix(COLD.rock, WARM.rock, s.warmth * 0.6);
   const rockHi = mix(COLD.rockHi, WARM.rockHi, s.warmth * 0.6);
-  // the rock: a lumpy mound
-  for (let x = 98; x < 160; x++) {
-    const top = 38 + Math.round(6 * Math.sin((x - 98) / 9) + 4 * Math.sin((x - 98) / 4));
-    px(g, rock, x, top, 1, GROUND_Y - top);
-    px(g, rockHi, x, top, 1, 2);
+  // the rock: a lumpy mound, which goes on rising past the cave as far as the picture reaches
+  const top = (x: number): number => {
+    const u = x - 98;
+    const climb = x > 160 ? Math.round((x - 160) * 0.35) : 0;
+    return Math.max(4, 38 + Math.round(6 * Math.sin(u / 9) + 4 * Math.sin(u / 4)) - climb);
+  };
+  for (let x = 98; x < right; x++) {
+    px(g, rock, x, top(x), 1, GROUND_Y - top(x));
+    px(g, rockHi, x, top(x), 1, 2);
   }
   // snow on top
-  for (let x = 104; x < 156; x += 3) px(g, '#e3eaf3', x, 38 + Math.round(6 * Math.sin((x - 98) / 9) + 4 * Math.sin((x - 98) / 4)) - 1, 3, 2);
+  for (let x = 104; x < right - 4; x += 3) px(g, '#e3eaf3', x, top(x) - 1, 3, 2);
   // the dark mouth of the cave
   for (let row = 0; row < 30; row++) {
     const half = Math.round(18 * Math.sqrt(1 - ((29 - row) / 30) ** 2));

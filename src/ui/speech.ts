@@ -49,6 +49,13 @@ export class Speech {
   readonly #text: HTMLElement;
   readonly #sizer: HTMLElement;
   #area: Area;
+  readonly #ox: number;
+  readonly #oy: number;
+
+  /** An area in the scene's coordinates, in the canvas's; the whole canvas without one. */
+  #shift(area?: Area): Area {
+    return area ? { ...area, x: area.x + this.#ox, y: area.y + this.#oy } : { x: 0, y: 0, w: this.#w, h: this.#h };
+  }
   #anchor: Anchor | undefined;
   #below = false;
   #side = false;
@@ -64,11 +71,19 @@ export class Speech {
    * lets clicks fall through to the picture, for a scene where it cannot keep clear of every
    * thing to press.
    */
-  constructor(host: HTMLElement, width: number, height: number, opts: { area?: Area; through?: boolean } = {}) {
+  constructor(
+    host: HTMLElement,
+    width: number,
+    height: number,
+    opts: { area?: Area; through?: boolean; origin?: { x: number; y: number } } = {},
+  ) {
     this.#host = host;
     this.#w = width;
     this.#h = height;
-    this.#area = opts.area ?? { x: 0, y: 0, w: width, h: height };
+    // Anchors and areas come in the scene's own coordinates; see PixelStage.origin.
+    this.#ox = opts.origin?.x ?? 0;
+    this.#oy = opts.origin?.y ?? 0;
+    this.#area = this.#shift(opts.area);
     this.#text = h('span');
     /* The box takes its size from the whole line before a letter of it is typed: otherwise it
        reflows under the writing, widening and then jumping to a second row, which with the
@@ -115,7 +130,7 @@ export class Speech {
 
   /** Moves the part of the picture the bubble may cover; the whole picture without one. */
   setArea(area?: Area): void {
-    this.#area = area ?? { x: 0, y: 0, w: this.#w, h: this.#h };
+    this.#area = this.#shift(area);
     this.#place();
   }
 
@@ -280,8 +295,8 @@ export class Speech {
     const { hostW, hostH, bw, bh } = this.#size;
     const { x, y } = this.#anchor();
     if (!hostW || !hostH) return;
-    const ax = (x / this.#w) * hostW;
-    const ay = (y / this.#h) * hostH;
+    const ax = ((x + this.#ox) / this.#w) * hostW;
+    const ay = ((y + this.#oy) / this.#h) * hostH;
     const [minX, maxX] = this.#across(hostW);
     const minY = (this.#area.y / this.#h) * hostH + MARGIN;
     const maxY = ((this.#area.y + this.#area.h) / this.#h) * hostH - MARGIN;

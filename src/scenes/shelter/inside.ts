@@ -1,6 +1,7 @@
 import type { ShelterPath, TaskId } from '../../content/shelter.ts';
 import { px, type Rect } from '../../pixel/stage.ts';
 import { mix, type ShelterModel } from './model.ts';
+import type { View } from './art.ts';
 
 type G = CanvasRenderingContext2D;
 
@@ -36,6 +37,8 @@ export interface InsideLook {
   readonly flop?: Flop;
   readonly knock?: { id: TaskId; at: number };
   readonly motion: boolean;
+  /** The whole canvas, in the room's coordinates: the walls and floor reach its edges. */
+  readonly view?: View;
 }
 
 /** Snowflakes of the blizzard outside; it never stops. */
@@ -49,12 +52,13 @@ export function paintInside(g: G, t: number, s: InsideLook): void {
     const j = s.model.jobs.find((x) => x.id === id);
     return j ? Math.min(1, j.done / j.knocks) : 0;
   };
-  if (s.path === 'hut') paintHut(g, time, s, doneOf);
-  else paintCave(g, time, s, doneOf);
+  const v = s.view ?? { x: 0, y: 0, w: W, h: H };
+  if (s.path === 'hut') paintHut(g, time, s, doneOf, v);
+  else paintCave(g, time, s, doneOf, v);
   // Warm light filling the room as it warms up.
   if (s.warmth > 0) {
     g.globalAlpha = 0.2 * s.warmth;
-    px(g, '#ffb36b', 0, 0, W, H);
+    px(g, '#ffb36b', v.x, v.y, v.w, v.h);
     g.globalAlpha = 1;
   }
   if (s.flop) paintFlop(g, t, s.flop);
@@ -86,20 +90,26 @@ function paintDrift(g: G, t: number, fromX: number, top: number, amount: number)
   px(g, '#dfe7f2', fromX - 18, FLOOR_Y - 2, 18, 2);
 }
 
-function paintHut(g: G, t: number, s: InsideLook, doneOf: (id: TaskId) => number): void {
+function paintHut(g: G, t: number, s: InsideLook, doneOf: (id: TaskId) => number, v: View): void {
   const cold = 1 - s.warmth;
   const wood = mix('#6b4a36', '#8a5e3e', s.warmth);
   const woodHi = mix('#7d573f', '#a8744a', s.warmth);
   const woodLo = '#4a3124';
-  // plank walls and floor
-  px(g, woodLo, 0, 0, W, FLOOR_Y);
-  for (let y = 1; y < FLOOR_Y; y += 6) {
-    px(g, wood, 0, y, W, 5);
-    px(g, woodHi, 0, y, W, 1);
+  const bottom = v.y + v.h;
+  // plank walls and floor, out to the picture's edges
+  px(g, woodLo, v.x, v.y, v.w, FLOOR_Y - v.y);
+  for (let y = 1 + 6 * Math.floor((v.y - 1) / 6); y < FLOOR_Y; y += 6) {
+    px(g, wood, v.x, y, v.w, Math.min(5, FLOOR_Y - y));
+    px(g, woodHi, v.x, y, v.w, 1);
   }
-  px(g, '#5a3d2c', 0, FLOOR_Y, W, H - FLOOR_Y);
-  for (let x = 0; x < W; x += 14) px(g, '#4a3124', x, FLOOR_Y, 1, H - FLOOR_Y);
-  px(g, '#3b281e', 0, FLOOR_Y, W, 1);
+  px(g, '#5a3d2c', v.x, FLOOR_Y, v.w, bottom - FLOOR_Y);
+  for (let x = 14 * Math.floor(v.x / 14); x < v.x + v.w; x += 14) px(g, '#4a3124', x, FLOOR_Y, 1, bottom - FLOOR_Y);
+  px(g, '#3b281e', v.x, FLOOR_Y, v.w, 1);
+  // a beam under the roof, where the picture is tall enough to show it
+  if (v.y < -4) {
+    px(g, '#3b281e', v.x, v.y + 2, v.w, 5);
+    px(g, '#5a3d2c', v.x, v.y + 2, v.w, 1);
+  }
 
   // the window, with the storm outside
   px(g, woodLo, 8, 16, 30, 26);
@@ -111,7 +121,7 @@ function paintHut(g: G, t: number, s: InsideLook, doneOf: (id: TaskId) => number
   // the stove with its pipe; cold grey, then a fire in its window
   const stove = doneOf('stove');
   const r = INSIDE_RECTS.stove;
-  px(g, '#3b3f48', r.x + 10, 0, 6, r.y + 2);
+  px(g, '#3b3f48', r.x + 10, v.y, 6, r.y + 2 - v.y);
   px(g, '#3b3f48', r.x + 2, r.y + 6, 22, 34);
   px(g, '#5b6470', r.x + 3, r.y + 7, 20, 32);
   px(g, '#2a2d34', r.x + 7, r.y + 18, 12, 10);
@@ -161,18 +171,20 @@ function paintHut(g: G, t: number, s: InsideLook, doneOf: (id: TaskId) => number
   // frost on the walls while it is cold
   if (cold > 0.3) {
     g.globalAlpha = (cold - 0.3) * 0.6;
-    for (let i = 0; i < 14; i++) px(g, '#dfeaf6', (i * 37) % W, (i * 23) % 30, 3, 1);
+    const n = Math.round((14 * v.w) / W);
+    for (let i = 0; i < n; i++) px(g, '#dfeaf6', v.x + ((i * 37) % v.w), v.y + ((i * 23) % (30 - v.y)), 3, 1);
     g.globalAlpha = 1;
   }
 }
 
-function paintCave(g: G, t: number, s: InsideLook, doneOf: (id: TaskId) => number): void {
+function paintCave(g: G, t: number, s: InsideLook, doneOf: (id: TaskId) => number, v: View): void {
   const rock = mix('#3a3646', '#5a4a52', s.warmth);
   const rockHi = mix('#4a4558', '#7a6266', s.warmth);
-  px(g, rock, 0, 0, W, FLOOR_Y);
-  for (let i = 0; i < 40; i++) px(g, rockHi, (i * 41) % W, (i * 19) % FLOOR_Y, 4 + (i % 3) * 2, 2);
-  px(g, mix('#4f4858', '#6a5458', s.warmth), 0, FLOOR_Y, W, H - FLOOR_Y);
-  px(g, '#2e2a38', 0, FLOOR_Y, W, 1);
+  px(g, rock, v.x, v.y, v.w, FLOOR_Y - v.y);
+  const lumps = Math.round((40 * v.w * (FLOOR_Y - v.y)) / (W * FLOOR_Y));
+  for (let i = 0; i < lumps; i++) px(g, rockHi, v.x + ((i * 41) % v.w), v.y + ((i * 19) % (FLOOR_Y - v.y)), 4 + (i % 3) * 2, 2);
+  px(g, mix('#4f4858', '#6a5458', s.warmth), v.x, FLOOR_Y, v.w, v.y + v.h - FLOOR_Y);
+  px(g, '#2e2a38', v.x, FLOOR_Y, v.w, 1);
 
   // the mouth of the cave, the storm beyond it; stones stack up until it is closed
   const entrance = doneOf('entrance');

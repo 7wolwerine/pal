@@ -2,6 +2,7 @@ import { audio } from '../../audio/engine.ts';
 import { GLASS } from '../../content/glass.ts';
 import type { GameScene } from '../../game.ts';
 import { HERO_HEIGHT, HERO_WIDTH } from '../../pixel/hero.ts';
+import { framed } from '../../pixel/frame.ts';
 import { PixelStage } from '../../pixel/stage.ts';
 import { prefersReducedMotion, sleep } from '../../ui/dom.ts';
 import { Speech } from '../../ui/speech.ts';
@@ -48,14 +49,17 @@ export const glass: GameScene = {
   surface: 'scenery',
   mount(ctx, done) {
     const motion = !prefersReducedMotion();
-    const stage = new PixelStage(STAGE_W, STAGE_H, GLASS.sceneLabel);
+    // In a computer's frame the room goes on round them: a window, balloons, a lamp, presents.
+    const frame = framed(STAGE_W, STAGE_H, 0.3);
+    const stage = new PixelStage(frame.w, frame.h, GLASS.sceneLabel, frame.k, frame.origin);
     ctx.scenery.replaceChildren(stage.el);
-    const speech = new Speech(stage.el, STAGE_W, STAGE_H);
+    const speech = new Speech(stage.el, frame.w, frame.h, { origin: frame.origin });
     // PAL is not in the picture: it speaks from its portrait in the corner, as from the head of its
     // window, so its words are never taken for the character's.
-    const portrait = stage.overlay(PORTRAIT, 'scene__pal');
+    const corner = { ...PORTRAIT, x: frame.view.x + PORTRAIT.x, y: frame.view.y + PORTRAIT.y };
+    const portrait = stage.overlay(corner, 'scene__pal');
     portrait.append(livingSprite(ctx.profile.assistantLook ?? 'pal'));
-    const voice = (): { x: number; y: number } => ({ x: PORTRAIT.x + PORTRAIT.w, y: PORTRAIT.y + PORTRAIT.h / 2 });
+    const voice = (): { x: number; y: number } => ({ x: corner.x + corner.w, y: corner.y + corner.h / 2 });
     void speech.say(GLASS.toast, voice, { who: 'pal', side: true });
 
     let alive = true;
@@ -70,7 +74,7 @@ export const glass: GameScene = {
     let mirrorDone = false;
     let fetched = false;
     // The character's own bubble, so it never takes PAL's line (or its waiting tap) away.
-    const thoughts = new Speech(stage.el, STAGE_W, STAGE_H);
+    const thoughts = new Speech(stage.el, frame.w, frame.h, { origin: frame.origin });
     const heroHead = (): { x: number; y: number } => ({ x: hero.x + HERO_WIDTH / 2, y: HERO_FEET_Y - HERO_HEIGHT - 1 });
 
     async function walkTo(x: number): Promise<boolean> {
@@ -183,7 +187,7 @@ export const glass: GameScene = {
         const u = Math.min(1, ((t - walk.at) * WALK_SPEED) / Math.max(1, Math.abs(walk.to - walk.from)));
         hero = { ...hero, x: walk.from + (walk.to - walk.from) * u };
       }
-      paintGlassScene(g, t, glassState, motion, hero, !busy && t - lastTouch > SHINE_AFTER_MS);
+      paintGlassScene(g, t, glassState, motion, hero, !busy && t - lastTouch > SHINE_AFTER_MS, frame.view);
     });
 
     return () => {

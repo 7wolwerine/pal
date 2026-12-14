@@ -7,6 +7,7 @@ import { PixelStage } from '../../pixel/stage.ts';
 import { h, prefersReducedMotion, sleep } from '../../ui/dom.ts';
 import { Speech } from '../../ui/speech.ts';
 import { sprite, type SpriteId } from '../../ui/sprites.ts';
+import { framed } from '../../pixel/frame.ts';
 import { CAVE_RECT, GROUND_Y, HUT_RECT, SPOT, STAGE_H, STAGE_W, paintShelter, paintTwinkle } from './art.ts';
 import { FLOOR_Y, INSIDE_RECTS, INSIDE_SPOT, paintInside, paintWorn, type Flop } from './inside.ts';
 import { ShelterModel } from './model.ts';
@@ -32,11 +33,13 @@ export const shelter: GameScene = {
   surface: 'scenery',
   mount(ctx, done) {
     const motion = !prefersReducedMotion();
-    const stage = new PixelStage(STAGE_W, STAGE_H, SHELTER.sceneLabel);
+    // In a computer's frame: more sky, more snow and more wall round the same hut and cave.
+    const frame = framed(STAGE_W, STAGE_H, 0.3);
+    const stage = new PixelStage(frame.w, frame.h, SHELTER.sceneLabel, frame.k, frame.origin);
     ctx.scenery.replaceChildren(stage.el);
     // Outside it stands between the hut and the cave, so close that its words cannot miss them both:
     // a click on a bubble that is not waiting goes to whatever is under it.
-    const speech = new Speech(stage.el, STAGE_W, STAGE_H, { through: true });
+    const speech = new Speech(stage.el, frame.w, frame.h, { through: true, origin: frame.origin });
     const masculine = gendered(ctx.profile, 'm', 'f') === 'm';
     const look: SpriteId = ctx.profile.assistantLook ?? 'pal';
     const avatar = sprite(look);
@@ -104,7 +107,7 @@ export const shelter: GameScene = {
       lastSick = now;
       stage.el.classList.remove('shelter--enter');
       // Inside, its words keep to the bare wall over its head, clear of every job in the room.
-      speech.setArea(path === 'hut' ? { x: 66, y: 0, w: 56, h: FLOOR_Y } : { x: 60, y: 0, w: 56, h: FLOOR_Y });
+      speech.setArea({ x: path === 'hut' ? 66 : 60, y: frame.view.y, w: 56, h: FLOOR_Y - frame.view.y });
       void say(SHELTER.arrived[path]);
       refreshSpots();
     }
@@ -283,8 +286,8 @@ export const shelter: GameScene = {
       }
       const target = model ? model.warmth : 0;
       warmth += (target - warmth) * 0.05;
-      if (inside && model) paintInside(g, t, { path: model.path, model, warmth, flop, knock, motion });
-      else paintShelter(g, t, { model, warmth, done: finished, motion });
+      if (inside && model) paintInside(g, t, { path: model.path, model, warmth, flop, knock, motion, view: frame.view });
+      else paintShelter(g, t, { model, warmth, done: finished, motion, view: frame.view });
       // Cold and sick until it is warm: every so often the assistant says how bad it is.
       if (inside && !finished && !menu && t - lastSick > SICK_EVERY_MS && !speech.waiting) {
         lastSick = t;

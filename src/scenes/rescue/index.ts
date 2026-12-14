@@ -7,6 +7,7 @@ import { prefersReducedMotion, sleep } from '../../ui/dom.ts';
 import { Speech } from '../../ui/speech.ts';
 import { sprite, type SpriteId } from '../../ui/sprites.ts';
 import { isUpright, uprightRatio } from '../../ui/upright.ts';
+import { inBox, sceneBox } from '../../pixel/frame.ts';
 import { DIRS, E, MERCY_AFTER, N, S, START_LEVEL, W, createLayout, isConnected, isPerfect, leaks, rise, rotateCW, rotatePiece, wetPieces, type Dir, type PipeLayout } from './model.ts';
 
 const SCENE = 'rescue';
@@ -36,8 +37,23 @@ const UPRIGHT: Geometry = { STAGE_W: 96, STAGE_H: 204, CELL: 20, GRID_X: 8, GRID
  * asks and the tank and the pipe grid slide to the middle; the extra is the cellar's wall and
  * floor, which are painted across the whole width anyway.
  */
-function geometry(): Geometry {
-  if (!isUpright()) return WIDE;
+function geometry(): Geometry & { k?: number } {
+  if (!isUpright()) {
+    // On a computer the cellar reaches the frame's edges: more wall, more floor, the same tank.
+    const box = sceneBox();
+    if (!box) return WIDE;
+    const at = inBox(box, WIDE.STAGE_W, WIDE.STAGE_H, 0.5);
+    return {
+      ...WIDE,
+      k: box.k,
+      STAGE_W: box.w,
+      STAGE_H: box.h,
+      GRID_X: WIDE.GRID_X + at.x,
+      GRID_Y: WIDE.GRID_Y + at.y,
+      FLOOR_Y: WIDE.FLOOR_Y + at.y,
+      TANK: { ...WIDE.TANK, x: WIDE.TANK.x + at.x, y: WIDE.TANK.y + at.y },
+    };
+  }
   const want = Math.round(UPRIGHT.STAGE_H * uprightRatio());
   const pad = Math.max(0, Math.round((want - UPRIGHT.STAGE_W) / 2));
   if (pad === 0) return UPRIGHT;
@@ -111,7 +127,7 @@ export const rescue: GameScene = {
   surface: 'scenery',
   mount(ctx, done) {
     const motion = !prefersReducedMotion();
-    const { STAGE_W, STAGE_H, CELL, GRID_X, GRID_Y, FLOOR_Y, TANK, upright } = geometry();
+    const { STAGE_W, STAGE_H, CELL, GRID_X, GRID_Y, FLOOR_Y, TANK, upright, k } = geometry();
     const TAP_X = TANK.x + 14;
     /** The tank's outlet pipe comes into the grid from the left at this height. */
     const OUTLET_Y = GRID_Y + 3 * CELL + CELL / 2;
@@ -119,7 +135,7 @@ export const rescue: GameScene = {
     /** Upright: the outlet leaves the tank low on its left wall, runs down the left edge, then into the grid. */
     const DOWN_X = 5;
     const EXIT_Y = TANK.y + TANK.h - 5;
-    const stage = new PixelStage(STAGE_W, STAGE_H, RESCUE.sceneLabel);
+    const stage = new PixelStage(STAGE_W, STAGE_H, RESCUE.sceneLabel, k);
     ctx.scenery.replaceChildren(stage.el);
     // The assistant's words stay over its own tank, from the tap down: never over the pipes being turned.
     const speech = new Speech(stage.el, STAGE_W, STAGE_H, { area: { x: TANK.x - 2, y: 0, w: TANK.w + 4, h: TANK.y + TANK.h + 2 } });
@@ -357,17 +373,20 @@ export const rescue: GameScene = {
       px(g, C.glassHi, TANK.x + 3, TANK.y + 4, 1, 22);
 
       // The tap above the tank, and its stream pouring in.
+      // The supply runs along the ceiling and drops to just over the tank, however high the room.
+      const tapY = TANK.y - 16;
       px(g, C.pipeLo, 0, 3, TAP_X + 4, 5);
       px(g, C.pipe, 0, 4, TAP_X + 3, 3);
-      px(g, C.pipe, TAP_X, 4, 5, 9);
-      px(g, C.pipeHi, TAP_X + 1, 4, 1, 9);
-      px(g, C.pipeLo, TAP_X - 1, 12, 7, 2);
-      px(g, C.rust, TAP_X - 2, 1, 9, 2); // handle
+      px(g, C.pipe, TAP_X, 4, 5, tapY + 9 - 4);
+      px(g, C.pipeHi, TAP_X + 1, 4, 1, tapY + 9 - 4);
+      px(g, C.pipeLo, TAP_X - 1, tapY + 12, 7, 2);
+      px(g, C.rust, TAP_X - 2, tapY + 1, 9, 2); // handle
 
       if (tapOn) {
         const wob = motion ? Math.floor(t / 90) % 2 : 0;
-        px(g, C.waterHi, TAP_X + 1 + wob, 14, 2, Math.max(0, surface - 14));
-        px(g, C.water, TAP_X + 2 - wob, 14, 1, Math.max(0, surface - 14));
+        const from = TANK.y - 2;
+        px(g, C.waterHi, TAP_X + 1 + wob, from, 2, Math.max(0, surface - from));
+        px(g, C.water, TAP_X + 2 - wob, from, 1, Math.max(0, surface - from));
       }
 
       // The outlet: from the tank wall into the first pipe of the grid.

@@ -33,13 +33,26 @@ export class PixelStage {
   readonly el: HTMLElement;
   readonly width: number;
   readonly height: number;
+  /**
+   * Where the scene's own drawing starts on the canvas, when the picture is wider and taller
+   * than the scene was drawn for (src/pixel/frame.ts). Scenes keep drawing in their own
+   * coordinates; buttons and drawing are both moved by this much, and the scene paints the
+   * extra room around itself at negative coordinates and past its own edge.
+   */
+  readonly origin: { readonly x: number; readonly y: number };
   readonly #g: CanvasRenderingContext2D;
   #frame = 0;
   #startedAt: number | undefined;
 
-  constructor(width: number, height: number, label: string) {
+  /**
+   * `k`: page pixels to one picture pixel, when the picture takes the computer's frame
+   * (src/pixel/frame.ts). Without it the picture takes whatever width the page gives it.
+   * `origin`: see above; nothing moves without it.
+   */
+  constructor(width: number, height: number, label: string, k?: number, origin = { x: 0, y: 0 }) {
     this.width = width;
     this.height = height;
+    this.origin = origin;
     const canvas = h('canvas', { class: 'scene__canvas', attrs: { role: 'img', 'aria-label': label } });
     canvas.width = width;
     canvas.height = height;
@@ -51,6 +64,11 @@ export class PixelStage {
     this.el.style.aspectRatio = `${width} / ${height}`;
     // The page sizes the picture by its height too (a phone on its side): it needs the shape.
     this.el.style.setProperty('--scene-ar', String(width / height));
+    if (k) {
+      // Whole page pixels to each picture pixel, and the border round it.
+      this.el.dataset.framed = '';
+      this.el.style.width = `${width * k + 6}px`;
+    }
   }
 
   /**
@@ -77,7 +95,9 @@ export class PixelStage {
       last = now;
       if (now - painted < FRAME_MS) return;
       painted = now;
+      this.#g.setTransform(1, 0, 0, 1, this.origin.x, this.origin.y);
       draw(this.#g, now - this.#startedAt - stood);
+      this.#g.setTransform(1, 0, 0, 1, 0, 0);
       if (!told) {
         told = true;
         this.#tellTheirColour();
@@ -186,8 +206,8 @@ export class PixelStage {
   }
 
   #place(el: HTMLElement, rect: Rect): void {
-    el.style.left = `${(rect.x / this.width) * 100}%`;
-    el.style.top = `${(rect.y / this.height) * 100}%`;
+    el.style.left = `${((rect.x + this.origin.x) / this.width) * 100}%`;
+    el.style.top = `${((rect.y + this.origin.y) / this.height) * 100}%`;
     el.style.width = `${(rect.w / this.width) * 100}%`;
     el.style.height = `${(rect.h / this.height) * 100}%`;
   }

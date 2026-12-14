@@ -505,6 +505,7 @@ export function createPc(win: HTMLElement): HTMLElement {
     // The pixel scenes take the same width, so stepping from one surface to the other is not a
     // change of size. It goes on the document, because a scenery scene is not inside the frame.
     document.documentElement.style.setProperty('--surface-w', `${L.win.width}px`);
+    frameSize = { w: Math.round(L.w * s), h: Math.round(L.h * s), mode: L.mode };
     // The minimised window's tab: as tall as the painted Start button, the same gap under it.
     set('--pc-start-h', css((L.paper.bar - 3) * L.paper.zoom));
     set('--pc-start-gap', css(L.paper.zoom));
@@ -606,6 +607,14 @@ export function createPc(win: HTMLElement): HTMLElement {
   // The frame is put on the page after this returns.
   requestAnimationFrame(wake);
   return pc;
+}
+
+/** The computer's frame as last laid out, in CSS pixels inside its border. */
+let frameSize: { w: number; h: number; mode: string } | undefined;
+
+/** The size of the computer's frame: the picture scenes take the same one (src/pixel/frame.ts). */
+export function pcFrame(): { w: number; h: number; mode: string } | undefined {
+  return frameSize;
 }
 
 /**

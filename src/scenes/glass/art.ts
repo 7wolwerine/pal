@@ -105,8 +105,24 @@ function drawGlass(g: G, x: number, top: number, rot: number, sx: number, sy: nu
 const WINE = '#f2c14e';
 const FOAM = '#fff3c4';
 
-export function paintGlassScene(g: G, t: number, glass: GlassState, motion: boolean, hero: HeroState, shine = false): void {
-  paintRoom(g);
+/** The whole canvas in the room's coordinates; a computer's frame shows more room than 100 × 60. */
+export interface View {
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+  readonly h: number;
+}
+
+export function paintGlassScene(
+  g: G,
+  t: number,
+  glass: GlassState,
+  motion: boolean,
+  hero: HeroState,
+  shine = false,
+  view: View = { x: 0, y: 0, w: STAGE_W, h: STAGE_H },
+): void {
+  paintRoom(g, view, motion ? t : 0);
   paintMirror(g, t, motion, hero);
   if (glass.kind === 'table') {
     drawGlass(g, TABLE_SPOT[0] + GLASS_W / 2, TABLE_SPOT[1], 0, 1, 1, true);
@@ -199,20 +215,27 @@ function paintMirror(g: G, t: number, motion: boolean, hero: HeroState): void {
   }
 }
 
-function paintRoom(g: G): void {
-  px(g, '#2d2747', 0, 0, STAGE_W, WALL_Y);
-  for (let i = 0; i < 14; i++) px(g, '#5a5080', (i * 37) % STAGE_W, 12 + ((i * 23) % (WALL_Y - 16)), 1, 1);
-  // A party garland.
-  px(g, '#8a7aa8', 0, 5, STAGE_W, 1);
-  for (let x = 0; x < STAGE_W; x += 10) {
-    const colour = ['#ff9ec7', '#ffd75e', '#7ec8f0', '#9fd49a'][(x / 10) % 4] ?? '#ff9ec7';
-    const y = 5 + Math.round(3 * Math.sin((x / STAGE_W) * Math.PI * 3));
+function paintRoom(g: G, v: View, t: number): void {
+  const right = v.x + v.w;
+  px(g, '#2d2747', v.x, v.y, v.w, WALL_Y - v.y);
+  const specks = Math.round((14 * v.w * (WALL_Y - v.y)) / (STAGE_W * WALL_Y));
+  for (let i = 0; i < specks; i++) px(g, '#5a5080', v.x + ((i * 37) % v.w), v.y + 12 + ((i * 23) % (WALL_Y - 16 - v.y)), 1, 1);
+  // A skirting board along the wall, as long as the room is wide.
+  px(g, '#3a3258', v.x, WALL_Y - 3, v.w, 3);
+  // A party garland along the top of the wall.
+  const top = v.y + 5;
+  px(g, '#8a7aa8', v.x, top, v.w, 1);
+  for (let x = 10 * Math.floor(v.x / 10); x < right; x += 10) {
+    const colour = ['#ff9ec7', '#ffd75e', '#7ec8f0', '#9fd49a'][(((x / 10) % 4) + 4) % 4] ?? '#ff9ec7';
+    const y = top + Math.round(3 * Math.sin((x / STAGE_W) * Math.PI * 3));
     px(g, colour, x + 2, y, 5, 3);
     px(g, colour, x + 3, y + 3, 3, 2);
   }
   // The floor.
-  px(g, '#5c4a6e', 0, WALL_Y, STAGE_W, STAGE_H - WALL_Y);
-  px(g, '#6d5a82', 0, WALL_Y, STAGE_W, 1);
+  px(g, '#5c4a6e', v.x, WALL_Y, v.w, v.y + v.h - WALL_Y);
+  px(g, '#6d5a82', v.x, WALL_Y, v.w, 1);
+  for (let x = 16 * Math.floor(v.x / 16); x < right; x += 16) px(g, '#54435f', x, WALL_Y + 1, 1, v.y + v.h - WALL_Y - 1);
+  if (v.w > STAGE_W) paintParty(g, v, t);
   // The little table, standing back by the wall, with a bottle beside the glass.
   const feet = WALL_Y + 6;
   px(g, '#8a5a3b', TABLE_X, TABLE_Y, TABLE_R - TABLE_X, 3);
@@ -226,6 +249,72 @@ function paintRoom(g: G): void {
   px(g, '#ffd75e', 75, TABLE_Y - 12, 2, 1);
   px(g, '#ffd75e', 74, TABLE_Y - 6, 4, 2);
   px(g, '#7fd18a', 74, TABLE_Y - 8, 1, 6);
+}
+
+/**
+ * The rest of the party room, where a computer's frame shows it: a night window over the mirror,
+ * balloons tied by the wall on the left, a lamp and a pile of presents on the right. All of it
+ * stands back by the wall, clear of the character's walk between the mirror and the table.
+ */
+function paintParty(g: G, v: View, t: number): void {
+  // The window, with the night and a few stars.
+  const wx = 30;
+  const wy = Math.max(v.y + 14, -30);
+  px(g, '#4a3f6a', wx - 2, wy - 2, 30, 24);
+  px(g, '#151233', wx, wy, 26, 20);
+  px(g, '#1f1a46', wx, wy + 12, 26, 8);
+  for (let i = 0; i < 7; i++) px(g, '#e8ecf6', wx + 2 + ((i * 11) % 22), wy + 2 + ((i * 7) % 14), 1, 1);
+  px(g, '#f3f0dc', wx + 18, wy + 3, 3, 3);
+  px(g, '#4a3f6a', wx + 12, wy, 2, 20);
+  px(g, '#4a3f6a', wx, wy + 9, 26, 2);
+  px(g, '#6d5a82', wx - 3, wy + 20, 32, 2);
+
+  // Balloons on strings, tied down by the wall, swaying a little.
+  const balloons = [
+    [-12, -8, '#ff9ec7'],
+    [-22, -16, '#7ec8f0'],
+    [-32, -4, '#ffd75e'],
+    [-42, -12, '#9fd49a'],
+  ] as const;
+  for (const [bx, by, colour] of balloons) {
+    if (bx + 6 < v.x) continue;
+    const sway = Math.round(Math.sin(t / 900 + bx) * 1);
+    const x = bx + sway;
+    const y = Math.max(v.y + 12, by);
+    for (let row = y + 9; row < WALL_Y - 1; row += 2) px(g, '#b8a8d0', bx + 2 + (row % 4 === 0 ? 0 : sway), row, 1, 1);
+    px(g, colour, x, y + 1, 6, 6);
+    px(g, colour, x + 1, y, 4, 8);
+    px(g, '#ffffff', x + 1, y + 1, 1, 2);
+    px(g, colour, x + 2, y + 8, 2, 1);
+  }
+
+  // A floor lamp, its shade glowing.
+  const lx = 112;
+  if (lx < v.x + v.w) {
+    // Its light, spreading down from the shade onto the wall.
+    g.globalAlpha = 0.1;
+    for (let row = 0; row < 14; row++) px(g, '#ffd98a', lx - 4 - Math.floor(row / 2), WALL_Y - 26 + row, 14 + row, 1);
+    g.globalAlpha = 1;
+    px(g, '#3a3258', lx + 2, WALL_Y - 26, 2, 30);
+    px(g, '#3a3258', lx - 1, WALL_Y + 3, 8, 2);
+    px(g, '#ffd98a', lx - 3, WALL_Y - 34, 12, 8);
+    px(g, '#f2c14e', lx - 4, WALL_Y - 27, 14, 1);
+  }
+
+  // Presents, piled by the wall.
+  const gifts = [
+    [124, 9, 8, '#ff9ec7', '#ffd75e'],
+    [134, 11, 10, '#7ec8f0', '#ff9ec7'],
+    [127, 7, 6, '#9fd49a', '#ffffff'],
+  ] as const;
+  for (const [gx, gw, gh, colour, ribbon] of gifts) {
+    if (gx > v.x + v.w) continue;
+    const y = gx === 127 ? WALL_Y + 4 - 8 - gh : WALL_Y + 4 - gh;
+    px(g, colour, gx, y, gw, gh);
+    px(g, ribbon, gx + Math.floor(gw / 2), y, 1, gh);
+    px(g, ribbon, gx, y + Math.floor(gh / 2), gw, 1);
+    px(g, ribbon, gx + Math.floor(gw / 2) - 1, y - 1, 3, 1);
+  }
 }
 
 /** The water: an honest fall, then it shatters like glass on the floor. */

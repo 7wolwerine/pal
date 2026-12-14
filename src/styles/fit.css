@@ -872,3 +872,20 @@
 .pc[data-mode='short'] .pc__screen .win__body > .pal.pal--slim .pal__bubble::before {
   display: none;
 }
+
+/* ---------- a picture scene in the computer's frame (src/pixel/frame.ts) ----------
+   Its width is set on it in whole page pixels per picture pixel; the box around it lets it have
+   that width rather than the PAL window's. Words in it grow with the bigger pixels. */
+.scenery:has(> .scene[data-framed]) {
+  width: auto;
+  max-width: 100%;
+}
+
+.scenery > .scene[data-framed] {
+  max-width: 100%;
+  margin-inline: auto;
+}
+
+.scenery > .scene[data-framed] .say {
+  font-size: clamp(14px, calc(1.1cqw + 4px), 21px);
+}
