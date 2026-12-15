@@ -623,9 +623,9 @@
      its own clamp. On a phone the picture is the whole screen, so the bubble takes its size
      from that — a little more room above and below the line while it is at it. */
   body:not(.on-pc) .say {
-    /* Narrower than the picture, so a line breaks instead of running the width of the phone:
-       what it loses sideways it gains in height, which is where there is room to spare. */
-    max-width: min(52%, 205px);
+    /* Narrower than the picture, so a line breaks instead of running the width of the phone,
+       but wide enough that the longest lines take three rows, not four or five. */
+    max-width: min(60%, 235px);
     font-size: clamp(15px, 4vw, 19px);
   }
 
