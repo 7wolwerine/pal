@@ -8,8 +8,10 @@ import { h, prefersReducedMotion, sleep } from '../../ui/dom.ts';
 import { Speech, readMs } from '../../ui/speech.ts';
 import { sprite, type SpriteId } from '../../ui/sprites.ts';
 import { framed } from '../../pixel/frame.ts';
+import { isUpright, uprightRatio } from '../../ui/upright.ts';
 import { CAVE_RECT, GROUND_Y, HUT_RECT, SPOT, STAGE_H, STAGE_W, paintShelter, paintTwinkle } from './art.ts';
-import { FLOOR_Y, INSIDE_RECTS, INSIDE_SPOT, paintInside, paintWorn, type Flop } from './inside.ts';
+import { FLOOR_Y, INSIDE_RECTS, INSIDE_SPOT, insideRect, paintInside, paintWorn, type Flop } from './inside.ts';
+import { tallLayout } from './layout.ts';
 import { ShelterModel } from './model.ts';
 
 const SCENE = 'shelter';
@@ -33,8 +35,15 @@ export const shelter: GameScene = {
   surface: 'scenery',
   mount(ctx, done) {
     const motion = !prefersReducedMotion();
-    // In a computer's frame: more sky, more snow and more wall round the same hut and cave.
-    const frame = framed(STAGE_W, STAGE_H, 0.3);
+    // In a computer's frame: more sky, more snow and more wall round the same hut and cave. On a
+    // phone held upright it is laid out again, tall: see layout.ts.
+    const tall = isUpright() ? tallLayout(uprightRatio()) : undefined;
+    const frame = tall
+      ? { w: tall.w, h: tall.h, k: undefined, origin: { x: 0, y: 0 }, view: { x: 0, y: 0, w: tall.w, h: tall.h } }
+      : framed(STAGE_W, STAGE_H, 0.3);
+    const hutRect = tall?.hutRect ?? HUT_RECT;
+    const caveRect = tall?.caveRect ?? CAVE_RECT;
+    const wide = tall?.w ?? STAGE_W;
     const stage = new PixelStage(frame.w, frame.h, SHELTER.sceneLabel, frame.k, frame.origin);
     ctx.scenery.replaceChildren(stage.el);
     // Outside it stands between the hut and the cave, so close that its words cannot miss them both:
@@ -47,8 +56,10 @@ export const shelter: GameScene = {
 
     let alive = true;
     let model: ShelterModel | undefined;
-    let x: number = SPOT.start;
-    let walk: { from: number; to: number; at: number; ms: number } | undefined;
+    let x: number = tall?.start.x ?? SPOT.start;
+    /** The line its feet are on outside: one line when wide; upright the path climbs to the cave. */
+    let y: number = tall?.start.ground ?? GROUND_Y;
+    let walk: { from: { x: number; y: number }; to: { x: number; y: number }; at: number; ms: number } | undefined;
     let warmth = 0;
     let flop: Flop | undefined;
     let knock: { id: TaskId; at: number } | undefined;
@@ -61,7 +72,7 @@ export const shelter: GameScene = {
     let lastSick = 0;
     let sickLine = 0;
 
-    const ground = (): number => (inside ? FLOOR_Y : GROUND_Y);
+    const ground = (): number => (inside && model ? (tall?.inside[model.path].ground ?? FLOOR_Y) : y);
     const head = (): { x: number; y: number } => ({ x: x + SIZE / 2, y: ground() - SIZE });
     const say = (text: string, tap = false): Promise<void> => speech.say(text, head, { who: 'pal', tap });
     const acted = (): void => {
@@ -70,12 +81,12 @@ export const shelter: GameScene = {
 
     void say(SHELTER.cold(masculine));
 
-    const hut = stage.hotspot(HUT_RECT, SHELTER.hutLabel, () => choose('hut'));
-    const cave = stage.hotspot(CAVE_RECT, SHELTER.caveLabel, () => choose('cave'));
+    const hut = stage.hotspot(hutRect, SHELTER.hutLabel, () => choose('hut'));
+    const cave = stage.hotspot(caveRect, SHELTER.caveLabel, () => choose('cave'));
 
     const taskSpots = new Map<TaskId, HTMLButtonElement>();
     for (const id of Object.keys(INSIDE_RECTS) as TaskId[]) {
-      const spot = stage.hotspot(INSIDE_RECTS[id], SHELTER.tasks[id].label, () => onTask(id));
+      const spot = stage.hotspot(insideRect(id, tall), SHELTER.tasks[id].label, () => onTask(id));
       spot.hidden = true;
       taskSpots.set(id, spot);
     }
@@ -93,8 +104,8 @@ export const shelter: GameScene = {
       ctx.witness.record({ scene: SCENE, kind: 'shelter', data: { path } });
       audio.click(72, 0.3);
       void say(SHELTER.chose[path]);
-      const to = SPOT[path];
-      walk = { from: x, to, at: now, ms: Math.abs(to - x) / WALK_PX_PER_MS };
+      const to = tall ? { x: tall.spots[path].x, y: tall.spots[path].ground } : { x: SPOT[path], y };
+      walk = { from: { x, y }, to, at: now, ms: Math.hypot(to.x - x, to.y - y) / WALK_PX_PER_MS };
       // A short walk to the cave must not take the line away with it: inside, a new one starts.
       await sleep(Math.max(walk.ms + 200, readMs(SHELTER.chose[path])));
       if (!alive) return;
@@ -104,11 +115,16 @@ export const shelter: GameScene = {
       if (!alive) return;
       inside = true;
       walk = undefined;
-      x = INSIDE_SPOT[path];
+      x = tall?.inside[path].x ?? INSIDE_SPOT[path];
       lastSick = now;
       stage.el.classList.remove('shelter--enter');
       // Inside, its words keep to the bare wall over its head, clear of every job in the room.
-      speech.setArea({ x: path === 'hut' ? 66 : 60, y: frame.view.y, w: 56, h: FLOOR_Y - frame.view.y });
+      // Upright the jobs stand against the back wall and on the floor in front; its words go over its head.
+      speech.setArea(
+        tall
+          ? { x: 0, y: 0, w: tall.w, h: tall.inside[path].ground }
+          : { x: path === 'hut' ? 66 : 60, y: frame.view.y, w: 56, h: FLOOR_Y - frame.view.y },
+      );
       void say(SHELTER.arrived[path]);
       refreshSpots();
     }
@@ -132,13 +148,13 @@ export const shelter: GameScene = {
     function openMenu(id: TaskId): void {
       menu?.remove();
       const task = SHELTER.tasks[id];
-      const r = INSIDE_RECTS[id];
+      const r = insideRect(id, tall);
       const options = [
         { text: task.good, good: true },
         { text: task.silly, good: false },
       ];
       if (Math.random() < 0.5) options.reverse();
-      const box = stage.choices({ x: Math.max(2, Math.min(STAGE_W - 52, r.x + r.w / 2 - 25)), y: Math.max(2, r.y - 16), w: 50, h: 14 }, 'shelter__menu');
+      const box = stage.choices({ x: Math.max(2, Math.min(wide - 52, r.x + r.w / 2 - 25)), y: Math.max(2, r.y - 16), w: 50, h: 14 }, 'shelter__menu');
       for (const option of options) {
         box.append(
           h('button', {
@@ -283,13 +299,14 @@ export const shelter: GameScene = {
       now = t;
       if (walk) {
         const u = Math.min(1, (t - walk.at) / walk.ms);
-        x = walk.from + (walk.to - walk.from) * u;
+        x = walk.from.x + (walk.to.x - walk.from.x) * u;
+        y = walk.from.y + (walk.to.y - walk.from.y) * u;
         if (u >= 1) walk = undefined;
       }
       const target = model ? model.warmth : 0;
       warmth += (target - warmth) * 0.05;
-      if (inside && model) paintInside(g, t, { path: model.path, model, warmth, flop, knock, motion, view: frame.view });
-      else paintShelter(g, t, { model, warmth, done: finished, motion, view: frame.view });
+      if (inside && model) paintInside(g, t, { path: model.path, model, warmth, flop, knock, motion, view: frame.view, tall });
+      else paintShelter(g, t, { model, warmth, done: finished, motion, view: frame.view, tall });
       // Cold and sick until it is warm: every so often the assistant says how bad it is.
       if (inside && !finished && !menu && t - lastSick > SICK_EVERY_MS && !speech.waiting) {
         lastSick = t;
@@ -323,12 +340,12 @@ export const shelter: GameScene = {
       // Hints when nothing happens for a while.
       if (motion && t - actedAt > HINT_AFTER_MS && !finished && !menu) {
         if (!model) {
-          paintTwinkle(g, HUT_RECT.x + 30, HUT_RECT.y + 4, t);
-          paintTwinkle(g, CAVE_RECT.x + 32, CAVE_RECT.y + 8, t + 700);
+          paintTwinkle(g, hutRect.x + 30, hutRect.y + 4, t);
+          paintTwinkle(g, caveRect.x + 32, caveRect.y + 8, t + 700);
         } else {
           const next = model.jobs.find((j) => model?.available(j.id));
           if (next) {
-            const r = INSIDE_RECTS[next.id];
+            const r = insideRect(next.id, tall);
             paintTwinkle(g, r.x + r.w / 2, r.y + 2, t);
           }
         }

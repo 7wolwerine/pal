@@ -2,6 +2,7 @@ import type { ShelterPath } from '../../content/shelter.ts';
 import type { View } from '../../pixel/frame.ts';
 import { px, type Rect } from '../../pixel/stage.ts';
 import { mix, type ShelterModel } from './model.ts';
+import type { Tall } from './layout.ts';
 
 type G = CanvasRenderingContext2D;
 
@@ -29,9 +30,15 @@ export interface ShelterLook {
   readonly done: boolean;
   readonly motion: boolean;
   readonly view?: View;
+  /** Upright on a phone: laid out tall (see layout.ts). */
+  readonly tall?: Tall;
 }
 
 export function paintShelter(g: G, t: number, s: ShelterLook): void {
+  if (s.tall) {
+    paintShelterTall(g, t, s, s.tall);
+    return;
+  }
   const w = s.warmth;
   const c = (k: keyof typeof COLD): string => mix(COLD[k], WARM[k], w * 0.6);
   const time = s.motion ? t : 0;
@@ -76,6 +83,87 @@ export function paintShelter(g: G, t: number, s: ShelterLook): void {
     const f = SNOW[i];
     if (!f) continue;
     px(g, '#ffffff', v.x + ((f.x + time * f.v * 1.5) % v.w), v.y + ((f.y + time * f.v * 2.4) % v.h), 1, 1);
+  }
+}
+
+/**
+ * The shelter upright: a tall night sky with far mountains, the rock with the cave high on the
+ * right, the hut low on the left, and a trodden path forking up to each through deep snow.
+ */
+function paintShelterTall(g: G, t: number, s: ShelterLook, L: Tall): void {
+  const w = s.warmth;
+  const c = (k: keyof typeof COLD): string => mix(COLD[k], WARM[k], w * 0.6);
+  const time = s.motion ? t : 0;
+  const path: ShelterPath | undefined = s.model?.path;
+  const doneOf = (id: string): number => {
+    if (!s.model) return 0;
+    const j = s.model.jobs.find((x) => x.id === id);
+    return j ? j.done / j.knocks : 0;
+  };
+  const snow = L.snowY;
+
+  // Sky, stars, the moon, and a range of far mountains along the bottom of the sky.
+  px(g, c('sky'), 0, 0, L.w, snow);
+  px(g, c('skyLow'), 0, snow - 40, L.w, 40);
+  for (let i = 0; i < 40; i++) {
+    if ((i * 13 + Math.floor(time / 900)) % 7 === 0) continue;
+    px(g, '#e8ecf6', (i * 41) % L.w, (i * 17) % Math.max(1, snow - 44), 1, 1);
+  }
+  paintCrescent(g, L.moon.x, L.moon.y, c('sky'));
+  const far = mix(c('skyLow'), c('sky'), 0.45);
+  for (let x = 0; x < L.w; x++) {
+    const peak = snow - 30 + Math.round(6 * Math.sin(x / 13) + 4 * Math.sin(x / 5.3 + 1) + 2 * Math.sin(x / 2.7));
+    px(g, far, x, peak, 1, snow - peak);
+    if (peak < snow - 32) px(g, '#c9d3e4', x, peak, 1, 2);
+  }
+
+  // Deep snow, with drifts.
+  px(g, c('snow'), 0, snow, L.w, L.h - snow);
+  px(g, c('snowShade'), 0, snow, L.w, 1);
+  for (let i = 0; i < 16; i++) px(g, c('snowShade'), (i * 53) % L.w, snow + 6 + ((i * 29) % (L.h - snow - 8)), 6, 1);
+  paintPine(g, 8, snow + 8, 26, c('snow'));
+  paintPine(g, L.w - 7, L.h - 4, 34, c('snow'));
+
+  // The trodden path: up from where the assistant stands, forking to the hut door and the cave.
+  const from = { x: L.start.x + 12, y: L.start.ground };
+  const fork = { x: from.x, y: from.y - 12 };
+  const toHut = { x: L.hut.x + 44, y: L.spots.hut.ground };
+  const toCave = { x: L.cave.x + 131, y: L.spots.cave.ground };
+  for (const [a, b] of [[from, fork], [fork, toHut], [fork, toCave]] as const) {
+    const steps = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 3);
+    for (let i = 0; i <= steps; i++) {
+      const x = Math.round(a.x + ((b.x - a.x) * i) / steps);
+      const y = Math.round(a.y + ((b.y - a.y) * i) / steps);
+      px(g, c('snowShade'), x - 3, y - 1, 7, 2);
+      if (i % 2 === 0) px(g, '#9eabc0', x - 1 + (i % 4 === 0 ? -2 : 2), y - 1, 2, 1);
+    }
+  }
+
+  // The rock and cave first, then the hut in front of its foot. Upright the rock stands alone, so
+  // its left side slopes down to the snow instead of ending in a straight cut.
+  const rock = mix(COLD.rock, WARM.rock, w * 0.6);
+  const foot = L.cave.y + GROUND_Y;
+  const edge = L.cave.x + 98;
+  for (let i = 0; i < 16; i++) {
+    const tall = Math.round(i * 2.4);
+    px(g, rock, edge - 16 + i, foot - tall, 1, tall);
+    if (i % 3 === 0) px(g, '#e3eaf3', edge - 16 + i, foot - tall - 1, 3, 1);
+  }
+  g.save();
+  g.translate(L.cave.x, L.cave.y);
+  paintCave(g, time, s, path === 'cave', doneOf, L.w - L.cave.x);
+  g.restore();
+  g.save();
+  g.translate(L.hut.x, L.hut.y);
+  paintHut(g, time, s, path === 'hut', doneOf);
+  g.restore();
+
+  // Snow falling, thinning out as it warms up.
+  const flakes = Math.min(SNOW.length, Math.round(140 * Math.max(0.15, 1 - w)));
+  for (let i = 0; i < flakes; i++) {
+    const f = SNOW[i];
+    if (!f) continue;
+    px(g, '#ffffff', (f.x + time * f.v * 1.5) % L.w, (f.y + time * f.v * 2.4) % L.h, 1, 1);
   }
 }
 

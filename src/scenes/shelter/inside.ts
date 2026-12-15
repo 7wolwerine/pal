@@ -2,6 +2,7 @@ import type { ShelterPath, TaskId } from '../../content/shelter.ts';
 import { px, type Rect } from '../../pixel/stage.ts';
 import { mix, type ShelterModel } from './model.ts';
 import type { View } from '../../pixel/frame.ts';
+import type { Shift, Tall } from './layout.ts';
 
 type G = CanvasRenderingContext2D;
 
@@ -39,6 +40,26 @@ export interface InsideLook {
   readonly motion: boolean;
   /** The whole canvas, in the room's coordinates: the walls and floor reach its edges. */
   readonly view?: View;
+  /** Upright on a phone: the room laid out tall, every job moved to its place in it. */
+  readonly tall?: Tall;
+}
+
+const STILL: Shift = { x: 0, y: 0 };
+
+/** Draws one thing of the room where the tall layout puts it (where it was drawn, when wide). */
+function placed(g: G, s: { tall?: Tall }, id: TaskId | 'window', draw: (moved: Shift) => void): void {
+  const moved = s.tall?.shift[id] ?? STILL;
+  g.save();
+  g.translate(moved.x, moved.y);
+  draw(moved);
+  g.restore();
+}
+
+/** Where a job is in the room as shown: its place in the tall room upright, else as drawn. */
+export function insideRect(id: TaskId, tall?: Tall): Rect {
+  const r = INSIDE_RECTS[id];
+  const moved = tall?.shift[id] ?? STILL;
+  return { x: r.x + moved.x, y: r.y + moved.y, w: r.w, h: r.h };
 }
 
 /** Snowflakes of the blizzard outside; it never stops. */
@@ -61,8 +82,15 @@ export function paintInside(g: G, t: number, s: InsideLook): void {
     px(g, '#ffb36b', v.x, v.y, v.w, v.h);
     g.globalAlpha = 1;
   }
-  if (s.flop) paintFlop(g, t, s.flop);
-  if (s.knock && s.motion && t - s.knock.at < 300) paintChips(g, t, s.knock);
+  const { flop, knock, tall } = s;
+  if (flop && flop.id === 'fur' && tall) {
+    // The backpack bounces on the assistant's head, wherever the assistant stands.
+    g.save();
+    g.translate(tall.inside.cave.x - INSIDE_SPOT.cave, tall.inside.cave.ground - FLOOR_Y);
+    paintFlop(g, t, flop);
+    g.restore();
+  } else if (flop) placed(g, s, flop.id, () => paintFlop(g, t, flop));
+  if (knock && s.motion && t - knock.at < 300) placed(g, s, knock.id, () => paintChips(g, t, knock));
 }
 
 /** The blizzard seen through an opening (x, y, w, h): dark sky, heavy slanting snow. Never stops. */
@@ -96,77 +124,90 @@ function paintHut(g: G, t: number, s: InsideLook, doneOf: (id: TaskId) => number
   const woodHi = mix('#7d573f', '#a8744a', s.warmth);
   const woodLo = '#4a3124';
   const bottom = v.y + v.h;
+  // Where the back wall meets the floor: lower down the tall room upright, which has a floor in front.
+  const floor = s.tall?.back ?? FLOOR_Y;
   // plank walls and floor, out to the picture's edges
-  px(g, woodLo, v.x, v.y, v.w, FLOOR_Y - v.y);
-  for (let y = 1 + 6 * Math.floor((v.y - 1) / 6); y < FLOOR_Y; y += 6) {
-    px(g, wood, v.x, y, v.w, Math.min(5, FLOOR_Y - y));
+  px(g, woodLo, v.x, v.y, v.w, floor - v.y);
+  for (let y = 1 + 6 * Math.floor((v.y - 1) / 6); y < floor; y += 6) {
+    px(g, wood, v.x, y, v.w, Math.min(5, floor - y));
     px(g, woodHi, v.x, y, v.w, 1);
   }
-  px(g, '#5a3d2c', v.x, FLOOR_Y, v.w, bottom - FLOOR_Y);
-  for (let x = 14 * Math.floor(v.x / 14); x < v.x + v.w; x += 14) px(g, '#4a3124', x, FLOOR_Y, 1, bottom - FLOOR_Y);
-  px(g, '#3b281e', v.x, FLOOR_Y, v.w, 1);
+  px(g, '#5a3d2c', v.x, floor, v.w, bottom - floor);
+  for (let x = 14 * Math.floor(v.x / 14); x < v.x + v.w; x += 14) px(g, '#4a3124', x, floor, 1, bottom - floor);
+  px(g, '#3b281e', v.x, floor, v.w, 1);
+  // Boards across the floor in front, upright, so it reads as a floor and not more wall.
+  if (s.tall) for (let y = floor + 9; y < bottom; y += 11) px(g, '#4a3124', v.x, y, v.w, 1);
   // a beam under the roof, where the picture is tall enough to show it
-  if (v.y < -4) {
+  if (v.y < -4 || s.tall) {
     px(g, '#3b281e', v.x, v.y + 2, v.w, 5);
     px(g, '#5a3d2c', v.x, v.y + 2, v.w, 1);
   }
 
   // the window, with the storm outside
-  px(g, woodLo, 8, 16, 30, 26);
-  paintStorm(g, t, 10, 18, 26, 22);
-  px(g, woodLo, 22, 18, 2, 22);
-  px(g, woodLo, 10, 28, 26, 2);
-  px(g, '#e3eaf3', 9, 40, 28, 2);
+  placed(g, s, 'window', () => {
+    px(g, woodLo, 8, 16, 30, 26);
+    paintStorm(g, t, 10, 18, 26, 22);
+    px(g, woodLo, 22, 18, 2, 22);
+    px(g, woodLo, 10, 28, 26, 2);
+    px(g, '#e3eaf3', 9, 40, 28, 2);
+  });
 
   // the stove with its pipe; cold grey, then a fire in its window
   const stove = doneOf('stove');
   const r = INSIDE_RECTS.stove;
-  px(g, '#3b3f48', r.x + 10, v.y, 6, r.y + 2 - v.y);
-  px(g, '#3b3f48', r.x + 2, r.y + 6, 22, 34);
-  px(g, '#5b6470', r.x + 3, r.y + 7, 20, 32);
-  px(g, '#2a2d34', r.x + 7, r.y + 18, 12, 10);
-  if (stove > 0) {
-    const f = s.motion ? Math.floor(t / 110) % 3 : 0;
-    g.globalAlpha = Math.min(1, stove + 0.2);
-    px(g, '#e24b2a', r.x + 8, r.y + 22 - f, 10, 6 + f);
-    px(g, '#ffb33a', r.x + 10, r.y + 24 - f, 6, 4 + f);
-    g.globalAlpha = 1;
-  }
-  px(g, '#3b3f48', r.x + 4, FLOOR_Y - 2, 4, 2);
-  px(g, '#3b3f48', r.x + 18, FLOOR_Y - 2, 4, 2);
+  placed(g, s, 'stove', (moved) => {
+    // the pipe goes up to the ceiling, wherever the stove has been moved to
+    px(g, '#3b3f48', r.x + 10, v.y - moved.y, 6, r.y + 2 - v.y + moved.y);
+    px(g, '#3b3f48', r.x + 2, r.y + 6, 22, 34);
+    px(g, '#5b6470', r.x + 3, r.y + 7, 20, 32);
+    px(g, '#2a2d34', r.x + 7, r.y + 18, 12, 10);
+    if (stove > 0) {
+      const f = s.motion ? Math.floor(t / 110) % 3 : 0;
+      g.globalAlpha = Math.min(1, stove + 0.2);
+      px(g, '#e24b2a', r.x + 8, r.y + 22 - f, 10, 6 + f);
+      px(g, '#ffb33a', r.x + 10, r.y + 24 - f, 6, 4 + f);
+      g.globalAlpha = 1;
+    }
+    px(g, '#3b3f48', r.x + 4, FLOOR_Y - 2, 4, 2);
+    px(g, '#3b3f48', r.x + 18, FLOOR_Y - 2, 4, 2);
+  });
 
   // the old chest; open with a red sweater once the dry clothes are found
   const chest = doneOf('chest');
   const c = INSIDE_RECTS.chest;
-  px(g, '#5a3a24', c.x, c.y + 6, c.w, c.h - 6);
-  px(g, '#7a5232', c.x + 1, c.y + 7, c.w - 2, c.h - 8);
-  px(g, '#9aa3ad', c.x + 4, c.y + 6, 2, c.h - 6);
-  px(g, '#9aa3ad', c.x + c.w - 6, c.y + 6, 2, c.h - 6);
-  if (chest >= 1) {
-    px(g, '#4a2f1d', c.x, c.y, c.w, 3);
-    px(g, '#d9483f', c.x + 6, c.y + 3, 16, 5);
-    px(g, '#f07a6e', c.x + 6, c.y + 3, 16, 1);
-  } else {
-    const lift = Math.round(chest * 4);
-    px(g, '#6a4429', c.x - 1, c.y + 3 - lift, c.w + 2, 4);
-    px(g, '#ffd23f', c.x + c.w / 2 - 1, c.y + 6, 2, 2);
-  }
+  placed(g, s, 'chest', () => {
+    px(g, '#5a3a24', c.x, c.y + 6, c.w, c.h - 6);
+    px(g, '#7a5232', c.x + 1, c.y + 7, c.w - 2, c.h - 8);
+    px(g, '#9aa3ad', c.x + 4, c.y + 6, 2, c.h - 6);
+    px(g, '#9aa3ad', c.x + c.w - 6, c.y + 6, 2, c.h - 6);
+    if (chest >= 1) {
+      px(g, '#4a2f1d', c.x, c.y, c.w, 3);
+      px(g, '#d9483f', c.x + 6, c.y + 3, 16, 5);
+      px(g, '#f07a6e', c.x + 6, c.y + 3, 16, 1);
+    } else {
+      const lift = Math.round(chest * 4);
+      px(g, '#6a4429', c.x - 1, c.y + 3 - lift, c.w + 2, 4);
+      px(g, '#ffd23f', c.x + c.w / 2 - 1, c.y + 6, 2, 2);
+    }
+  });
 
   // the door: banging in the wind, letting the storm in; then shut and barred
   const door = doneOf('door');
   const d = INSIDE_RECTS.door;
-  px(g, woodLo, d.x - 2, d.y - 2, d.w + 4, d.h + 2);
-  paintStorm(g, t, d.x, d.y, d.w, d.h);
-  const swing = door >= 1 ? 0 : (1 - door) * (0.55 + (s.motion ? 0.35 * Math.sin(t / 260) : 0));
-  const leafW = Math.max(3, Math.round(d.w * (1 - swing)));
-  px(g, '#6a4429', d.x, d.y, leafW, d.h);
-  for (let y = d.y + 4; y < d.y + d.h; y += 8) px(g, '#5a3a24', d.x, y, leafW, 1);
-  if (door >= 1) {
-    px(g, '#4a2f1d', d.x - 3, d.y + 22, d.w + 6, 4);
-    px(g, '#7a5232', d.x - 3, d.y + 22, d.w + 6, 1);
-  } else {
-    paintDrift(g, t, d.x, d.y + 6, 1 - door);
-  }
+  placed(g, s, 'door', () => {
+    px(g, woodLo, d.x - 2, d.y - 2, d.w + 4, d.h + 2);
+    paintStorm(g, t, d.x, d.y, d.w, d.h);
+    const swing = door >= 1 ? 0 : (1 - door) * (0.55 + (s.motion ? 0.35 * Math.sin(t / 260) : 0));
+    const leafW = Math.max(3, Math.round(d.w * (1 - swing)));
+    px(g, '#6a4429', d.x, d.y, leafW, d.h);
+    for (let y = d.y + 4; y < d.y + d.h; y += 8) px(g, '#5a3a24', d.x, y, leafW, 1);
+    if (door >= 1) {
+      px(g, '#4a2f1d', d.x - 3, d.y + 22, d.w + 6, 4);
+      px(g, '#7a5232', d.x - 3, d.y + 22, d.w + 6, 1);
+    } else {
+      paintDrift(g, t, d.x, d.y + 6, 1 - door);
+    }
+  });
 
   // frost on the walls while it is cold
   if (cold > 0.3) {
@@ -180,61 +221,82 @@ function paintHut(g: G, t: number, s: InsideLook, doneOf: (id: TaskId) => number
 function paintCave(g: G, t: number, s: InsideLook, doneOf: (id: TaskId) => number, v: View): void {
   const rock = mix('#3a3646', '#5a4a52', s.warmth);
   const rockHi = mix('#4a4558', '#7a6266', s.warmth);
-  px(g, rock, v.x, v.y, v.w, FLOOR_Y - v.y);
-  const lumps = Math.round((40 * v.w * (FLOOR_Y - v.y)) / (W * FLOOR_Y));
-  for (let i = 0; i < lumps; i++) px(g, rockHi, v.x + ((i * 41) % v.w), v.y + ((i * 19) % (FLOOR_Y - v.y)), 4 + (i % 3) * 2, 2);
-  px(g, mix('#4f4858', '#6a5458', s.warmth), v.x, FLOOR_Y, v.w, v.y + v.h - FLOOR_Y);
-  px(g, '#2e2a38', v.x, FLOOR_Y, v.w, 1);
+  const floor = s.tall?.back ?? FLOOR_Y;
+  px(g, rock, v.x, v.y, v.w, floor - v.y);
+  const lumps = Math.round((40 * v.w * (floor - v.y)) / (W * FLOOR_Y));
+  for (let i = 0; i < lumps; i++) px(g, rockHi, v.x + ((i * 41) % v.w), v.y + ((i * 19) % (floor - v.y)), 4 + (i % 3) * 2, 2);
+  px(g, mix('#4f4858', '#6a5458', s.warmth), v.x, floor, v.w, v.y + v.h - floor);
+  px(g, '#2e2a38', v.x, floor, v.w, 1);
+  if (s.tall) paintCaveRoof(g, v, floor);
 
   // the mouth of the cave, the storm beyond it; stones stack up until it is closed
   const entrance = doneOf('entrance');
   const e = INSIDE_RECTS.entrance;
-  const mouth = (row: number): number => Math.round(((e.w - 6) / 2) * Math.sqrt(Math.max(0, 1 - ((e.h - row) / e.h) ** 2)));
-  const cx = e.x + e.w / 2;
-  for (let row = 0; row < e.h; row++) {
-    const half = mouth(row);
-    if (half <= 0) continue;
-    g.save();
-    g.beginPath();
-    g.rect(cx - half, e.y + row, half * 2, 1);
-    g.clip();
-    paintStorm(g, t, e.x, e.y, e.w, e.h);
-    g.restore();
-  }
-  const stonesUp = Math.round(entrance * e.h);
-  for (let row = 0; row < stonesUp; row += 5) {
-    const y = FLOOR_Y - 5 - row;
-    const half = mouth(e.h - 5 - row);
-    for (let x = cx - half; x < cx + half; x += 7) {
-      px(g, '#6b6f7e', x + ((row / 5) % 2) * 3, y, 7, 5);
-      px(g, '#8a8f9e', x + ((row / 5) % 2) * 3, y, 7, 1);
-      px(g, '#4a4d58', x + ((row / 5) % 2) * 3, y + 4, 7, 1);
+  placed(g, s, 'entrance', () => {
+    const mouth = (row: number): number => Math.round(((e.w - 6) / 2) * Math.sqrt(Math.max(0, 1 - ((e.h - row) / e.h) ** 2)));
+    const cx = e.x + e.w / 2;
+    for (let row = 0; row < e.h; row++) {
+      const half = mouth(row);
+      if (half <= 0) continue;
+      g.save();
+      g.beginPath();
+      g.rect(cx - half, e.y + row, half * 2, 1);
+      g.clip();
+      paintStorm(g, t, e.x, e.y, e.w, e.h);
+      g.restore();
     }
-  }
-  if (entrance < 1) paintDrift(g, t, cx - 10, e.y + 10, 1 - entrance);
+    const stonesUp = Math.round(entrance * e.h);
+    for (let row = 0; row < stonesUp; row += 5) {
+      const y = FLOOR_Y - 5 - row;
+      const half = mouth(e.h - 5 - row);
+      for (let x = cx - half; x < cx + half; x += 7) {
+        px(g, '#6b6f7e', x + ((row / 5) % 2) * 3, y, 7, 5);
+        px(g, '#8a8f9e', x + ((row / 5) % 2) * 3, y, 7, 1);
+        px(g, '#4a4d58', x + ((row / 5) % 2) * 3, y + 4, 7, 1);
+      }
+    }
+    if (entrance < 1) paintDrift(g, t, cx - 10, e.y + 10, 1 - entrance);
+  });
 
   // the fire pit: a ring of stones, then logs, then flames
   const fire = doneOf('fire');
   const f = INSIDE_RECTS.fire;
-  for (let i = 0; i < 6; i++) px(g, '#8a93a8', f.x + 2 + i * 5, FLOOR_Y - 3 - (i % 2), 4, 3);
-  if (fire > 0) for (let i = 0; i < Math.round(fire * 3); i++) px(g, '#8a5a3c', f.x + 6 + i * 6, FLOOR_Y - 6 - (i % 2), 8, 2);
-  if (fire >= 1) {
-    const flick = s.motion ? Math.floor(t / 110) % 3 : 0;
-    px(g, '#e24b2a', f.x + 8, FLOOR_Y - 15 - flick, 14, 9 + flick);
-    px(g, '#ff8a2a', f.x + 10, FLOOR_Y - 17 - flick, 10, 10 + flick);
-    px(g, '#ffd23f', f.x + 13, FLOOR_Y - 13 - (flick % 2), 4, 6);
-  }
+  placed(g, s, 'fire', () => {
+    for (let i = 0; i < 6; i++) px(g, '#8a93a8', f.x + 2 + i * 5, FLOOR_Y - 3 - (i % 2), 4, 3);
+    if (fire > 0) for (let i = 0; i < Math.round(fire * 3); i++) px(g, '#8a5a3c', f.x + 6 + i * 6, FLOOR_Y - 6 - (i % 2), 8, 2);
+    if (fire >= 1) {
+      const flick = s.motion ? Math.floor(t / 110) % 3 : 0;
+      px(g, '#e24b2a', f.x + 8, FLOOR_Y - 15 - flick, 14, 9 + flick);
+      px(g, '#ff8a2a', f.x + 10, FLOOR_Y - 17 - flick, 10, 10 + flick);
+      px(g, '#ffd23f', f.x + 13, FLOOR_Y - 13 - (flick % 2), 4, 6);
+    }
+  });
 
   // the backpack in the corner; a fur pulled out of it once the dry clothes are found
   const fur = doneOf('fur');
   const b = INSIDE_RECTS.fur;
-  px(g, '#6b4a2f', b.x + 4, b.y + 6, 20, 20);
-  px(g, '#8a6040', b.x + 5, b.y + 7, 18, 6);
-  px(g, '#4a3220', b.x + 6, b.y + 16, 16, 2);
-  px(g, '#9aa3ad', b.x + 12, b.y + 4, 4, 3);
-  if (fur >= 1) {
-    px(g, '#e8d6b6', b.x + 14, b.y + 20, 14, 6);
-    px(g, '#f6ead4', b.x + 14, b.y + 20, 14, 1);
+  placed(g, s, 'fur', () => {
+    px(g, '#6b4a2f', b.x + 4, b.y + 6, 20, 20);
+    px(g, '#8a6040', b.x + 5, b.y + 7, 18, 6);
+    px(g, '#4a3220', b.x + 6, b.y + 16, 16, 2);
+    px(g, '#9aa3ad', b.x + 12, b.y + 4, 4, 3);
+    if (fur >= 1) {
+      px(g, '#e8d6b6', b.x + 14, b.y + 20, 14, 6);
+      px(g, '#f6ead4', b.x + 14, b.y + 20, 14, 1);
+    }
+  });
+}
+
+/** The tall cave's roof: stalactites hanging over the room, darker at their roots. */
+function paintCaveRoof(g: G, v: View, floor: number): void {
+  const dark = '#24212e';
+  px(g, dark, v.x, v.y, v.w, 4);
+  for (let x = v.x + 4; x < v.x + v.w - 3; x += 13) {
+    const long = Math.min(floor - v.y - 60, 14 + ((x * 7) % 23));
+    for (let row = 0; row < long; row++) {
+      const half = Math.max(0, Math.round(4 * (1 - row / long)));
+      px(g, dark, x - half, v.y + 4 + row, half * 2 + 1, 1);
+    }
   }
 }
 
