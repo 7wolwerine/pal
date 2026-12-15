@@ -27,6 +27,8 @@ export type Anchor = () => { x: number; y: number };
 const MARGIN = 6;
 /** The narrowest a bubble is squeezed to, in page pixels: narrower, a line is a column of words. */
 const MIN_ROOM = 180;
+/** A long line takes at most about this many rows: past it, its bubble is given more room. */
+const MAX_ROWS = 4;
 
 /**
  * How long an ordinary reader needs for a line from its first letter: a moment to look, then
@@ -66,6 +68,8 @@ export class Speech {
     return area ? { ...area, x: area.x + this.#ox, y: area.y + this.#oy } : { x: 0, y: 0, w: this.#w, h: this.#h };
   }
   #anchor: Anchor | undefined;
+  /** The room the current line needs to stay within MAX_ROWS rows, in page pixels. */
+  #want = 0;
   #below = false;
   #side = false;
   #line = 0;
@@ -195,6 +199,7 @@ export class Speech {
     this.#bubble.className = `say say--${who}${opts.scribble ? ' say--scribble' : ''}${this.#side ? ' say--side' : ''}`;
     this.#bubble.hidden = false;
     this.#bubble.setAttribute('aria-label', text);
+    this.#want = opts.scribble ? 0 : roomFor(text, this.#bubble);
     this.#place();
     this.#track();
     if (opts.scribble) {
@@ -276,7 +281,7 @@ export class Speech {
   #across(hostW: number): [number, number] {
     let minX = (this.#area.x / this.#w) * hostW + MARGIN;
     let maxX = ((this.#area.x + this.#area.w) / this.#w) * hostW - MARGIN;
-    const short = Math.min(MIN_ROOM, hostW - MARGIN * 2) - (maxX - minX);
+    const short = Math.min(Math.max(MIN_ROOM, this.#want), hostW - MARGIN * 2) - (maxX - minX);
     if (short > 0) {
       minX -= short / 2;
       maxX += short / 2;
@@ -298,7 +303,9 @@ export class Speech {
       const [minX, maxX] = this.#across(hostW);
       // Never wider than its part of the picture: a line that would be breaks onto more rows.
       this.#bubble.style.maxWidth = '';
-      if (this.#bubble.offsetWidth > maxX - minX) this.#bubble.style.maxWidth = `${Math.floor(maxX - minX)}px`;
+      // A long line may outgrow the usual width, up to what keeps it within MAX_ROWS rows.
+      const room = Math.min(maxX - minX, Math.max(this.#bubble.offsetWidth, this.#want));
+      if (this.#bubble.offsetWidth !== room) this.#bubble.style.maxWidth = `${Math.floor(room)}px`;
       this.#size = { hostW, hostH, bw: this.#bubble.offsetWidth, bh: this.#bubble.offsetHeight };
     }
     const { hostW, hostH, bw, bh } = this.#size;
@@ -333,6 +340,17 @@ export class Speech {
     this.#bubble.style.setProperty('--tail', `${at.tail}px`);
     this.#bubble.classList.toggle('say--below', !at.above);
   }
+}
+
+/**
+ * How wide a bubble must be for `text` to take no more than MAX_ROWS rows, from its letter size
+ * (an average letter of this heavy face, Czech accents and all, is about 0.62 em) and its own padding.
+ */
+function roomFor(text: string, bubble: HTMLElement): number {
+  const style = getComputedStyle(bubble);
+  const size = parseFloat(style.fontSize) || 15;
+  const edge = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) + 2 * (parseFloat(style.borderLeftWidth) || 0);
+  return Math.ceil(text.length / MAX_ROWS) * size * 0.62 + edge;
 }
 
 /** BUG's angry scribble: a tangle of strokes in a speech bubble. */
