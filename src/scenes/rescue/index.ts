@@ -30,38 +30,50 @@ interface Geometry {
 }
 
 const WIDE: Geometry = { STAGE_W: 164, STAGE_H: 104, CELL: 20, GRID_X: 72, GRID_Y: 12, FLOOR_Y: 92, TANK: { x: 6, y: 16, w: 54, h: 76 }, upright: false };
-const UPRIGHT: Geometry = { STAGE_W: 96, STAGE_H: 204, CELL: 20, GRID_X: 8, GRID_Y: 110, FLOOR_Y: 196, TANK: { x: 20, y: 12, w: 56, h: 88 }, upright: true };
-
 /**
- * Upright the picture is drawn 96 wide, which is no phone's shape. It widens to what the screen
- * asks and the tank and the pipe grid slide to the middle; the extra is the cellar's wall and
- * floor, which are painted across the whole width anyway.
+ * Upright the cellar is laid out anew rather than squeezed: the tank stands on a shelf in the
+ * middle of the wall, the grid of pipes hangs under it, and the outlet comes down beside the grid
+ * on wall clamps. Designed 112 by 212; a phone of another shape adds wall at the sides and, when
+ * it is taller, more wall and ceiling over the tank.
  */
-function geometry(): Geometry & { k?: number } {
-  if (!isUpright()) {
-    // On a computer the cellar reaches the frame's edges: more wall, more floor, the same tank.
-    const box = sceneBox();
-    if (!box) return WIDE;
-    const at = inBox(box, WIDE.STAGE_W, WIDE.STAGE_H, 0.5);
-    return {
-      ...WIDE,
-      k: box.k,
-      STAGE_W: box.w,
-      STAGE_H: box.h,
-      GRID_X: WIDE.GRID_X + at.x,
-      GRID_Y: WIDE.GRID_Y + at.y,
-      FLOOR_Y: WIDE.FLOOR_Y + at.y,
-      TANK: { ...WIDE.TANK, x: WIDE.TANK.x + at.x, y: WIDE.TANK.y + at.y },
-    };
-  }
-  const want = Math.round(UPRIGHT.STAGE_H * uprightRatio());
-  const pad = Math.max(0, Math.round((want - UPRIGHT.STAGE_W) / 2));
-  if (pad === 0) return UPRIGHT;
+const TALL_W = 112;
+const TALL_H = 212;
+
+function uprightGeometry(): Geometry & { DOWN_X: number } {
+  const ratio = uprightRatio();
+  const w = Math.max(TALL_W, Math.round(TALL_H * ratio));
+  const h = Math.max(TALL_H, Math.round(w / ratio));
+  const ox = Math.round((w - TALL_W) / 2);
+  const oy = h - TALL_H;
   return {
-    ...UPRIGHT,
-    STAGE_W: UPRIGHT.STAGE_W + pad * 2,
-    GRID_X: UPRIGHT.GRID_X + pad,
-    TANK: { ...UPRIGHT.TANK, x: UPRIGHT.TANK.x + pad },
+    STAGE_W: w,
+    STAGE_H: h,
+    CELL: 20,
+    GRID_X: ox + 24,
+    GRID_Y: oy + 108,
+    FLOOR_Y: oy + 198,
+    TANK: { x: ox + 34, y: oy + 18, w: 60, h: 76 },
+    DOWN_X: ox + 11,
+    upright: true,
+  };
+}
+
+/** Picked once, when the scene starts: the wide cellar (fitted to the computer's frame) or the tall one. */
+function geometry(): Geometry & { k?: number; DOWN_X?: number } {
+  if (isUpright()) return uprightGeometry();
+  // On a computer the cellar reaches the frame's edges: more wall, more floor, the same tank.
+  const box = sceneBox();
+  if (!box) return WIDE;
+  const at = inBox(box, WIDE.STAGE_W, WIDE.STAGE_H, 0.5);
+  return {
+    ...WIDE,
+    k: box.k,
+    STAGE_W: box.w,
+    STAGE_H: box.h,
+    GRID_X: WIDE.GRID_X + at.x,
+    GRID_Y: WIDE.GRID_Y + at.y,
+    FLOOR_Y: WIDE.FLOOR_Y + at.y,
+    TANK: { ...WIDE.TANK, x: WIDE.TANK.x + at.x, y: WIDE.TANK.y + at.y },
   };
 }
 
@@ -128,13 +140,12 @@ export const rescue: GameScene = {
   surface: 'scenery',
   mount(ctx, done) {
     const motion = !prefersReducedMotion();
-    const { STAGE_W, STAGE_H, CELL, GRID_X, GRID_Y, FLOOR_Y, TANK, upright, k } = geometry();
+    const { STAGE_W, STAGE_H, CELL, GRID_X, GRID_Y, FLOOR_Y, TANK, upright, k, DOWN_X = 5 } = geometry();
     const TAP_X = TANK.x + 14;
     /** The tank's outlet pipe comes into the grid from the left at this height. */
     const OUTLET_Y = GRID_Y + 3 * CELL + CELL / 2;
     const DRAIN_X = GRID_X + 3 * CELL + CELL / 2;
-    /** Upright: the outlet leaves the tank low on its left wall, runs down the left edge, then into the grid. */
-    const DOWN_X = 5;
+    /** Upright: the outlet leaves the tank low on its left wall, comes down beside the grid (at DOWN_X), then into it. */
     const EXIT_Y = TANK.y + TANK.h - 5;
     const stage = new PixelStage(STAGE_W, STAGE_H, RESCUE.sceneLabel, k);
     ctx.scenery.replaceChildren(stage.el);
@@ -320,6 +331,18 @@ export const rescue: GameScene = {
       px(g, C.floor, 0, FLOOR_Y, STAGE_W, STAGE_H - FLOOR_Y);
       px(g, C.floorLo, 0, FLOOR_Y, STAGE_W, 1);
 
+      if (upright) {
+        // The shelf the tank stands on, on two iron brackets.
+        const shelfY = TANK.y + TANK.h + 2;
+        px(g, C.pipeOut, TANK.x - 8, shelfY, TANK.w + 16, 4);
+        px(g, C.floor, TANK.x - 7, shelfY, TANK.w + 14, 2);
+        px(g, C.pipeLo, TANK.x - 7, shelfY, TANK.w + 14, 1);
+        for (const bx of [TANK.x + 4, TANK.x + TANK.w - 6]) {
+          for (let i = 0; i < 6; i++) px(g, C.pipeOut, bx + i, shelfY + 4 + i, 2, 1);
+          px(g, C.pipeOut, bx, shelfY + 4, 2, 7);
+        }
+      }
+
       const level = Math.round(TANK.h * water);
       const surface = TANK.y + TANK.h - level;
       // Tank: water first, then the glass over it.
@@ -404,9 +427,18 @@ export const rescue: GameScene = {
       // The outlet: from the tank wall into the first pipe of the grid.
       if (upright) {
         const outWet = level > TANK.y + TANK.h - EXIT_Y - 3;
-        drawRun(g, DOWN_X - 4, EXIT_Y, TANK.x - 2 - (DOWN_X - 4), true, outWet, flowing, t);
-        drawRun(g, DOWN_X, EXIT_Y - 4, OUTLET_Y + 4 - (EXIT_Y - 4), false, outWet, flowing, t);
-        drawRun(g, DOWN_X - 4, OUTLET_Y, GRID_X - (DOWN_X - 4), true, outWet, flowing, t);
+        drawRun(g, DOWN_X, EXIT_Y, TANK.x - 2 - DOWN_X, true, outWet, flowing, t);
+        drawRun(g, DOWN_X, EXIT_Y, OUTLET_Y - EXIT_Y, false, outWet, flowing, t);
+        drawRun(g, DOWN_X, OUTLET_Y, GRID_X - DOWN_X, true, outWet, flowing, t);
+        // Elbows where the pipe turns, and clamps holding it to the wall on the way down.
+        joint(g, DOWN_X, EXIT_Y, outWet);
+        joint(g, DOWN_X, OUTLET_Y, outWet);
+        for (let y = EXIT_Y + 18; y < OUTLET_Y - 10; y += 22) {
+          px(g, C.pipeOut, DOWN_X - 6, y, 12, 3);
+          px(g, C.pipeLo, DOWN_X - 5, y + 1, 10, 1);
+          px(g, C.grate, DOWN_X - 7, y + 1, 1, 1);
+          px(g, C.grate, DOWN_X + 6, y + 1, 1, 1);
+        }
         px(g, C.rust, TANK.x - 6, EXIT_Y - 5, 3, 10); // flange
       } else {
         drawRun(g, TANK.x + TANK.w + 2, OUTLET_Y, GRID_X - (TANK.x + TANK.w + 2), true, level > TANK.y + TANK.h - OUTLET_Y - 3, flowing, t);
@@ -417,6 +449,17 @@ export const rescue: GameScene = {
       px(g, C.socket, GRID_X - 2, GRID_Y - 2, 4 * CELL + 4, 4 * CELL + 4);
       px(g, C.grate, GRID_X - 1, GRID_Y - 1, 4 * CELL + 2, 1);
       px(g, C.grate, GRID_X - 1, GRID_Y - 1, 1, 4 * CELL + 2);
+      if (upright) {
+        // A frame round the pipes, bolted to the wall at its corners.
+        const fx = GRID_X - 4;
+        const fy = GRID_Y - 4;
+        const fs = 4 * CELL + 8;
+        px(g, C.pipeOut, fx, fy, fs, 2);
+        px(g, C.pipeOut, fx, fy + fs - 2, fs, 2);
+        px(g, C.pipeOut, fx, fy, 2, fs);
+        px(g, C.pipeOut, fx + fs - 2, fy, 2, fs);
+        for (const [bx, by] of [[fx, fy], [fx + fs - 2, fy], [fx, fy + fs - 2], [fx + fs - 2, fy + fs - 2]] as const) px(g, C.pipeLo, bx, by, 2, 2);
+      }
       const wetAt = new Map(wet.map((p, i) => [p.id, i] as const));
       for (const piece of layout.pieces) {
         const cx = GRID_X + piece.col * CELL + CELL / 2;
@@ -487,6 +530,15 @@ export const rescue: GameScene = {
         tube(g, x - 4, y, len, false);
         if (hasWater) waterCore(g, x - 1, y, 2, len, flowing, t, false);
       }
+    }
+
+    /** A ten-pixel collar where two runs of pipe meet at a right angle, over both their ends. */
+    function joint(g: CanvasRenderingContext2D, cx: number, cy: number, hasWater: boolean): void {
+      px(g, C.pipeOut, cx - 5, cy - 5, 10, 10);
+      px(g, C.pipe, cx - 4, cy - 4, 8, 8);
+      px(g, C.pipeHi, cx - 4, cy - 4, 8, 1);
+      px(g, C.pipeLo, cx - 4, cy + 3, 8, 1);
+      if (hasWater) px(g, C.water, cx - 1, cy - 1, 2, 2);
     }
 
     /**
