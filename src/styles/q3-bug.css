@@ -6,13 +6,13 @@
   z-index: 1;
   max-width: min(190px, 62vw);
   /* The same bubble as everyone else's in a picture (.say), only sized to a small speaker. */
-  padding: 5px 10px;
+  padding: var(--bubble-pad-y) var(--bubble-pad-x);
   border-color: var(--ink);
-  border-radius: 14px;
+  border-radius: 16px;
   background: #fffdf8;
   color: var(--ink);
   font-weight: 800;
-  line-height: 1.25;
+  line-height: var(--bubble-lh);
   text-wrap: balance;
   transform: translateX(calc(-50% + var(--shift, 0px)));
   animation: bug-pop 160ms ease-out both;

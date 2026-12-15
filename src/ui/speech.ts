@@ -28,6 +28,15 @@ const MARGIN = 6;
 /** The narrowest a bubble is squeezed to, in page pixels: narrower, a line is a column of words. */
 const MIN_ROOM = 180;
 
+/**
+ * How long an ordinary reader needs for a line from its first letter: a moment to look, then
+ * about fifteen characters a second. A scene that replaces a line by its own clock waits at
+ * least this long; a line left alone stays up longer still (see `say`).
+ */
+export function readMs(text: string): number {
+  return 600 + text.length * 65;
+}
+
 /** A part of the picture, in picture pixels. */
 export interface Area {
   readonly x: number;

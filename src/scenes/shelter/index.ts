@@ -5,7 +5,7 @@ import { gendered, lean, type GameScene } from '../../game.ts';
 import { kindlyAsked, kindlyObeyed } from '../../core/kindly.ts';
 import { PixelStage } from '../../pixel/stage.ts';
 import { h, prefersReducedMotion, sleep } from '../../ui/dom.ts';
-import { Speech } from '../../ui/speech.ts';
+import { Speech, readMs } from '../../ui/speech.ts';
 import { sprite, type SpriteId } from '../../ui/sprites.ts';
 import { framed } from '../../pixel/frame.ts';
 import { CAVE_RECT, GROUND_Y, HUT_RECT, SPOT, STAGE_H, STAGE_W, paintShelter, paintTwinkle } from './art.ts';
@@ -95,7 +95,8 @@ export const shelter: GameScene = {
       void say(SHELTER.chose[path]);
       const to = SPOT[path];
       walk = { from: x, to, at: now, ms: Math.abs(to - x) / WALK_PX_PER_MS };
-      await sleep(walk.ms + 200);
+      // A short walk to the cave must not take the line away with it: inside, a new one starts.
+      await sleep(Math.max(walk.ms + 200, readMs(SHELTER.chose[path])));
       if (!alive) return;
       // In through the door: the view goes inside, the storm stays outside the window.
       stage.el.classList.add('shelter--enter');
@@ -203,9 +204,10 @@ export const shelter: GameScene = {
       if (!alive) return;
       await say(SHELTER.thanks(masculine), true);
       if (!alive) return;
+      const stormAt = performance.now();
       await say(SHELTER.storm);
       if (!alive) return;
-      await sleep(1600);
+      await sleep(Math.max(1600, readMs(SHELTER.storm) - (performance.now() - stormAt)));
       if (!alive) return;
       await say(SHELTER.stay);
       kindlyAsked(ctx.witness, SCENE);

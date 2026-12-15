@@ -43,7 +43,6 @@
 /* ---------- speech bubbles, round 4: thinner edges, softer shadows ---------- */
 
 .say {
-  padding: 8px 13px;
   border-width: 2px;
   border-radius: 16px;
   box-shadow:
@@ -77,12 +76,8 @@
   border-bottom-width: 7px;
 }
 
-/* Waiting for a click: no extra line under the text. The tail itself becomes the bouncing
+/* Waiting for a click: the tail itself becomes the bouncing
    "go on" arrow, filled, so the arrow and the tail are always one and the same. */
-.say--tap {
-  padding-bottom: 8px;
-}
-
 .say--tap:not(.say--below)::before {
   display: none;
 }
@@ -127,11 +122,7 @@
   border-right-width: 9px;
 }
 
-/* PAL's own bubble waiting for a tap: the arrow follows the text, no empty line below it. */
-.pal__bubble--tap {
-  padding-bottom: 12px;
-}
-
+/* PAL's own bubble waiting for a tap: the arrow follows the text. */
 .pal__bubble--tap > span:first-child::after {
   content: '';
   display: inline-block;

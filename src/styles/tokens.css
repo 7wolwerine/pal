@@ -29,6 +29,11 @@
   --font-ui: ui-rounded, 'Nunito', 'Segoe UI', system-ui, sans-serif;
   --radius: 16px;
   --radius-sm: 12px;
+  /* Room round the words of every bubble — PAL's, a character's, BUG's, the chat's — in parts of
+     its own letter size, so a bigger font gets the same margin instead of a cramped one. */
+  --bubble-pad-y: 0.55em;
+  --bubble-pad-x: 0.85em;
+  --bubble-lh: 1.35;
   --edge: 5px;
   /* Two boot prints: "you can walk here". */
   --cursor-walk: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cg fill='%236b4226' stroke='white' stroke-width='2.2' paint-order='stroke' stroke-linejoin='round'%3E%3Cg transform='rotate(-12 10 19)'%3E%3Crect x='6' y='11' width='8' height='11' rx='4'/%3E%3Crect x='7' y='23.5' width='6' height='5' rx='2.5'/%3E%3C/g%3E%3Cg transform='rotate(12 22 12)'%3E%3Crect x='18' y='3' width='8' height='11' rx='4'/%3E%3Crect x='19' y='15.5' width='6' height='5' rx='2.5'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") 16 16, pointer;

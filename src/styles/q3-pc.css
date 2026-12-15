@@ -342,7 +342,7 @@
 
 /* Room for four lines, so a longer line does not push everything under it down. */
 .pc[data-mode='compact'] .pal__bubble {
-  min-height: calc(4 * 1.35em + 24px);
+  min-height: calc(4 * var(--bubble-lh) * 1em + 2 * var(--bubble-pad-y) + 6px);
 }
 
 /* A field a thumb can hit. */
