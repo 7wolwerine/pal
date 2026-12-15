@@ -608,8 +608,8 @@ function paintCan(g: G, t: number, s: FlowerArt): void {
   const pouring = s.waterAt !== undefined && s.motion && t >= s.waterAt && t < s.waterAt + WATER_MS;
   // Tipped over its spout, the can is placed by the mouth of the rose, not by its corner.
   const ox = pouring ? PLANT_X - 2 - SPOUT.x : CAN_RECT.x - 8;
-  // It stands out on the front of the sill, its foot on the plate rather than at the back edge.
-  const oy = pouring ? SOIL_Y - 20 - SPOUT.y : PLATE_RECT.y + 6 - CAN_ROWS.length;
+  // It stands on the table top beside the glass, its foot on the same line as the pot's.
+  const oy = pouring ? SOIL_Y - 20 - SPOUT.y : TABLE_Y - CAN_ROWS.length;
   paintGrid(g, pouring ? CAN_TIPPED : CAN_ROWS, CAN_PALETTE, ox, oy);
 
   if (!pouring) return;
