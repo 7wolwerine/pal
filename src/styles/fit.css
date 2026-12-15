@@ -142,6 +142,20 @@
   margin-top: 0;
 }
 
+/* In the PC's window the row for "that is not an e-mail" is always there, so the buttons under it
+   never drop below the window's edge when it appears; the preview is a little smaller to make room. */
+.pc .cert.cert--small {
+  zoom: 0.66;
+}
+
+.pc .prize__actions .error:empty {
+  display: block;
+}
+
+.pc .prize__actions .error:empty::before {
+  content: '\00a0';
+}
+
 .pc[data-mode='compact'] .cert.cert--small {
   zoom: 0.56;
 }
