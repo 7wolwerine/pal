@@ -100,7 +100,8 @@ function findPressables({ NOT_THE_GAME, DECLINES, avoid }) {
   }
 
   for (const sel of ['.pal__bubble--tap', '.say--tap', '.thread__card', '.thread__go', '[data-hint]']) {
-    const el = document.querySelector(sel);
+    // The newest one: an attachment already opened stays in the thread, but it no longer opens.
+    const el = [...document.querySelectorAll(sel)].reverse().find((e) => !e.closest('[inert]') && vis(e));
     const at = el && vis(el);
     if (at) return [{ kind: 'click', what: sel, label: label(el), x: at.x, y: at.y }];
   }
@@ -110,7 +111,7 @@ function findPressables({ NOT_THE_GAME, DECLINES, avoid }) {
     if (b.disabled) continue;
     if (b === document.body || b === document.documentElement) continue;
     if (NOT_THE_GAME.some((c) => String(b.className).includes(c))) continue;
-    if (b.closest('.debug, .console, .win__bar')) continue;
+    if (b.closest('.debug, .console, .win__bar, [inert]')) continue;
     if (avoid && b.closest(avoid)) continue;
     const at = vis(b);
     if (!at) continue;
