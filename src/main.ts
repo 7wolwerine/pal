@@ -2,6 +2,7 @@ import { audio } from './audio/engine.ts';
 import { SCENE_TRACK } from './audio/tracks.ts';
 import { WINDOW_REACTIONS } from './content/window.ts';
 import { Director } from './core/director.ts';
+import { clearProgress, loadProgress, saveProgress } from './core/save.ts';
 import { Witness } from './core/witness.ts';
 import type { GameContext, GameScene, Profile, Theme } from './game.ts';
 import { BIG_SCENES, JOURNEY_GOAL, SCENES } from './scenes/order.ts';
@@ -184,6 +185,8 @@ function boot(): void {
   // The debug arrows' label; it stays a no-op unless the arrows are shown.
   let showScene: (id: string) => void = () => {};
   director = new Director(SCENES, ctx, (scene) => {
+    // What the player has done so far, kept for the tab: a reload starts this scene again.
+    saveProgress({ scene: scene.id, profile, events: witness.events, tallies: witness.tallies, elapsed: witness.elapsed });
     portfolio?.setFinished(!!scene.final);
     showScene(scene.id);
     // Whatever the thread was holding is over: it folds back in as a record.
@@ -279,11 +282,30 @@ function boot(): void {
   if (matchMedia('(any-hover: hover) and (any-pointer: fine)').matches) {
     attachConsole({ window: win.el, profile, journey, jump: jumper });
   }
+  // A reload in the middle of the game: back to the scene the player was in, with all they did.
+  const saved = jump ? undefined : loadProgress<Profile>();
+  const resumeAt = saved ? SCENES.findIndex((s) => s.id === saved.scene) : -1;
   if (jump) {
     fillDebugProfile(profile);
     debugBond(director.sceneIds, jump, profile, pal);
     director.jumpTo(jump);
-  } else director.start();
+  } else if (saved && resumeAt > 0) {
+    Object.assign(profile, saved.profile);
+    witness.restore(saved.events, saved.tallies, saved.elapsed);
+    met = SCENES.slice(0, resumeAt).some((s) => s.greets);
+    if (profile.bonded && profile.assistantLook) {
+      pal.setAvatar(profile.assistantLook);
+      pal.setCaged(false);
+      if (profile.assistantName) {
+        pal.setName(profile.assistantName);
+        win.setTitle(`PAL · ${profile.assistantName}`);
+      }
+    }
+    director.jumpTo(saved.scene);
+  } else {
+    clearProgress();
+    director.start();
+  }
 }
 
 /** Stand-in answers so any scene can be opened on its own. */

@@ -2,6 +2,7 @@ import { shareResult } from '../ui/share-result.ts';
 import { audio } from '../audio/engine.ts';
 import { KEYGEN } from '../content/keygen.ts';
 import type { Scene } from '../core/director.ts';
+import { clearProgress } from '../core/save.ts';
 import { Witness } from '../core/witness.ts';
 import { collectDevice } from '../core/device.ts';
 import type { GameContext } from '../game.ts';
@@ -344,7 +345,13 @@ export const reveal: Scene<GameContext> = {
         class: 'btn btn--quiet',
         text: 'Hrát znovu',
         attrs: { type: 'button' },
-        on: { click: () => location.reload() },
+        on: {
+          click: () => {
+            // A new game, not this one again.
+            clearProgress();
+            location.reload();
+          },
+        },
       });
 
       const keygen = h('button', {

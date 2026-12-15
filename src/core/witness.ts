@@ -3,7 +3,8 @@
  * player did. Scenes never decide what the ending says. They only testify
  * here, and the final reveal is generated from this record.
  *
- * It lives in memory only. Nothing in this module can send or store anything.
+ * It lives in memory. Nothing in this module can send or store anything; core/save.ts keeps a
+ * copy for the length of the tab, so a reload can pick the game up where it was.
  */
 
 export type Fact = string | number | boolean;
@@ -28,11 +29,29 @@ export class Witness {
   readonly #events: WitnessEvent[] = [];
   readonly #tallies = new Map<string, number>();
   readonly #clock: () => number;
-  readonly #startedAt: number;
+  #startedAt: number;
 
   constructor(clock: () => number = () => performance.now()) {
     this.#clock = clock;
     this.#startedAt = clock();
+  }
+
+  /**
+   * Takes up a record saved earlier in this tab, as if the session had never stopped: the clock
+   * carries on from where it was. Only a fresh witness can be restored.
+   */
+  restore(events: readonly WitnessEvent[], tallies: readonly (readonly [string, number])[], elapsed: number): void {
+    if (this.#events.length > 0) throw new Error('Only an empty witness can be restored.');
+    events.forEach((e, seq) => {
+      this.#events.push(Object.freeze({ ...e, data: e.data ? Object.freeze({ ...e.data }) : undefined, seq }));
+    });
+    for (const [name, total] of tallies) this.#tallies.set(name, total);
+    this.#startedAt = this.#clock() - elapsed;
+  }
+
+  /** Counts for every tally, for saving. */
+  get tallies(): [string, number][] {
+    return [...this.#tallies];
   }
 
   /** Appends one event. Recorded events are frozen and can never be changed. */
