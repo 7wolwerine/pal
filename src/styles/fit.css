@@ -897,3 +897,16 @@
 .scenery > .scene[data-framed] .say {
   font-size: clamp(14px, calc(1.1cqw + 4px), 21px);
 }
+
+/* The shelter upright: its answers lie over the picture, one big button to a row. */
+.shelter__menu--tall {
+  height: auto !important;
+  gap: 8px;
+}
+
+.shelter__menu--tall .shelter__pick {
+  min-height: 44px;
+  padding: 8px 14px;
+  font-size: 16px;
+  white-space: normal;
+}

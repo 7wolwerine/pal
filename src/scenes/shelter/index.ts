@@ -74,6 +74,11 @@ export const shelter: GameScene = {
 
     const ground = (): number => (inside && model ? (tall?.inside[model.path].ground ?? FLOOR_Y) : y);
     const head = (): { x: number; y: number } => ({ x: x + SIZE / 2, y: ground() - SIZE });
+    /**
+     * Upright the picture fills the phone, so the answers cannot stand under it: they lie over the
+     * room, big enough for a thumb, and end above the words over the assistant's head.
+     */
+    const tallMenuFloor = (height: number): number => ground() - SIZE - 34 - height;
     const say = (text: string, tap = false): Promise<void> => speech.say(text, head, { who: 'pal', tap });
     const acted = (): void => {
       actedAt = now;
@@ -154,7 +159,9 @@ export const shelter: GameScene = {
         { text: task.silly, good: false },
       ];
       if (Math.random() < 0.5) options.reverse();
-      const box = stage.choices({ x: Math.max(2, Math.min(wide - 52, r.x + r.w / 2 - 25)), y: Math.max(2, r.y - 16), w: 50, h: 14 }, 'shelter__menu');
+      const box = tall
+        ? stage.overlay({ x: 8, y: Math.max(4, Math.min(r.y - 34, tallMenuFloor(34))), w: tall.w - 16, h: 30 }, 'shelter__menu shelter__menu--tall')
+        : stage.choices({ x: Math.max(2, Math.min(wide - 52, r.x + r.w / 2 - 25)), y: Math.max(2, r.y - 16), w: 50, h: 14 }, 'shelter__menu');
       for (const option of options) {
         box.append(
           h('button', {
@@ -237,7 +244,9 @@ export const shelter: GameScene = {
      * click, and then asks again with answers that all mean staying.
      */
     function offerStay(choices: readonly { readonly label: string; readonly role: RoleId }[], coaxed: number): void {
-      const box = stage.choices({ x: 6, y: 50, w: 54, h: 44 }, 'shelter__menu shelter__menu--stack');
+      const box = tall
+        ? stage.overlay({ x: 8, y: Math.max(4, tallMenuFloor(64)), w: tall.w - 16, h: 60 }, 'shelter__menu shelter__menu--stack shelter__menu--tall')
+        : stage.choices({ x: 6, y: 50, w: 54, h: 44 }, 'shelter__menu shelter__menu--stack');
       // After the pulling, a quiet fourth answer stands under the three: the way out is there,
       // it just never announces itself.
       if (coaxed > 0) {
