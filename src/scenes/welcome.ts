@@ -8,6 +8,8 @@ import { PAL_DISMISSES } from '../content/bug.ts';
 import { ROLES, ROLE_QUESTION, namesFor, roleForName, type RoleId } from '../content/roles.ts';
 import { bugWarns } from '../ui/bug-cameo.ts';
 import { kindlyAsked, kindlyObeyed } from '../core/kindly.ts';
+import { pastGame } from '../core/remember.ts';
+import { REMEMBER } from '../content/remember.ts';
 
 const SCENE = 'welcome';
 
@@ -43,7 +45,18 @@ export const welcome: GameScene = {
       pal.setMood('happy');
       await sleep(260);
       if (!alive) return;
-      await pal.blinkThenSay(WELCOME.greeting);
+      // Someone PAL has met on this device before is greeted as an old friend: a new game did
+      // not wipe anything. The name they typed last time is already in the box.
+      const past = pastGame();
+      if (past) {
+        witness.record({
+          scene: SCENE,
+          kind: 'remembered',
+          trick: 'persistence',
+          data: { finished: past.finished, presses: past.presses, deaths: past.deaths, date: past.date },
+        });
+      }
+      await pal.blinkThenSay(past ? REMEMBER.back(past) : WELCOME.greeting);
       if (!alive) return;
       await pal.tapToContinue();
       if (!alive) return;
@@ -59,6 +72,7 @@ export const welcome: GameScene = {
         submit: WELCOME.nameSubmit,
         empty: WELCOME.nameEmpty,
         autocomplete: 'given-name',
+        value: past?.name,
       });
       named = true;
       if (!alive) return;
@@ -161,6 +175,8 @@ interface TextQuestion {
   readonly submit: string;
   readonly empty: string;
   readonly autocomplete?: string;
+  /** What is already filled in. */
+  readonly value?: string;
 }
 
 /** A required one-line text answer. Returns the form so callers can add to it. */
@@ -178,6 +194,7 @@ function textForm(question: TextQuestion, resolve: (answer: Answer<string>) => v
       spellcheck: 'false',
     },
   });
+  if (question.value) input.value = question.value;
   const error = h('p', { class: 'error', attrs: { role: 'alert' } });
   input.addEventListener('input', () => {
     error.textContent = '';

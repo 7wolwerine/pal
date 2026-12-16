@@ -3,6 +3,9 @@ import { SCENE_TRACK } from './audio/tracks.ts';
 import { WINDOW_REACTIONS } from './content/window.ts';
 import { Director } from './core/director.ts';
 import { clearProgress, loadProgress, saveProgress } from './core/save.ts';
+import { pastGame, remember } from './core/remember.ts';
+import { memoryFrom } from './core/memory.ts';
+import { REMEMBER } from './content/remember.ts';
 import { Witness } from './core/witness.ts';
 import type { GameContext, GameScene, Profile, Theme } from './game.ts';
 import { BIG_SCENES, JOURNEY_GOAL, SCENES } from './scenes/order.ts';
@@ -187,6 +190,8 @@ function boot(): void {
   director = new Director(SCENES, ctx, (scene) => {
     // What the player has done so far, kept for the tab: a reload starts this scene again.
     saveProgress({ scene: scene.id, profile, events: witness.events, tallies: witness.tallies, elapsed: witness.elapsed });
+    // And for the device: what PAL will bring up when this player comes back another day.
+    if (profile.name) remember(memoryFrom(witness.events, profile.name, new Date()), !!scene.final);
     portfolio?.setFinished(!!scene.final);
     showScene(scene.id);
     // Whatever the thread was holding is over: it folds back in as a record.
@@ -271,6 +276,8 @@ function boot(): void {
 
   // `?debug` (or the dev server) shows arrows that skip between scenes, and
   // `?scene=<id>` jumps straight to one. Nothing has to be filled in first.
+  // The last game on this device, taken before this one starts writing over it.
+  pastGame();
   const params = new URLSearchParams(location.search);
   const debug = import.meta.env.DEV || params.has('debug');
   const jump = debug ? params.get('scene') : null;
@@ -301,7 +308,20 @@ function boot(): void {
         win.setTitle(`PAL · ${profile.assistantName}`);
       }
     }
-    director.jumpTo(saved.scene);
+    // A reload did not get the player away: once PAL has said hello, it says so before going on.
+    if (met) {
+      witness.record({ scene: saved.scene, kind: 'came-back', trick: 'persistence' });
+      // Nothing is on screen yet: PAL's own window comes up for the line, then the scene takes over.
+      scenery.hidden = true;
+      pc.hidden = false;
+      document.body.classList.add('on-pc');
+      if (threaded()) thread.park();
+      void (async () => {
+        await pal.say(REMEMBER.cameBack);
+        await pal.tapToContinue();
+        director.jumpTo(saved.scene);
+      })();
+    } else director.jumpTo(saved.scene);
   } else {
     clearProgress();
     director.start();

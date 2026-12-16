@@ -4,7 +4,8 @@ import type { WitnessEvent } from './witness.ts';
  * What PAL keeps of a game: a few counts and the name the player typed. When
  * the player saves the certificate, this goes into the picture's pixels on a
  * line of its own, next to the rest of the hidden text. The reveal's decoder
- * shows it as part of what was hidden; no scene reads it back.
+ * shows it as part of what was hidden. The same summary is kept on the device
+ * (core/remember.ts), and the next game's welcome reads it back.
  */
 export interface Memory {
   readonly name: string;

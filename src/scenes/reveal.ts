@@ -3,6 +3,8 @@ import { audio } from '../audio/engine.ts';
 import { KEYGEN } from '../content/keygen.ts';
 import type { Scene } from '../core/director.ts';
 import { clearProgress } from '../core/save.ts';
+import { forget } from '../core/remember.ts';
+import { REMEMBER } from '../content/remember.ts';
 import { Witness } from '../core/witness.ts';
 import { collectDevice } from '../core/device.ts';
 import type { GameContext } from '../game.ts';
@@ -354,6 +356,20 @@ export const reveal: Scene<GameContext> = {
         },
       });
 
+      // PAL keeps this game for the next one on this device. One press and it is gone.
+      const forgetMe = h('button', {
+        class: 'btn btn--quiet',
+        text: REMEMBER.forget,
+        attrs: { type: 'button', title: REMEMBER.forgetHint },
+        on: {
+          click: () => {
+            forget();
+            forgetMe.textContent = REMEMBER.forgotten;
+            forgetMe.setAttribute('disabled', '');
+          },
+        },
+      });
+
       const keygen = h('button', {
         class: 'btn btn--keygen',
         text: KEYGEN.open,
@@ -386,7 +402,7 @@ export const reveal: Scene<GameContext> = {
       // What a reader needs first is all near the top: the keygen and a way to play again, the
       // summary, then the tabs of the analysis; the longer parts open inside the tabs.
       const nodes: (Node | false)[] = [
-        h('div', { class: 'reveal__actions' }, keygen, again, ctx.portfolio?.finalButton()),
+        h('div', { class: 'reveal__actions' }, keygen, again, ctx.portfolio?.finalButton(), forgetMe),
         h('h1', { class: 'reveal__title', text: 'Congratz, you’ve been scammed!' }),
         h('p', { class: 'reveal__lead', text: `Trvalo to ${seconds} s a ${clicks} kliknutí. Nic z toho jsem si nemusel vzít. Všechno jsi mi dal sám.` }),
         h(

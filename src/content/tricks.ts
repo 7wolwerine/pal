@@ -149,6 +149,11 @@ export const TRICKS = {
     inGame: 'Po instalaci naskočila reklama. Její křížek ji nezavřel, ale odsouhlasil. Zavřít ji šlo jen tlačítkem „Ne, díky“, Escapem, nebo ji nechat být.',
     realWorld: 'Reklamy s nakresleným křížkem, cookie lišty, kde zavření znamená „přijmout vše“, instalátory s nabídkou partnera. Když nevíš, co tlačítko udělá, nesahej na něj: hledej „Ne, díky“, zmáčkni Esc, nebo zavři celou kartu.',
   },
+  persistence: {
+    name: 'Paměť, která nejde vymazat',
+    inGame: 'Zavřít a začít znovu nepomohlo. Pamatoval jsem si Tvoje jméno i to, co jsi dělal.',
+    realWorld: 'Co jednou pošleš nebo uložíš, zůstává: cookies, historie, zálohy, snímek obrazovky na druhé straně. Smazat u sebe neznamená smazat všude.',
+  },
   'helpers-high': {
     name: 'Pocit zachránce (helper’s high)',
     inGame: 'Vytáhnout parťáka z vody, zahřát ho u ohně a vidět, jak se uvelebí. Pro tenhle pocit člověk udělá skoro cokoliv.',

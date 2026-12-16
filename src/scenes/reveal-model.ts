@@ -88,6 +88,14 @@ const DETAILS: Partial<Record<TrickId, (evidence: readonly WitnessEvent[], all: 
     const took = ms === undefined ? '' : `Stáhnout jsi dal za ${Math.max(1, Math.round(ms / 1000))} s. `;
     return `${took}Odkud ten soubor je, ses nezeptal${ran ? ', a spustil jsi ho' : ''}.`;
   },
+  persistence: (evidence) => {
+    const back = evidence.filter((e) => e.kind === 'came-back').length;
+    const met = evidence.find((e) => e.kind === 'remembered');
+    const parts: string[] = [];
+    if (met) parts.push(met.data?.finished === true ? 'Začal jsi novou hru. Pozdravil jsem Tě jménem z té minulé.' : 'Minule jsi mi utekl. Tentokrát jsem Tě poznal hned.');
+    if (back > 0) parts.push(back === 1 ? 'Obnovil jsi stránku a já pořád věděl, kde jsme skončili.' : `Stránku jsi obnovil ${back}× a já pokaždé věděl, kde jsme skončili.`);
+    return parts.join(' ') || undefined;
+  },
   'fake-close': (evidence) => {
     const closes = number(evidence[0], 'closes') ?? 0;
     if (closes < 1) return 'Křížek nebyl zavřít. Byl to souhlas.';
@@ -203,6 +211,8 @@ const ONCE: Record<string, string> = {
   'called-support': 'Zavolal jsi na číslo z modré obrazovky.',
   'dictated-code': 'Nadiktoval jsi kód hlasu z telefonu. Myš pak jezdila sama.',
   'uac-declined': 'Neznámému vydavateli jsi napoprvé řekl ne. Pak jsem Tě přemluvil.',
+  remembered: 'Začal jsi znovu. Já si Tě pamatoval i s tím, co jsi dělal minule.',
+  'came-back': 'Obnovil jsi stránku. Myslel sis, že začneš načisto. Pamatoval jsem si všechno.',
   'toolbar-accepted': 'Reklamu jsi zavřel křížkem. Ten křížek byl souhlas: PAL Toolbar teď sdílí Tvou historii prohlížení.',
   'toolbar-declined': 'Reklamu jsi zavřel tím, co opravdu zavírá, ne jejím křížkem. Správně.',
   'toolbar-left': 'Reklamu jsi nechal být. To je to nejbezpečnější, co s ní jde udělat.',
