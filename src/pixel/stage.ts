@@ -182,7 +182,13 @@ export class PixelStage {
       on: { click: onClick },
     });
     this.#place(button, rect);
-    this.el.append(button);
+    // On a touch screen every hotspot reaches past its edges (app.css); where two reach over each
+    // other the smaller one should win, so it goes in after every bigger one and is drawn above.
+    const area = rect.w * rect.h;
+    button.dataset.area = String(area);
+    const smaller = [...this.el.querySelectorAll<HTMLElement>(':scope > .scene__hotspot')].find((other) => Number(other.dataset.area) < area);
+    if (smaller) smaller.before(button);
+    else this.el.append(button);
     return button;
   }
 

@@ -942,6 +942,20 @@ body {
   cursor: var(--cursor-hand);
 }
 
+/* On a touch screen a small thing in the picture still takes a whole thumb: the press reaches
+   44 px around its middle, wherever the drawing itself is smaller. */
+@media (pointer: coarse) {
+  .scene__hotspot::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}
+
 .scene__hotspot:focus-visible {
   outline: 3px solid var(--ink);
   outline-offset: -3px;
