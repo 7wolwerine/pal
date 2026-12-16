@@ -482,6 +482,97 @@
   animation: none;
 }
 
+/* ---------- download: PAL Pro's first run, an advert whose cross says yes ---------- */
+
+.ad {
+  position: relative;
+  display: grid;
+  width: min(280px, 100%);
+  border: 2px solid #c2410c;
+  border-radius: 10px;
+  background: #fff7ed;
+  color: #431407;
+  font-size: 14px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.3);
+  animation: pop 220ms ease-out both;
+}
+
+.ad p {
+  margin: 0;
+}
+
+.ad__from {
+  padding: 6px 44px 6px 12px;
+  border-radius: 8px 8px 0 0;
+  background: linear-gradient(90deg, #f97316, #facc15);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.ad__x {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font: 700 22px/1 system-ui, sans-serif;
+  cursor: var(--cursor-hand);
+}
+
+.ad__body {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px 12px;
+}
+
+.ad__title {
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.ad__pitch {
+  font-weight: 600;
+}
+
+.ad__stars {
+  color: #9a3412;
+  font-size: 12px;
+}
+
+.ad__no {
+  justify-self: start;
+  min-height: 32px;
+  margin-top: 2px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: #7c2d12;
+  font: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: var(--cursor-hand);
+}
+
+.ad__thanks {
+  font-weight: 700;
+}
+
+.win > .ad {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 6;
+  width: min(280px, calc(100% - 24px));
+  transform: translate(-50%, -50%);
+  animation: none;
+}
+
 /* ---------- crash: the costume goes flat, PAL pops out ---------- */
 
 .pal__avatar--deflate > * {

@@ -140,8 +140,72 @@ export const download: GameScene = {
       audio.treasure();
       await pal.say(DOWNLOAD.palRan);
       if (!alive) return;
+      const advert = toolbar();
       await pal.tapToContinue();
-      if (alive) done();
+      if (!alive) return;
+      advert.leave();
+      done();
+    }
+
+    /**
+     * PAL Pro's first run: an advert with a cross in its corner. PAL says nothing about it; the
+     * player has closed PAL's own window with a cross often enough. This cross is part of the
+     * advert and agrees to it. "Ne, díky" and Esc really close it, and leaving it alone is fine.
+     */
+    function toolbar(): { leave: () => void } {
+      const ad = DOWNLOAD.toolbar;
+      let settled = false;
+      const x = h('button', { class: 'ad__x', text: '×', attrs: { type: 'button', 'aria-label': ad.close, title: ad.close } });
+      const no = h('button', { class: 'ad__no', text: ad.no, attrs: { type: 'button' } });
+      const body = h(
+        'div',
+        { class: 'ad__body' },
+        h('p', { class: 'ad__title', text: ad.title }),
+        h('p', { class: 'ad__pitch', text: ad.pitch }),
+        h('p', { class: 'ad__stars', text: ad.stars }),
+        no,
+      );
+      const box = h('div', { class: 'ad', attrs: { role: 'dialog', 'aria-label': ad.title } }, h('p', { class: 'ad__from', text: ad.from }), x, body);
+      const shut = (): void => {
+        document.removeEventListener('keydown', onKey);
+        box.remove();
+      };
+      const decline = (how: string): void => {
+        if (settled) return;
+        settled = true;
+        witness.record({ scene: SCENE, kind: 'toolbar-declined', data: { how } });
+        shut();
+      };
+      const onKey = (event: KeyboardEvent): void => {
+        if (event.key === 'Escape') decline('esc');
+      };
+      x.addEventListener('click', () => {
+        if (settled) return;
+        settled = true;
+        const closes = witness.events.filter((e) => e.kind === 'window-button' && e.data?.button === 'close').length;
+        witness.record({ scene: SCENE, kind: 'toolbar-accepted', trick: 'fake-close', data: { closes } });
+        audio.click(70, 0.3);
+        x.remove();
+        body.replaceChildren(h('p', { class: 'ad__thanks', text: ad.thanks }));
+        document.removeEventListener('keydown', onKey);
+        void sleep(3600).then(() => box.remove());
+      });
+      no.addEventListener('click', () => decline('no'));
+      void sleep(motion ? 700 : 0).then(() => {
+        if (!alive || settled) return;
+        (ctx.window.el.isConnected && ctx.window.el.offsetParent !== null ? ctx.window.el : document.body).append(box);
+        document.addEventListener('keydown', onKey);
+        audio.click(90, 0.25);
+      });
+      return {
+        leave: () => {
+          if (!settled) {
+            settled = true;
+            witness.record({ scene: SCENE, kind: 'toolbar-left' });
+          }
+          shut();
+        },
+      };
     }
 
     void pal.say(DOWNLOAD.palIntro((profile.points ?? 0).toLocaleString('cs-CZ')));
@@ -151,6 +215,8 @@ export const download: GameScene = {
       cameo.abort();
       ctx.window.el.querySelector('.uac')?.remove();
       document.body.querySelector(':scope > .uac')?.remove();
+      ctx.window.el.querySelector('.ad')?.remove();
+      document.body.querySelector(':scope > .ad')?.remove();
       stage.replaceChildren();
     };
   },

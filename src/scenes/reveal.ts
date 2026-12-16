@@ -607,6 +607,7 @@ function demoWitness(): Witness {
   rec('download', 'download-started', 'fake-download', { ms: 2600 });
   rec('download', 'uac-declined', undefined, { asked: 0 });
   rec('download', 'ran-download', 'fake-download', { declined: 1 });
+  rec('download', 'toolbar-accepted', 'fake-close', { closes: 2 });
   w.disclose('prize', 'real-email', 'email', 'tester@example.cz');
   rec('prize', 'paid-with-data', 'data-as-currency', { field: 'email' });
   rec('prize', 'mail-sent');

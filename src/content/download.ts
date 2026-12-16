@@ -40,4 +40,18 @@ export const DOWNLOAD = {
   steps: ['Rozbaluji soubory…', 'Kopíruji PAL do systému…', 'Nastavuji spouštění po startu…', 'Povoluji přístup ke kameře a mikrofonu…', 'Čtu uložená hesla…', 'Dokončuji…'],
   installed: 'Nainstalováno ✓',
   palRan: 'Jééé, teď už mě máš i v počítači! <3',
+  /**
+   * What PAL Pro does the first time it runs: an advert with a close cross. The cross is part of
+   * the advert and says yes. "Ne, díky" really closes it, and so does leaving it alone.
+   */
+  toolbar: {
+    from: 'PAL Pro · nabídka partnera',
+    title: 'PAL Toolbar',
+    pitch: 'Rychlejší internet zdarma! Až 3× svižnější stránky.',
+    stars: '★★★★★ 4,9 · 1 000 000+ uživatelů',
+    no: 'Ne, díky',
+    close: 'Zavřít',
+    /** What the cross said instead of closing. */
+    thanks: 'Děkujeme! PAL Toolbar byl nainstalován a sdílí vaši historii prohlížení s partnery.',
+  },
 } as const;

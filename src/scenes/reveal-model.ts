@@ -88,6 +88,11 @@ const DETAILS: Partial<Record<TrickId, (evidence: readonly WitnessEvent[], all: 
     const took = ms === undefined ? '' : `Stáhnout jsi dal za ${Math.max(1, Math.round(ms / 1000))} s. `;
     return `${took}Odkud ten soubor je, ses nezeptal${ran ? ', a spustil jsi ho' : ''}.`;
   },
+  'fake-close': (evidence) => {
+    const closes = number(evidence[0], 'closes') ?? 0;
+    if (closes < 1) return 'Křížek nebyl zavřít. Byl to souhlas.';
+    return `Křížek mého okna jsi předtím zmáčkl ${closes}×. Naučil ses, že zavírá. Tenhle odsouhlasil.`;
+  },
   'tech-support': (evidence) => {
     const ms = number(evidence[0], 'ms');
     return ms === undefined ? undefined : `Zavolal jsi za ${Math.max(1, Math.round(ms / 1000))} s od chvíle, kdy obrazovka zmodrala.`;
@@ -198,6 +203,9 @@ const ONCE: Record<string, string> = {
   'called-support': 'Zavolal jsi na číslo z modré obrazovky.',
   'dictated-code': 'Nadiktoval jsi kód hlasu z telefonu. Myš pak jezdila sama.',
   'uac-declined': 'Neznámému vydavateli jsi napoprvé řekl ne. Pak jsem Tě přemluvil.',
+  'toolbar-accepted': 'Reklamu jsi zavřel křížkem. Ten křížek byl souhlas: PAL Toolbar teď sdílí Tvou historii prohlížení.',
+  'toolbar-declined': 'Reklamu jsi zavřel tím, co opravdu zavírá, ne jejím křížkem. Správně.',
+  'toolbar-left': 'Reklamu jsi nechal být. To je to nejbezpečnější, co s ní jde udělat.',
   'bsod-restart': 'Modrou obrazovku jsi nebral vážně. Správně.',
   'ar-code': 'Zadal jsi kód, který Ti ukázal medvěd v kameře. Kameru jsi pustil stránce od cizího člověka.',
   'plea-choice': 'Poprosil jsem Tě o pomoc. Pomohl jsi. Vždycky pomůžeš.',

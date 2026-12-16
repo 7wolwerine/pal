@@ -144,6 +144,11 @@ export const TRICKS = {
     inGame: 'Za hezký obrázek jsi mi dal skutečnou e-mailovou adresu. Poslal jsem na ni jen ten certifikát — ale mohl jsem cokoli.',
     realWorld: 'Soutěže a „ceny zdarma" sbírají platné e-maily. Sledovací pixel v odpovědi pak prozradí, kdy, kde a na čem ji otevřeš.',
   },
+  'fake-close': {
+    name: 'Křížek, který nezavírá (obrácené UI)',
+    inGame: 'Po instalaci naskočila reklama. Její křížek ji nezavřel, ale odsouhlasil. Zavřít ji šlo jen tlačítkem „Ne, díky“, Escapem, nebo ji nechat být.',
+    realWorld: 'Reklamy s nakresleným křížkem, cookie lišty, kde zavření znamená „přijmout vše“, instalátory s nabídkou partnera. Když nevíš, co tlačítko udělá, nesahej na něj: hledej „Ne, díky“, zmáčkni Esc, nebo zavři celou kartu.',
+  },
   'helpers-high': {
     name: 'Pocit zachránce (helper’s high)',
     inGame: 'Vytáhnout parťáka z vody, zahřát ho u ohně a vidět, jak se uvelebí. Pro tenhle pocit člověk udělá skoro cokoliv.',

@@ -197,8 +197,10 @@
   }
 }
 
-/* The install prompt belongs to the system, not to PAL: on a phone it comes up over the page. */
-body.on-talk > .uac {
+/* The install prompt belongs to the system, not to PAL: on a phone it comes up over the page.
+   So does PAL Pro's advert, which is PAL Pro's own and not the conversation's. */
+body.on-talk > .uac,
+body.on-talk > .ad {
   position: fixed;
   z-index: 70;
   top: 50%;
