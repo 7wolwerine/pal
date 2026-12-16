@@ -502,7 +502,10 @@
 }
 
 .ad__from {
-  padding: 6px 44px 6px 12px;
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 44px 0 12px;
   border-radius: 8px 8px 0 0;
   background: linear-gradient(90deg, #f97316, #facc15);
   color: #fff;
@@ -515,6 +518,8 @@
   position: absolute;
   top: 0;
   right: 0;
+  display: grid;
+  place-items: center;
   width: 40px;
   height: 40px;
   padding: 0;
