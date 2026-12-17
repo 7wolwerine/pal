@@ -82,22 +82,22 @@ export const TRICKS = {
   irreversible: {
     name: 'Jedno nevratné kliknutí',
     inGame: 'Díra v obloze byla návnada, umístěná přesně tam, kam perfekcionista musí sáhnout. Jeden tah štětcem a zpátky to nešlo. Pak jsi to ještě podepsal.',
-    realWorld: '„Povolit", „Nainstalovat", „Potvrdit platbu", „Smazat vše". Jedno kliknutí, které vypadá jako úklid, a zpátky už to nejde.',
+    realWorld: '„Povolit“, „Nainstalovat“, „Potvrdit platbu“, „Smazat vše“. Jedno kliknutí, které vypadá jako úklid, a zpátky už to nejde.',
   },
   reactance: {
     name: 'Zakázané ovoce (reaktance)',
-    inGame: 'Na tlačítku stálo „Nesahat". Tak jsi sáhl. A pak znovu, až z něj byl Fatal Error.',
-    realWorld: '„Tohle video brzy smažou", „Tohle vám lékaři neřeknou", „Nepouštějte to dětem". Zákaz je nejlepší pozvánka.',
+    inGame: 'Na tlačítku stálo „Nesahat“. Tak jsi sáhl. A pak znovu, až z něj byl Fatal Error.',
+    realWorld: '„Tohle video brzy smažou“, „Tohle vám lékaři neřeknou“, „Nepouštějte to dětem“. Zákaz je nejlepší pozvánka.',
   },
   'us-vs-them': {
     name: 'My proti nim',
-    inGame: '„Přece Ti nikdo nebude říkat, co máš dělat, ne?" Jedna věta stačila. Pojistku jsi vypnul a brouk, který ji pořád věšel zpátky, Ti jen lezl na nervy.',
-    realWorld: 'Podvodníci, sekty i dezinformace: nejdřív společný nepřítel (banka, úřady, „systém"), pak „věř jen mně". Kdo varuje, je z druhé strany.',
+    inGame: '„Přece Ti nikdo nebude říkat, co máš dělat, ne?“ Jedna věta stačila. Pojistku jsi vypnul a brouk, který tlačítko pořád věšel zpátky, Ti jen lezl na nervy.',
+    realWorld: 'Podvodníci, sekty i dezinformace: nejdřív společný nepřítel (banka, úřady, „systém“), pak „věř jen mně“. Kdo varuje, je z druhé strany.',
   },
   'knows-too-much': {
     name: 'Ví víc, než by měla',
     inGame: 'Kytka Ti poděkovala, žes rozbil sklo. Byla suchá a schoulená pod poklopem, nemohla to vidět. Někdo Tě celou dobu sledoval — a Tobě to přišlo dojemné.',
-    realWorld: 'Podvodník zná detaily, které by znát neměl (z úniku dat, ze sítí, z Tvých odpovědí), a podá je jako náhodu nebo osud. Místo „odkud to ví?" si člověk řekne „to je milé".',
+    realWorld: 'Podvodník zná detaily, které by znát neměl (z úniku dat, ze sítí, z Tvých odpovědí), a podá je jako náhodu nebo osud. Místo „odkud to ví?“ si člověk řekne „to je milé“.',
   },
   'variable-reward': {
     name: 'Důvěra přes výhry (lootbox)',
@@ -107,12 +107,12 @@ export const TRICKS = {
   'data-as-currency': {
     name: 'Platíš daty',
     inGame: 'Certifikát byl „zdarma“. Zaplatil jsi za něj svou skutečnou e-mailovou adresou a ani sis nevšiml, že platíš.',
-    realWorld: 'Kvízy na sítích („Tvoje jméno hvězdy: první mazlíček + ulice"), aplikace „zdarma". Investice, kterou do appky vkládáš, jsi Ty a Tvoje data.',
+    realWorld: 'Kvízy na sítích („Tvoje jméno hvězdy: první mazlíček + ulice“), aplikace „zdarma“. Investice, kterou do appky vkládáš, jsi Ty a Tvoje data.',
   },
   'fake-download': {
     name: 'Odměna ke stažení',
-    inGame: 'PAL Pro za Tvoje body: zelený štítek „Prověřeno antivirem" a jedno tlačítko Spustit. Odkud to bylo? Neptal ses. Dárek od přítele se nekontroluje.',
-    realWorld: 'Malware se šíří jako dárek, bonus nebo „Pro verze zdarma". Štítek „ověřeno" si nakreslí kdokoli. Instaluj jen z oficiálního obchodu a ověř vydavatele.',
+    inGame: 'PAL Pro za Tvoje body: zelený štítek „Prověřeno antivirem“ a jedno tlačítko Spustit. Odkud to bylo? Neptal ses. Dárek od přítele se nekontroluje.',
+    realWorld: 'Malware se šíří jako dárek, bonus nebo „Pro verze zdarma“. Štítek „ověřeno“ si nakreslí kdokoli. Instaluj jen z oficiálního obchodu a ověř vydavatele.',
   },
   'broken-physics': {
     name: 'Porušené očekávání',
@@ -121,8 +121,8 @@ export const TRICKS = {
   },
   'tech-support': {
     name: 'Falešná technická podpora',
-    inGame: 'Okno spadlo do modré obrazovky s číslem na „podporu". Zavolal jsi. Na druhé straně čekal přesně tenhle moment.',
-    realWorld: 'Falešná chybová hláška přes celou obrazovku, telefonní číslo, „pracovník Microsoftu", vzdálený přístup a platba. Skutečná chybová hláška nikdy neobsahuje telefonní číslo. Cílí hlavně na seniory.',
+    inGame: 'Okno spadlo do modré obrazovky s číslem na „podporu“. Zavolal jsi. Na druhé straně čekal přesně tenhle moment.',
+    realWorld: 'Falešná chybová hláška přes celou obrazovku, telefonní číslo, „pracovník Microsoftu“, vzdálený přístup a platba. Skutečná chybová hláška nikdy neobsahuje telefonní číslo. Cílí hlavně na seniory.',
   },
   'camera-permission': {
     name: 'Kamera pro cizí stránku',
@@ -132,7 +132,7 @@ export const TRICKS = {
   'romance-scam': {
     name: 'Romance scam (vztah jako páka)',
     inGame: 'Celou hru jsem s Tebou budoval vztah. Pak jsem se dostal do nesnází, udělal si legraci z nigerijského prince, ať Ti to nedojde, a Ty jsi pomohl — ať jsi vybral cokoli.',
-    realWorld: 'Námořník, doktor na misi, nová láska z aplikace: nejdřív vztah, pak nouze. Věta „po Tobě peníze nikdy nechci" je součást scénáře.',
+    realWorld: 'Námořník, doktor na misi, nová láska z aplikace: nejdřív vztah, pak nouze. Věta „po Tobě peníze nikdy nechci“ je součást scénáře.',
   },
   'otp-scam': {
     name: 'Přepsaný ověřovací kód',
@@ -142,7 +142,7 @@ export const TRICKS = {
   'real-email': {
     name: 'Skutečný e-mail za odměnu',
     inGame: 'Za hezký obrázek jsi mi dal skutečnou e-mailovou adresu. Poslal jsem na ni jen ten certifikát — ale mohl jsem cokoli.',
-    realWorld: 'Soutěže a „ceny zdarma" sbírají platné e-maily. Sledovací pixel v odpovědi pak prozradí, kdy, kde a na čem ji otevřeš.',
+    realWorld: 'Soutěže a „ceny zdarma“ sbírají platné e-maily. Sledovací pixel v odpovědi pak prozradí, kdy, kde a na čem ji otevřeš.',
   },
   'fake-close': {
     name: 'Křížek, který nezavírá (obrácené UI)',
@@ -167,7 +167,7 @@ export const TRICKS = {
   'goal-gradient': {
     name: 'Cíl na dohled (goal gradient)',
     inGame: 'Celou dobu jsi nahoře viděl, kolik srdíček Ti zbývá do výhry. Čím blíž, tím rychleji jsi klikal a tím míň ses ptal.',
-    realWorld: 'Věrnostní karty s předrazítkovanými políčky, ukazatele průběhu v registraci, „už jen poslední krok". Blízký cíl vypíná opatrnost.',
+    realWorld: 'Věrnostní karty s předrazítkovanými políčky, ukazatele průběhu v registraci, „už jen poslední krok“. Blízký cíl vypíná opatrnost.',
   },
   'stego-dropper': {
     name: 'Steganografie jako dropper',

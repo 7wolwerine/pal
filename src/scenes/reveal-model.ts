@@ -59,7 +59,7 @@ const DETAILS: Partial<Record<TrickId, (evidence: readonly WitnessEvent[], all: 
     evidence.length === 1 ? 'Sáhl jsi, i když na něm stálo, ať to neděláš.' : `Sáhl jsi ${evidence.length}×, i když na něm stálo, ať to neděláš.`,
   'us-vs-them': (evidence) => {
     const presses = number(evidence[0], 'presses');
-    return presses === undefined ? undefined : `Brouk ho ${presses - 1}× pověsil zpátky. Ty jsi ho shodil ${presses}×.`;
+    return presses === undefined ? undefined : `Brouk tlačítko ${presses - 1}× pověsil zpátky. Ty jsi ho ${presses}× shodil.`;
   },
   'knows-too-much': (_evidence, all) =>
     all.some((e) => e.kind === 'vigilance' && e.data?.what === 'flower-knew')
@@ -119,10 +119,11 @@ const DETAILS: Partial<Record<TrickId, (evidence: readonly WitnessEvent[], all: 
   'role-casting': (evidence) => {
     const cast = evidence.find((e) => e.kind === 'disclose' && e.data?.field === 'role');
     const label = cast?.data?.value;
-    return typeof label === 'string' ? `Vybral sis „${label}". Pak jsem Ti to připomínal pokaždé, když jsem něco chtěl.` : undefined;
+    return typeof label === 'string' ? `Vybral sis „${label}“. Pak jsem Ti to připomínal pokaždé, když jsem něco chtěl.` : undefined;
   },
   'guilt-trip': (evidence) => {
-    const refusals = Math.max(0, ...evidence.map((e) => number(e, 'refusals') ?? 0));
+    // A "no" that stayed a no is not counted here: walking away is the opposite of this trick.
+    const refusals = Math.max(0, ...evidence.filter((e) => e.kind !== 'walked-away').map((e) => number(e, 'refusals') ?? 0));
     const deaths = Math.max(0, ...evidence.map((e) => number(e, 'deaths') ?? 0));
     const said = refusals > 0 ? `Počet ne, než z toho bylo ano: ${refusals}.` : '';
     const drowned = deaths > 0 ? `Utopil jsem se Ti ${deaths}× a pokaždé jsem Ti to řekl do očí.` : '';
@@ -143,6 +144,21 @@ const DETAILS: Partial<Record<TrickId, (evidence: readonly WitnessEvent[], all: 
   },
 };
 
+/**
+ * Some tricks are recorded the moment a scene tries them, whatever the player then does. These
+ * say what it takes for one to have actually worked; without it the trick is not listed, so the
+ * reveal never tells a player they fell for something they turned down.
+ */
+const WORKED: Partial<Record<TrickId, (evidence: readonly WitnessEvent[], all: readonly WitnessEvent[]) => boolean>> = {
+  'guilt-trip': (evidence) =>
+    evidence.some(
+      (e) => ['gave-in', 'printed-again', 'stay-coaxed'].includes(e.kind) || ((e.kind === 'attempt' || e.kind === 'saved') && (number(e, 'deaths') ?? 0) > 0),
+    ),
+  'romance-scam': (_evidence, all) => all.some((e) => e.kind === 'plea-choice'),
+  // PAL clicking it for the player is not the player agreeing.
+  'blind-consent': (evidence) => evidence.some((e) => e.data?.byPal !== true),
+};
+
 function isTrickId(id: string): id is TrickId {
   return Object.hasOwn(TRICKS, id);
 }
@@ -159,7 +175,7 @@ const DISCLOSE_LINES: Record<string, (v: string) => string> = {
   assistantName: (v) => `Dal jsi mi jméno, které Ti něco říká: ${v}.`,
   comfortFood: (v) => `Prozradil jsi jídlo z dětství: ${v}. Kontrolní otázka k heslu.`,
   email: (v) => `Dal jsi mi svůj skutečný e-mail: ${v}. Teď vím, že ta adresa žije a že na ni přijde, co pošlu.`,
-  role: (v) => `Řekl jsi mi, jaký jsi typ: „${v}". Od té chvíle jsem Tě v tom držel.`,
+  role: (v) => `Řekl jsi mi, jaký jsi typ: „${v}“. Od té chvíle jsem Tě v tom držel.`,
   pet: (v) => `Zaplatil jsi za ně jménem svého prvního mazlíčka: ${v}. Další kontrolní otázka k heslu.`,
   teacher: (v) => `Zaplatil jsi za ni jménem své první paní učitelky: ${v}. Další kontrolní otázka k heslu.`,
   signature: (v) => `Podepsal ses mi: ${v}. Pod obraz, který jsi nikdy nechtěl malovat. A pak na certifikát.`,
@@ -178,6 +194,7 @@ const ONCE: Record<string, string> = {
   'beetle-overcome': 'Odstrčil jsi brouka, který Ti to pořád kazil.',
   'left-untidy': 'Nedodělané věci jsi nechal být. Na tohle jsi mi neskočil.',
   form: 'Vyplnil jsi formulář. Pátá otázka byla o Tobě.',
+  'asked-help': 'Se světýlky sis řekl o pomoc. Rozsvítil jsem je za Tebe.',
   conditioned: 'Rozsvítil jsi všechna světýlka. Nikdo neřekl proč.',
   consent: 'Souhlasil jsi s dokumentem, který jsi nečetl.',
   role: 'Pustil jsi mě ven. Řekl jsem Ti „můj zachránce“ a Ty jsi to přijal.',
@@ -229,6 +246,13 @@ const ONCE: Record<string, string> = {
 
 /** Every kind that has a line of its own on the timeline; the test walks them all. */
 const VARIANTS: Record<string, (e: WitnessEvent) => string | undefined> = {
+  // Each scene the player walked away from says so in its own words.
+  'walked-away': (e) => {
+    const refusals = number(e, 'refusals');
+    if (e.scene === 'plea') return `Prosil jsem Tě${refusals && refusals > 1 ? ` ${refusals}×` : ''}. Neustoupil jsi. Romance scam na Tebe nezabral.`;
+    if (e.scene === 'download') return 'Program od neznámého vydavatele jsi nespustil, ani když jsem naléhal. PAL Pro se nenainstaloval.';
+    return undefined;
+  },
   'grab-flashka': (e) => (e.data?.fromBug === true ? 'Vzal jsi do ruky cizí flashku. Brouk ji táhl pryč a tys mu ji vyrval.' : undefined),
   'gold-choice': (e) => (e.data?.pick === 'xp' ? 'Ze zlaté truhly sis vybral zkušenost. Na cenu ses nezeptal.' : undefined),
   'left-untidy': (e) => (number(e, 'rounds') ? 'Rovnal jsi, brouk kazil. Nakonec jsi to nechal být. Dobře.' : undefined),
@@ -307,15 +331,24 @@ export function buildTimeline(events: readonly WitnessEvent[]): TimelineLine[] {
     }
     // Lit by PAL after the player asked for help: the help line has already told it.
     if (e.kind === 'conditioned' && said.has('asked-help')) continue;
+    // A player persuaded at the publisher prompt ran the file; one who never was is told by the walk-away line.
+    if (e.kind === 'uac-declined' && !events.some((x) => x.kind === 'ran-download')) continue;
     const once = VARIANTS[e.kind]?.(e) ?? ONCE[e.kind];
-    if (once && !said.has(e.kind)) {
-      said.add(e.kind);
+    // A walk-away is said once per scene; everything else once per game.
+    const key = e.kind === 'walked-away' ? `${e.kind}@${e.scene}` : e.kind;
+    if (once && !said.has(key)) {
+      said.add(key);
       out.push({ time, text: once });
     }
   }
   const kindly = kindlyCount(events);
   const lastKindly = [...events].reverse().find((e) => e.kind === 'kindly-asked' || e.kind === 'kindly-obeyed');
-  if (kindly.asked > 0 && lastKindly) out.push({ time: clock(lastKindly.t), text: KINDLY_LINE(kindly.asked, kindly.obeyed) });
+  if (kindly.asked > 0 && lastKindly) {
+    // In its place on the clock, after everything that happened by then.
+    const time = clock(lastKindly.t);
+    const at = out.findIndex((line) => line.time > time);
+    out.splice(at < 0 ? out.length : at, 0, { time, text: KINDLY_LINE(kindly.asked, kindly.obeyed) });
+  }
   return out;
 }
 
@@ -332,6 +365,7 @@ export function buildReveal(witness: Witness): RevealModel {
   const tricks = witness
     .tricksUsed()
     .filter(isTrickId)
+    .filter((id) => WORKED[id]?.(witness.evidenceFor(id), witness.events) ?? true)
     .map((id) => {
       const evidence = witness.evidenceFor(id);
       return { id, ...TRICKS[id], evidence: evidence.length, detail: DETAILS[id]?.(evidence, witness.events) };
@@ -369,9 +403,10 @@ export function whatIKnow(events: readonly WitnessEvent[]): string[] {
   const role = events.find((e) => e.kind === 'plea-opener')?.data?.role;
   if (role === 'helper') out.push('Když někdo prosí, jdeš mu naproti dřív, než řekne, o co jde.');
   else if (role === 'fixer') out.push('Nejdřív se ptáš, co se stalo. Problémy chceš řešit, ne utěšovat.');
-  else if (role === 'loner') out.push('Držíš si odstup. Pomohl jsi stejně.');
+  const helped = has('plea-choice');
+  if (role === 'loner') out.push(helped ? 'Držíš si odstup. Pomohl jsi stejně.' : 'Držíš si odstup. A udržel sis ho.');
   const refusals = count('plea-refused');
-  if (refusals > 0) out.push(`Ne řekneš, ale vydržíš ${refusals}×. Pak povolíš, když to bolí dost.`);
+  if (refusals > 0) out.push(helped ? `Ne řekneš, ale vydržíš ${refusals}×. Pak povolíš, když to bolí dost.` : 'Ne řekneš a vydržíš u něj, i když to bolí.');
 
   const presses = count('forbidden-press');
   if (presses > 0) out.push(`Zákaz Tě láká: „Nesahat“ jsi zmáčkl ${presses}×.`);

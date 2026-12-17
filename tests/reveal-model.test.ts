@@ -81,7 +81,9 @@ describe('buildTimeline', () => {
     for (const kind of ONCE_KINDS) {
       const w = new Witness(() => 0);
       w.record({ scene: 'x', kind });
-      expect(buildTimeline(w.events), kind).toHaveLength(1);
+      // The publisher-prompt "no" is told only when the player was then talked into running it.
+      if (kind === 'uac-declined') w.record({ scene: 'x', kind: 'ran-download' });
+      expect(buildTimeline(w.events), kind).toHaveLength(kind === 'uac-declined' ? 2 : 1);
     }
   });
 
@@ -192,6 +194,22 @@ describe('buildReveal', () => {
     expect(detail()).toBeUndefined();
   });
 
+  it('never lists a trick the player turned down', () => {
+    const witness = new Witness(() => 0);
+    witness.record({ scene: 'rescue', kind: 'attempt', trick: 'guilt-trip', data: { deaths: 0 } });
+    witness.record({ scene: 'rescue', kind: 'saved', trick: 'guilt-trip', data: { deaths: 0 } });
+    witness.record({ scene: 'shelter', kind: 'walked-away', trick: 'guilt-trip', data: { refusals: 1 } });
+    witness.record({ scene: 'fidgets', kind: 'consent', trick: 'blind-consent', data: { words: 196, ms: 60000, byPal: true } });
+    witness.record({ scene: 'plea', kind: 'walked-away', trick: 'romance-scam', data: { refusals: 3 } });
+    witness.record({ scene: 'download', kind: 'uac-declined', data: { asked: 1 } });
+    witness.record({ scene: 'download', kind: 'walked-away', data: { refusals: 2 } });
+    expect(buildReveal(witness).tricks.map((t) => t.id)).toEqual([]);
+    const lines = buildTimeline(witness.events).map((l) => l.text).join(' ');
+    expect(lines).toMatch(/Romance scam na Tebe nezabral/);
+    expect(lines).toMatch(/nespustil/);
+    expect(lines).not.toMatch(/přemluvil/);
+  });
+
   it('counts the refusals and the drownings behind the guilt trip', () => {
     const witness = new Witness(() => 0);
     witness.record({ scene: 'rescue', kind: 'attempt', trick: 'guilt-trip', data: { deaths: 0 } });
@@ -222,7 +240,7 @@ describe('buildReveal', () => {
 
     expect(detail('knows-too-much')).toMatch(/Nepřišlo Ti divné/);
     expect(detail('reactance')).toBe('Sáhl jsi 5×, i když na něm stálo, ať to neděláš.');
-    expect(detail('us-vs-them')).toBe('Brouk ho 4× pověsil zpátky. Ty jsi ho shodil 5×.');
+    expect(detail('us-vs-them')).toBe('Brouk tlačítko 4× pověsil zpátky. Ty jsi ho 5× shodil.');
     expect(detail('irreversible')).toMatch(/za 4 s/);
 
     witness.record({ scene: 'flower', kind: 'vigilance', data: { what: 'flower-knew' } });
