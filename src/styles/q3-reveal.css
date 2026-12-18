@@ -30,12 +30,14 @@
   margin-bottom: 10px;
 }
 
-.replay__face {
-  width: 64px;
-  height: 64px;
+.reveal__face {
+  width: 72px;
+  height: 72px;
+  flex: none;
+  animation: glitch 2.6s steps(2) infinite;
 }
 
-.replay__face .sprite {
+.reveal__face .sprite {
   display: block;
   width: 100%;
   height: 100%;
@@ -147,20 +149,183 @@
   height: 15px;
 }
 
-/* ---------- what follows the record ---------- */
+/* ---------- what PAL says first: short, one screen on a phone ---------- */
 
-.reveal__rest {
-  margin-top: 16px;
+.reveal__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.reveal__heading {
+  min-width: 0;
+}
+
+.reveal .reveal__kicker {
+  margin: 0 0 2px;
+  color: var(--ink-soft);
+  font-size: 12px;
+  letter-spacing: 0.06em;
 }
 
 .reveal .reveal__title {
-  margin: 0 0 4px;
-  font-size: 21px;
-  line-height: 1.25;
+  margin: 0;
+  color: var(--btn-ink);
+  font-size: 24px;
+  line-height: 1.2;
+}
+
+.reveal .reveal__title:focus {
+  outline: none;
 }
 
 .reveal .reveal__lead {
-  margin: 0 0 12px;
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+
+.reveal .reveal__moments {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+
+.reveal .moment {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr);
+  gap: 8px;
+  padding: 7px 10px;
+  border-left: 3px solid var(--danger);
+  background: color-mix(in srgb, var(--bar) 55%, transparent);
+  line-height: 1.4;
+}
+
+.moment__mark {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.moment__you,
+.moment__trick {
+  display: block;
+}
+
+.moment__you b {
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+
+.moment__trick {
+  color: var(--danger);
+  font-size: 13px;
+}
+
+/* What the player saw through: the same row, in the colour of "right". */
+.reveal .moment--seen {
+  border-left-color: var(--ok);
+}
+
+.moment--seen .moment__mark,
+.moment--seen .moment__trick {
+  color: var(--ok);
+}
+
+/* ---------- outside the game: plain paper, plain voice ---------- */
+
+.offgame {
+  margin: 0 0 14px;
+  padding: 12px 14px 10px;
+  border-radius: 6px;
+  background: #f3f0e8;
+  color: #1f2a25;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.reveal .offgame__title {
+  margin: 0 0 4px;
+  color: #5a6b62;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+}
+
+.reveal .offgame__lead {
+  margin: 0 0 6px;
+  font-weight: 600;
+}
+
+.reveal .offgame__rules {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.reveal .offgame__rules li {
+  margin: 0 0 4px;
+}
+
+/* ---------- the small print under the buttons ---------- */
+
+.reveal__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin-top: 12px;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.reveal__link,
+.reveal__calm summary {
+  min-height: 32px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: var(--cursor-hand);
+}
+
+.reveal__link:disabled {
+  text-decoration: none;
+  cursor: default;
+}
+
+.reveal__calm summary {
+  list-style: none;
+}
+
+.reveal__calm summary::-webkit-details-marker {
+  display: none;
+}
+
+.reveal__calm[open] {
+  flex-basis: 100%;
+}
+
+.reveal .reveal__calm p {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+}
+
+/* ---------- the file ---------- */
+
+.reveal__file {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 2px solid var(--line);
+  scroll-margin-top: 8px;
+}
+
+.reveal .replay__title {
+  text-transform: none;
 }
 
 .reveal .btn--keygen {
@@ -495,34 +660,7 @@
   font-size: 13.5px;
 }
 
-/* ---------- the end ---------- */
-
-.reveal__calm {
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 2px solid var(--line);
-}
-
-.reveal .reveal__calm h2 {
-  margin: 0 0 4px;
-  font-size: 13px;
-}
-
-.reveal .reveal__calm p {
-  font-size: 13.5px;
-}
-
-.reveal .reveal__calm .btn {
-  height: 40px;
-  margin-top: 6px;
-}
-
 @media (max-width: 420px) {
-  .replay__face {
-    width: 48px;
-    height: 48px;
-  }
-
   .reveal .replay__title {
     font-size: 13.5px;
     letter-spacing: 0.02em;
@@ -564,9 +702,9 @@
 }
 
 /* ---------- on a wide screen: across, not down ----------
-   On a phone the reveal is one tall column. On a computer that made a narrow window far taller
-   than the screen, with the black monitor standing empty on both sides. Here the window takes the
-   width: the record, the summary and the numbers on the left, the analysis beside them. */
+   On a phone the reveal is one tall column. On a computer the first screen puts what PAL says
+   beside the rules for outside the game, and the file puts the record, the badges and the
+   numbers on the left with the analysis beside them. */
 @media (min-width: 900px) {
   :root[data-theme='revealed'] .pc {
     width: min(100%, 1120px);
@@ -576,26 +714,45 @@
     --win-max: 1060px;
   }
 
-  /* The tabs span every row on the right; the last row is the flexible one, so a long tab
-     stretches only that and never pulls the items on the left apart. */
   .reveal {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
-    grid-template-rows: repeat(9, auto) 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     column-gap: 28px;
     align-items: start;
   }
 
-  .reveal > *,
-  .reveal__rest > * {
+  .reveal > * {
+    grid-column: 1 / -1;
+  }
+
+  .reveal > .reveal__hero {
     grid-column: 1;
   }
 
-  .reveal__rest {
-    display: contents;
+  .reveal > .offgame {
+    grid-column: 2;
+    margin-top: 82px;
   }
 
-  .reveal__rest > .tabs {
+  .reveal__actions {
+    max-width: calc(50% - 14px);
+  }
+
+  /* The tabs span every row on the right; the last row is the flexible one, so a long tab
+     stretches only that and never pulls the items on the left apart. */
+  .reveal__file:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    grid-template-rows: repeat(5, auto) 1fr;
+    column-gap: 28px;
+    align-items: start;
+  }
+
+  .reveal__file > * {
+    grid-column: 1;
+  }
+
+  .reveal__file > .tabs {
     grid-column: 2;
     grid-row: 1 / -1;
   }

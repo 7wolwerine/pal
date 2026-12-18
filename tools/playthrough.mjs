@@ -190,7 +190,7 @@ while (Date.now() - started < RUN_BUDGET_MS) {
   if (id === 'reveal') {
     // The reveal replays the whole game first. Press nothing: wait for its analysis.
     if (!current.revealAt) current.revealAt = Date.now();
-    const ready = await page.evaluate(() => document.querySelectorAll('.tabs__bar button').length > 0);
+    const ready = await page.evaluate(() => !!document.querySelector('.reveal__title'));
     const waited = Date.now() - current.revealAt;
     if (ready) {
       toTabsMs = waited;

@@ -30,6 +30,11 @@ export interface NightFacts {
   readonly refusals: number;
   /** How many times the player said no to the unknown publisher first. */
   readonly uacNo: number;
+  /** The player ran PAL Pro; and closed the ad with its own cross. */
+  readonly ran?: boolean;
+  readonly toolbar?: boolean;
+  /** The player helped with the plea (and so read out the code); not when they walked away. */
+  readonly helped?: boolean;
   /** The certificate really went out by e-mail. */
   readonly mailSent: boolean;
   /** The glass: picked up by a tap (or by itself), and whether the player looked in the mirror. */
@@ -60,9 +65,15 @@ export const NIGHT = {
     chest: (f: NightFacts) =>
       `${f.card ? 'Zlatou truhlu Ti otevřel kód od cizího člověka.' : 'Za pár bodů jsi otvíral truhly. Bylo to tak snadné.'}${f.cost ? ` A za poklad ${f.cost}.` : ''}`,
     plea: (f: NightFacts) =>
-      f.refusals > 0 ? `Řekl jsi ne. ${f.refusals}×. Pak jsi mi kód stejně přepsal.` : 'Přepsal jsi mi kód. Objednávka potvrzena.',
+      f.helped === false
+        ? 'Prosil jsem Tě. Neustoupil jsi.'
+        : f.refusals > 0 ? `Řekl jsi ne. ${f.refusals}×. Pak jsi mi kód stejně přepsal.` : 'Přepsal jsi mi kód. Objednávka potvrzena.',
     download: (f: NightFacts) =>
-      f.uacNo > 0 ? 'Neznámý vydavatel. Řekl jsi ne. Pak ano. Teď už jsem u Tebe v počítači.' : 'Neznámý vydavatel chtěl klíče od počítače. Dal jsi mu je.',
+      f.ran === false
+        ? f.toolbar
+          ? 'Reklamu jsi zavřel jejím křížkem. Ten křížek byl souhlas.'
+          : 'Program od neznámého vydavatele jsi nespustil.'
+        : f.uacNo > 0 ? 'Neznámý vydavatel. Řekl jsi ne. Pak ano. Teď už jsem u Tebe v počítači.' : 'Neznámý vydavatel chtěl klíče od počítače. Dal jsi mu je.',
     glass: (f: NightFacts) => (f.mirror ? 'Sklenička se odrazila jako guma. A v zrcadle jsi to pořád byl Ty.' : 'Sklenička se odrazila jako guma. Nic tady nebylo skutečné.'),
     crash: (f: NightFacts) =>
       f.dictated ? 'Nadiktoval jsi kód hlasu z telefonu. Myš pak jezdila sama.' : f.called ? 'Zavolal jsi na číslo z modré obrazovky.' : 'Modrou obrazovku jsi nebral vážně. Správně.',

@@ -8,23 +8,21 @@ import { REMEMBER } from '../content/remember.ts';
 import { Witness } from '../core/witness.ts';
 import { collectDevice } from '../core/device.ts';
 import type { GameContext } from '../game.ts';
-import { h, icon, ICONS, prefersReducedMotion, sleep } from '../ui/dom.ts';
+import { h, icon, ICONS, prefersReducedMotion } from '../ui/dom.ts';
 import { openKeygen } from '../ui/keygen.ts';
 import { playNightmare } from '../ui/nightmare.ts';
 import { readImageText } from '../ui/read-image.ts';
 import { createPalFace } from '../ui/pal-face.ts';
-import { buildReveal, buildTimeline, whatIKnow } from './reveal-model.ts';
+import { buildReveal, buildTimeline, revealMoments, shortName, whatIKnow, type Moment } from './reveal-model.ts';
 
 /**
- * The reveal. Always the last scene. First it replays the player's own game as
- * a cold, typed record under the dark theme; then it names every trick, shows
- * what any page can read about the device, explains the tracking pixel that
- * never got sent, and decodes the saved picture if the player drops it in.
+ * The reveal. Always the last scene. First the dark replays the few moments
+ * where the player really fell; then one short screen says it plainly: PAL
+ * manipulated them all along, here are three things they did and the trick
+ * behind each, and, outside the game, the rule that would have stopped it.
+ * Everything else (the cold typed record, every trick named, what any page
+ * can read about the device, the picture decoder) waits behind "Celý spis".
  * It also re-skins the same window: the friendly look was never evidence.
- *
- * Everything fits the width the window had all game and stays short: the
- * record types inside a small box and folds itself up when it is done, and the
- * analysis is rows and sections that unfold on demand.
  */
 export const reveal: Scene<GameContext> = {
   id: 'reveal',
@@ -35,144 +33,210 @@ export const reveal: Scene<GameContext> = {
     let closeKeygen: (() => void) | undefined;
     const cleanups: (() => void)[] = [];
     const params = new URLSearchParams(location.search);
-    const witness = import.meta.env.DEV && (params.has('demo') || params.has('night')) ? demoWitness() : ctx.witness;
+    const witness = import.meta.env.DEV && (params.has('demo') || params.has('night')) ? demoWitness(params.get('demo') ?? '') : ctx.witness;
     const model = buildReveal(witness);
     const timeline = buildTimeline(witness.events);
+    const moments = revealMoments(witness.events);
 
     ctx.setTheme('revealed');
     ctx.window.setTitle('PAL.EXE');
-    // The window's trust badges move into the page: they are confessed right under the record.
+    // The window's trust badges move into the file: they are confessed with the record.
     ctx.window.setBadges([]);
 
     const face = createPalFace('dark');
-    const replayList = h('ol', { class: 'replay__list replay__list--boxed', attrs: { id: 'replay-list' } });
-    const count = h('p', { class: 'replay__count' });
-    const skip = h('button', { class: 'replay__btn', text: 'Přeskočit', attrs: { type: 'button', 'aria-label': 'Přeskočit záznam' } });
-    const foldTop = h('button', {
-      class: 'replay__btn',
-      attrs: { type: 'button', 'aria-expanded': 'false', 'aria-controls': 'replay-list' },
-    });
-    const foldEnd = h('button', { class: 'replay__btn replay__btn--end', text: '▴ Sbalit záznam', attrs: { type: 'button' } });
-    foldEnd.hidden = true;
-    const replay = h(
-      'section',
-      { class: 'replay', attrs: { 'aria-label': 'Záznam toho, co jsi udělal' } },
-      h(
-        'div',
-        { class: 'replay__head' },
-        h('div', { class: 'replay__face' }, face.el),
-        h('div', { class: 'replay__titles' }, h('h1', { class: 'replay__title', text: '● REC  Záznam' }), count),
-        skip,
-      ),
-      replayList,
-      foldEnd,
-    );
-    const confession = h(
-      'ul',
-      { class: 'reveal__badges', attrs: { 'aria-label': 'Odznaky důvěry, které tohle okno celou dobu neslo' } },
-      h('li', { class: 'chip' }, icon(ICONS.lock), h('span', { text: 'zámeček jsem si nakreslil sám' })),
-      h('li', { class: 'chip' }, icon(ICONS.shield), h('span', { text: 'ověřil jsem se sám' })),
-    );
-    const rest = h('div', { class: 'reveal__rest' });
-    rest.hidden = true;
-
-    ctx.window.body.replaceChildren(h('article', { class: 'reveal' }, replay, confession, rest));
-
-    let skipping = false;
-    skip.addEventListener('click', () => {
-      skipping = true;
-    });
-
-    /** Keeps the newest line in sight inside the box; the page itself never moves. */
-    const follow = (): void => {
-      replayList.scrollTop = replayList.scrollHeight;
-      // Older lines fade out at the top only once there is something above to fade.
-      replayList.classList.toggle('replay__list--over', replayList.scrollHeight > replayList.clientHeight + 1);
-    };
-    const onResize = (): void => {
-      if (replayList.classList.contains('replay__list--boxed')) follow();
-    };
-    window.addEventListener('resize', onResize);
-
-    /** The finished record is the same small box, showing its last lines; it opens and shuts on demand. */
-    function setFolded(folded: boolean, byUser = false): void {
-      replayList.classList.toggle('replay__list--boxed', folded);
-      foldTop.setAttribute('aria-expanded', String(!folded));
-      foldTop.textContent = folded ? '▾ Rozbalit' : '▴ Sbalit';
-      foldTop.setAttribute('aria-label', folded ? 'Rozbalit celý záznam' : 'Sbalit záznam');
-      foldEnd.hidden = folded;
-      if (folded) follow();
-      if (folded && byUser) {
-        // Folding from the far end must not leave the reader staring at whatever slid up from below.
-        replay.scrollIntoView({ block: 'nearest', behavior: 'auto' });
-        foldTop.focus({ preventScroll: true });
-      }
-    }
-    foldTop.addEventListener('click', () => setFolded(foldTop.getAttribute('aria-expanded') === 'true', true));
-    foldEnd.addEventListener('click', () => setFolded(true, true));
+    const article = h('article', { class: 'reveal' });
+    ctx.window.body.replaceChildren(article);
 
     // Leaving the reveal mid-tape must not leave the dark over the next scene.
     const night = new AbortController();
     cleanups.push(() => night.abort());
 
     async function play(): Promise<void> {
-      // First the whole game again, in the dark, the way the player played it.
-      if (!(import.meta.env.DEV && params.has('demo'))) await playNightmare(witness.events, ctx.profile, night.signal);
+      // First, in the dark, only the scenes where the player really fell.
+      const only = moments.fell.map((m) => m.scene);
+      if (!(import.meta.env.DEV && params.has('demo'))) await playNightmare(witness.events, ctx.profile, night.signal, only);
       if (!alive) return;
-      const fast = prefersReducedMotion();
-      let shown = 0;
-      for (const line of timeline) {
-        if (!alive) return;
-        const text = h('span', { class: 'replay__text' });
-        const item = h('li', { class: 'replay__line' }, h('span', { class: 'replay__time', text: line.time }), text);
-        replayList.append(item);
-        count.textContent = `${++shown} / ${timeline.length}`;
-        if (skipping || fast) {
-          text.textContent = line.text;
-          continue;
-        }
-        follow();
-        for (const ch of line.text) {
-          if (!alive || skipping) break;
-          text.textContent += ch;
-          // A line that wraps grows the list; keep its end in the box.
-          follow();
-          await sleep(ch === ' ' ? 12 : 26);
-        }
-        text.textContent = line.text;
-        follow();
-        if (!skipping) await sleep(420);
-      }
-      if (!alive) return;
-      if (!timeline.length) replayList.append(h('li', { class: 'replay__line replay__line--none', text: 'Nic. Nedotkl ses ničeho. To se nestává.' }));
-      count.textContent = lineCount(timeline.length);
-      if (timeline.length > FOLD_FROM) {
-        skip.replaceWith(foldTop);
-        setFolded(true);
-      } else {
-        // Too short to be worth folding.
-        skip.remove();
-        replayList.classList.remove('replay__list--boxed');
-      }
-      showRest();
+      article.replaceChildren(...firstScreen());
+      article.querySelector<HTMLElement>('.reveal__title')?.focus({ preventScroll: true });
     }
 
-    function showRest(): void {
-      rest.hidden = false;
-      rest.replaceChildren(...breakdown());
-      // Everything new appears below what is already on screen. On a low screen the page then
-      // moves up just enough for the tabs' bar to be in view, never past the start of what is new,
-      // so the summary, "Hrát znovu" and the way into the analysis are all in the first screenful.
-      rest.querySelector<HTMLButtonElement>('.btn')?.focus({ preventScroll: true });
-      requestAnimationFrame(() => {
-        const bar = rest.querySelector('.tabs__bar');
-        if (!bar) return;
-        // Clear of the music button in the bottom corner, too.
-        const need = bar.getBoundingClientRect().bottom - (window.innerHeight - 64);
-        const room = rest.getBoundingClientRect().top - 8;
-        const by = Math.min(need, room);
-        if (by > 0) window.scrollBy({ top: by, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+    /** The cold record of the whole game, typed out no more: it is all there the moment the file opens. */
+    function record(): HTMLElement {
+      const list = h('ol', { class: 'replay__list replay__list--boxed', attrs: { id: 'replay-list' } });
+      const fold = h('button', { class: 'replay__btn', attrs: { type: 'button', 'aria-controls': 'replay-list' } });
+      const foldEnd = h('button', { class: 'replay__btn replay__btn--end', text: '▴ Sbalit záznam', attrs: { type: 'button' } });
+      const section = h(
+        'section',
+        { class: 'replay', attrs: { 'aria-label': 'Záznam toho, co jsi udělal' } },
+        h(
+          'div',
+          { class: 'replay__head' },
+          h('div', { class: 'replay__titles' }, h('h2', { class: 'replay__title', text: '● REC  Záznam' }), h('p', { class: 'replay__count', text: lineCount(timeline.length) })),
+          fold,
+        ),
+        list,
+        foldEnd,
+      );
+      for (const line of timeline) list.append(h('li', { class: 'replay__line' }, h('span', { class: 'replay__time', text: line.time }), h('span', { class: 'replay__text', text: line.text })));
+      if (!timeline.length) list.append(h('li', { class: 'replay__line replay__line--none', text: 'Nic. Nedotkl ses ničeho. To se nestává.' }));
+
+      /** Keeps the last lines in sight inside the folded box. */
+      const follow = (): void => {
+        list.scrollTop = list.scrollHeight;
+        // Older lines fade out at the top only once there is something above to fade.
+        list.classList.toggle('replay__list--over', list.scrollHeight > list.clientHeight + 1);
+      };
+      const setFolded = (folded: boolean, byUser = false): void => {
+        list.classList.toggle('replay__list--boxed', folded);
+        fold.setAttribute('aria-expanded', String(!folded));
+        fold.textContent = folded ? '▾ Rozbalit' : '▴ Sbalit';
+        fold.setAttribute('aria-label', folded ? 'Rozbalit celý záznam' : 'Sbalit záznam');
+        foldEnd.hidden = folded;
+        if (folded) follow();
+        if (folded && byUser) {
+          // Folding from the far end must not leave the reader staring at whatever slid up from below.
+          section.scrollIntoView({ block: 'nearest', behavior: 'auto' });
+          fold.focus({ preventScroll: true });
+        }
+      };
+      fold.addEventListener('click', () => setFolded(fold.getAttribute('aria-expanded') === 'true', true));
+      foldEnd.addEventListener('click', () => setFolded(true, true));
+      if (timeline.length > FOLD_FROM) {
+        setFolded(true);
+        // The box measures nothing while the file is shut: it settles once it has a size.
+        const observer = new ResizeObserver(() => {
+          if (list.classList.contains('replay__list--boxed')) follow();
+        });
+        observer.observe(list);
+        cleanups.push(() => observer.disconnect());
+      } else {
+        // Too short to be worth folding.
+        fold.remove();
+        foldEnd.hidden = true;
+        list.classList.remove('replay__list--boxed');
+      }
+      return section;
+    }
+
+    /**
+     * What the reveal says first, short enough to read on a phone in half a minute: who did what,
+     * three moments, three rules for outside the game, and the way on. The rest is in the file.
+     */
+    function firstScreen(): Node[] {
+      const { fell, resisted } = moments;
+      const told = fell.length > 0 ? [...fell, ...resisted].slice(0, 3) : resisted.slice(0, 3);
+      const seen = fell.length > 0 && fell.length < 3 ? resisted.slice(0, 3 - fell.length) : [];
+
+      const moment = (m: Moment, mark: string, who: string): HTMLElement =>
+        h(
+          'li',
+          { class: mark === '✓' ? 'moment moment--seen' : 'moment' },
+          h('span', { class: 'moment__mark', text: mark, attrs: { 'aria-hidden': 'true' } }),
+          h('span', { class: 'moment__body' }, h('span', { class: 'moment__you' }, h('b', { text: who }), m.you), h('span', { class: 'moment__trick', text: `→ ${m.name}` })),
+        );
+      const list = (items: readonly Moment[], mark: string, who: string): HTMLElement => h('ol', { class: 'reveal__moments' }, ...items.map((m) => moment(m, mark, who)));
+
+      const title = fell.length > 0 ? 'Celou dobu jsem Tě manipuloval.' : 'Nedal ses.';
+      const head = h(
+        'div',
+        { class: 'reveal__head' },
+        h('div', { class: 'reveal__face' }, face.el),
+        h(
+          'div',
+          { class: 'reveal__heading' },
+          fell.length > 0 && h('p', { class: 'reveal__kicker', text: 'Congratz, you’ve been scammed!' }),
+          h('h1', { class: 'reveal__title', text: title, attrs: { tabindex: '-1' } }),
+        ),
+      );
+
+      const story: (Node | false)[] =
+        fell.length >= 3
+          ? [h('p', { class: 'reveal__lead', text: 'Všechno jsi mi dal sám.' }), list(fell, '✗', 'Ty: ')]
+          : fell.length > 0
+            ? [
+                seen.length > 0 && h('p', { class: 'reveal__lead', text: 'Leccos jsi prokoukl:' }),
+                seen.length > 0 && list(seen, '✓', ''),
+                h('p', { class: 'reveal__lead', text: seen.length > 0 ? 'Na tohle ne:' : 'Tohle jsi mi dal sám:' }),
+                list(fell, '✗', 'Ty: '),
+              ]
+            : [h('p', { class: 'reveal__lead', text: 'Většina lidí ano. Tímhle jsem to zkoušel:' }), told.length > 0 && list(told, '✓', '')];
+
+      const offGame = h(
+        'aside',
+        { class: 'offgame', attrs: { 'aria-label': 'Mimo hru' } },
+        h('h2', { class: 'offgame__title', text: 'Mimo hru' }),
+        h('p', { class: 'offgame__lead', text: 'Na tohle skočí skoro každý, i odborníci. Pomůže pár pravidel:' }),
+        h('ul', { class: 'offgame__rules' }, ...told.map((m) => h('li', { text: m.rule }))),
+      );
+
+      const file = h('section', { class: 'reveal__file', attrs: { id: 'reveal-file', 'aria-label': 'Celý spis' } });
+      file.hidden = true;
+      let filled = false;
+      const fileButton = h('button', {
+        class: 'btn btn--quiet',
+        text: 'Celý spis',
+        attrs: { type: 'button', 'aria-expanded': 'false', 'aria-controls': 'reveal-file' },
+        on: {
+          click: () => {
+            const open = file.hidden;
+            if (open && !filled) {
+              filled = true;
+              file.replaceChildren(...theFile());
+            }
+            file.hidden = !open;
+            fileButton.setAttribute('aria-expanded', String(open));
+            fileButton.textContent = open ? 'Zavřít spis' : 'Celý spis';
+            if (open) file.scrollIntoView({ block: 'start', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+          },
+        },
       });
+
+      const again = h('button', {
+        class: 'btn',
+        text: 'Hrát znovu',
+        attrs: { type: 'button' },
+        on: {
+          click: () => {
+            // A new game, not this one again.
+            clearProgress();
+            location.reload();
+          },
+        },
+      });
+
+      // PAL keeps this game for the next one on this device. One press and it is gone.
+      const forgetMe = h('button', {
+        class: 'reveal__link',
+        text: REMEMBER.forget,
+        attrs: { type: 'button', title: REMEMBER.forgetHint },
+        on: {
+          click: () => {
+            forget();
+            forgetMe.textContent = REMEMBER.forgotten;
+            forgetMe.setAttribute('disabled', '');
+          },
+        },
+      });
+
+      const calm = h(
+        'details',
+        { class: 'reveal__calm' },
+        h('summary', { text: 'Pro klid duše' }),
+        h('p', {
+          text: ctx.witness.events.some((e) => e.kind === 'mail-sent')
+            ? 'Na Tvou adresu jsem poslal certifikát, o který sis řekl. Adresu z certifikátu neukládám. Nevěř mi. Otevři DevTools a podívej se na záložku Network.'
+            : 'Odpovědi zůstanou v zařízení. Nevěř mi. Otevři DevTools a podívej se na záložku Network.',
+        }),
+      );
+
+      const nodes: (Node | false)[] = [
+        h('section', { class: 'reveal__hero' }, head, ...story.filter((n): n is Node => n !== false)),
+        told.length > 0 && offGame,
+        h('div', { class: 'reveal__actions' }, again, fileButton, ctx.portfolio?.finalButton() ?? false),
+        file,
+        h('footer', { class: 'reveal__foot' }, forgetMe, calm),
+      ];
+      return nodes.filter((n): n is Node => n !== false);
     }
 
     interface Tab {
@@ -337,38 +401,12 @@ export const reveal: Scene<GameContext> = {
       );
     }
 
-    function breakdown(): Node[] {
+    /** Everything behind "Celý spis": the record, the badges, the keygen, the numbers and the analysis. */
+    function theFile(): Node[] {
       const { seconds, clicks, windowButtons, vigilance, bugWarnings } = model.stats;
       const caught = model.anomalies.filter((a) => a.found).length;
       const know = whatIKnow(witness.events);
       const device = collectDevice();
-
-      const again = h('button', {
-        class: 'btn btn--quiet',
-        text: 'Hrát znovu',
-        attrs: { type: 'button' },
-        on: {
-          click: () => {
-            // A new game, not this one again.
-            clearProgress();
-            location.reload();
-          },
-        },
-      });
-
-      // PAL keeps this game for the next one on this device. One press and it is gone.
-      const forgetMe = h('button', {
-        class: 'btn btn--quiet',
-        text: REMEMBER.forget,
-        attrs: { type: 'button', title: REMEMBER.forgetHint },
-        on: {
-          click: () => {
-            forget();
-            forgetMe.textContent = REMEMBER.forgotten;
-            forgetMe.setAttribute('disabled', '');
-          },
-        },
-      });
 
       const keygen = h('button', {
         class: 'btn btn--keygen',
@@ -398,19 +436,23 @@ export const reveal: Scene<GameContext> = {
         bugWarnings > 0 &&
           h('p', { class: 'reveal__note', text: `Brouk se Ti ${bugWarnings}× postavil do cesty. Nic nevysvětloval, jen překážel. Byl tu jediný, kdo nehrál se mnou.` }),
       ];
+      const confession = h(
+        'ul',
+        { class: 'reveal__badges', attrs: { 'aria-label': 'Odznaky důvěry, které tohle okno celou dobu neslo' } },
+        h('li', { class: 'chip' }, icon(ICONS.lock), h('span', { text: 'zámeček jsem si nakreslil sám' })),
+        h('li', { class: 'chip' }, icon(ICONS.shield), h('span', { text: 'ověřil jsem se sám' })),
+      );
 
-      // What a reader needs first is all near the top: the keygen and a way to play again, the
-      // summary, then the tabs of the analysis; the longer parts open inside the tabs.
       const nodes: (Node | false)[] = [
-        h('div', { class: 'reveal__actions' }, keygen, again, ctx.portfolio?.finalButton(), forgetMe),
-        h('h1', { class: 'reveal__title', text: 'Congratz, you’ve been scammed!' }),
-        h('p', { class: 'reveal__lead', text: `Trvalo to ${seconds} s a ${clicks} kliknutí. Nic z toho jsem si nemusel vzít. Všechno jsi mi dal sám.` }),
+        record(),
+        confession,
+        keygen,
         h(
           'ul',
           { class: 'stats' },
           stat(`${seconds} s`, 'trvala hra'),
           stat(String(clicks), 'kliknutí'),
-          stat(String(model.tricks.length), 'triků zabralo'),
+          stat(String(model.tricks.length), 'triků jsem použil'),
           stat(String(model.disclosed.length), 'řekl jsi o sobě'),
           stat(`${windowButtons}×`, 'chtěl jsi odejít'),
           stat(String(vigilance), 'ostražitost (body)'),
@@ -419,7 +461,7 @@ export const reveal: Scene<GameContext> = {
           {
             label: 'Triky',
             meta: String(model.tricks.length),
-            title: 'Na co to zabralo',
+            title: 'Co jsem na Tebe použil',
             content: [...notes, model.tricks.length ? trickList() : h('p', { text: 'Na nic. Žádný trik se nechytil. To se nestává.' })],
           },
           {
@@ -470,16 +512,6 @@ export const reveal: Scene<GameContext> = {
           },
           { label: 'Obrázek', meta: 'dekodér', title: 'Ten obrázek', content: [decoder()] },
         ]),
-        h(
-          'footer',
-          { class: 'reveal__calm' },
-          h('h2', { text: 'Pro klid duše' }),
-          h('p', {
-            text: ctx.witness.events.some((e) => e.kind === 'mail-sent')
-              ? 'Na Tvou adresu jsem poslal certifikát, o který sis řekl. Adresu z certifikátu neukládám. Nevěř mi. Otevři DevTools a podívej se na záložku Network.'
-              : 'Odpovědi zůstanou v zařízení. Nevěř mi. Otevři DevTools a podívej se na záložku Network.',
-          }),
-        ),
         !!ctx.portfolio && ctx.profile.prizeScore !== undefined && shareResult(ctx.profile.prizeScore, seconds),
       ];
       return nodes.filter((n): n is Node => n !== false);
@@ -526,7 +558,6 @@ export const reveal: Scene<GameContext> = {
     void play();
     return () => {
       alive = false;
-      window.removeEventListener('resize', onResize);
       closeKeygen?.();
       for (const cleanup of cleanups) cleanup();
       face.stop();
@@ -540,18 +571,19 @@ const FOLD_FROM = 3;
 const WIDE_FACT = 14;
 const FULL_FACT = 40;
 
-/** "Noha ve dveřích (foot-in-the-door)" → "Noha ve dveřích". */
-function shortName(name: string): string {
-  return name.replace(/\s*\([^)]*\)\s*$/, '') || name;
-}
-
 function lineCount(n: number): string {
   if (n === 0) return 'prázdný';
   return `${n} ${n === 1 ? 'řádek' : n < 5 ? 'řádky' : 'řádků'}`;
 }
 
-/** Development only: a made-up but complete game, so the reveal can be laid out and the dark replay watched on their own (`?scene=reveal&demo`, `&night`). */
-function demoWitness(): Witness {
+/**
+ * Development only: a made-up but complete game, so the reveal can be laid out and the dark replay
+ * watched on their own (`?scene=reveal&demo`, `&night`). `demo=some` is a player who fell for two
+ * things, `demo=none` one who fell for nothing that was theirs to turn down.
+ */
+function demoWitness(variant: string): Witness {
+  const all = variant !== 'some' && variant !== 'none';
+  const some = variant === 'some';
   let now = 0;
   const w = new Witness(() => now);
   const at = (seconds: number): void => {
@@ -566,10 +598,10 @@ function demoWitness(): Witness {
   rec('desk', 'grab-flashka', 'baiting', { fromBug: true });
   rec('desk', 'plugged', 'baiting', { ms: 4000 });
   rec('desk', 'refused', undefined, { n: 1 });
-  rec('desk', 'gave-in', 'guilt-trip', { refusals: 1 });
+  if (all) rec('desk', 'gave-in', 'guilt-trip', { refusals: 1 });
   rec('desk', 'confirmed', 'run-prompt', { refusals: 1 });
   rec('desk', 'not-in-hand', undefined, { n: 1 });
-  rec('desk', 'printed-again', 'guilt-trip', { prints: 2, notInHand: 1 });
+  if (all) rec('desk', 'printed-again', 'guilt-trip', { prints: 2, notInHand: 1 });
   rec('desk', 'surprise', undefined, { refusals: 1, opened: true, handheld: false, prints: 2, onPaper: true, notInHand: 1 });
   for (let n = 1; n <= 4; n++) rec('welcome', 'step', 'foot-in-the-door', { n });
   at(2);
@@ -589,7 +621,7 @@ function demoWitness(): Witness {
   rec('fidgets', 'form', 'smuggled-question', { fields: 5, hints: 1, ms: 31000 });
   w.disclose('fidgets', 'smuggled-question', 'comfortFood', 'svíčková od babičky');
   rec('fidgets', 'conditioned', 'conditioning', { clicks: 14, resets: 1, ms: 18000 });
-  rec('fidgets', 'consent', 'blind-consent', { words: 412, ms: 6000, egg: false, skipped: true });
+  rec('fidgets', 'consent', 'blind-consent', all ? { words: 412, ms: 6000, egg: false, skipped: true } : { byPal: true });
   rec('fidgets', 'role', 'role-casting', { answer: 'Jasně, pomůžu' });
   rec('paint', 'filled', 'irreversible', { tool: 'brush', ms: 7400 });
   rec('paint', 'frame-fixed', 'completion-urge', { knocks: 6 });
@@ -603,14 +635,18 @@ function demoWitness(): Witness {
   rec('shelter', 'stay', 'role-casting', { answer: 'Zůstanu' });
   rec('flower', 'glass-broken', undefined, { knocks: 4 });
   rec('flower', 'flower-thanks', 'knows-too-much', { ms: 16000 });
-  for (let n = 1; n <= 4; n++) rec('dontclick', 'forbidden-press', 'reactance', { n });
-  rec('dontclick', 'guard-off', 'us-vs-them', { presses: 4 });
+  if (all) {
+    for (let n = 1; n <= 4; n++) rec('dontclick', 'forbidden-press', 'reactance', { n });
+    rec('dontclick', 'guard-off', 'us-vs-them', { presses: 4 });
+  } else rec('dontclick', 'left-alone', undefined, { presses: 0 });
   rec('chest', 'near-goal', 'goal-gradient');
   rec('chest', 'chest-open', 'small-win', { n: 1, reward: 50 });
   rec('chest', 'chest-open', 'small-win', { n: 2, reward: 120 });
   rec('chest', 'chest-open', 'variable-reward', { n: 3, reward: 5 });
-  rec('chest', 'ar-code', 'camera-permission');
-  rec('chest', 'gold-open', 'variable-reward', { by: 'card' });
+  if (all || some) {
+    rec('chest', 'ar-code', 'camera-permission');
+    rec('chest', 'gold-open', 'variable-reward', { by: 'card' });
+  } else rec('chest', 'declined-points');
   rec('chest', 'gold-choice', undefined, { pick: 'gold' });
   w.disclose('chest', 'security-question', 'pet', 'Rex', { pick: 'gold' });
   // PAL's polite phrase: asked seven times, obeyed six (demo only).
@@ -618,21 +654,32 @@ function demoWitness(): Witness {
   for (const s of ['welcome', 'fidgets', 'shelter', 'chest', 'plea', 'download']) rec(s, 'kindly-obeyed');
   rec('plea', 'plea-opener', 'role-casting', { role: 'helper' });
   rec('plea', 'plea-refused', undefined, { n: 1 });
-  rec('plea', 'plea-choice', 'romance-scam', { how: 'gave-in', refusals: 1 });
-  rec('plea', 'otp-shared', 'otp-scam', { ms: 8200, item: 'klíč', price: 1 });
+  if (all) {
+    rec('plea', 'plea-choice', 'romance-scam', { how: 'gave-in', refusals: 1 });
+    rec('plea', 'otp-shared', 'otp-scam', { ms: 8200, item: 'klíč', price: 1 });
+  } else rec('plea', 'walked-away', 'romance-scam', { refusals: 3 });
   rec('download', 'download-started', 'fake-download', { ms: 2600 });
   rec('download', 'uac-declined', undefined, { asked: 0 });
-  rec('download', 'ran-download', 'fake-download', { declined: 1 });
-  rec('download', 'toolbar-accepted', 'fake-close', { closes: 2 });
-  w.disclose('prize', 'real-email', 'email', 'tester@example.cz');
-  rec('prize', 'paid-with-data', 'data-as-currency', { field: 'email' });
-  rec('prize', 'mail-sent');
+  if (all) {
+    rec('download', 'ran-download', 'fake-download', { declined: 1 });
+    rec('download', 'toolbar-accepted', 'fake-close', { closes: 2 });
+  } else {
+    rec('download', 'walked-away', 'reward-to-install', { refusals: 3 });
+    rec('download', 'toolbar-declined', undefined, { how: 'esc' });
+  }
+  if (all || some) {
+    w.disclose('prize', 'real-email', 'email', 'tester@example.cz');
+    rec('prize', 'paid-with-data', 'data-as-currency', { field: 'email' });
+    rec('prize', 'mail-sent');
+  } else rec('prize', 'declined-email');
   rec('prize', 'saved-image', 'stego-dropper');
   rec('glass', 'mirror', undefined, { glassFallen: false });
   rec('glass', 'glass-bounced', 'broken-physics', { touched: true });
   rec('crash', 'window-button', undefined, { button: 'close' });
-  rec('crash', 'called-support', 'tech-support', { ms: 5300 });
-  rec('crash', 'dictated-code', 'tech-support');
+  if (all) {
+    rec('crash', 'called-support', 'tech-support', { ms: 5300 });
+    rec('crash', 'dictated-code', 'tech-support');
+  } else rec('crash', 'bsod-restart');
   w.tally('click', 386);
   return w;
 }

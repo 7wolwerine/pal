@@ -439,3 +439,151 @@ export function whatIKnow(events: readonly WitnessEvent[]): string[] {
   if (vigilance > 0) out.push(`Všímáš si, když něco nesedí: ${vigilance}× ses zeptal nebo to prověřil.`);
   return out;
 }
+
+/** One moment of the game worth telling on the first screen: what the player did, the trick, and the rule to take away. */
+export interface Moment {
+  readonly trick: TrickId;
+  /** The scene it happened in, so the dark replay can show just that. */
+  readonly scene: string;
+  /** The trick's short name. */
+  readonly name: string;
+  /** What the player did, in one short sentence. */
+  readonly you: string;
+  /** What to do outside the game, in one short sentence. */
+  readonly rule: string;
+}
+
+export interface Moments {
+  /** Where the player really fell, at most three, one per scene, most serious first. */
+  readonly fell: readonly Moment[];
+  /** Where the player saw through it, most serious first. */
+  readonly resisted: readonly Moment[];
+}
+
+interface Happened {
+  readonly scene: string;
+  readonly you: string;
+}
+
+const seconds = (e: WitnessEvent | undefined, key = 'ms'): number | undefined => {
+  const ms = number(e, key);
+  return ms === undefined ? undefined : Math.max(1, Math.round(ms / 1000));
+};
+const at = (e: WitnessEvent | undefined, you: string): Happened | undefined => (e ? { scene: e.scene, you } : undefined);
+const find = (events: readonly WitnessEvent[], ...kinds: string[]): WitnessEvent | undefined => events.find((e) => kinds.includes(e.kind));
+
+/**
+ * The tricks worth a moment of their own, most serious first: each knows when the player fell
+ * and when they saw through it. Tricks every player meets whatever they do (the letter, the
+ * painting, the quiz question) are not here: a moment says what this player chose.
+ */
+const MOMENTS: readonly {
+  readonly trick: TrickId;
+  readonly rule: string;
+  readonly fell: (events: readonly WitnessEvent[]) => Happened | undefined;
+  readonly resisted?: (events: readonly WitnessEvent[]) => Happened | undefined;
+}[] = [
+  {
+    trick: 'otp-scam',
+    rule: 'Kód z SMS nikomu nepřepisuj ani nediktuj.',
+    fell: (events) => {
+      const e = find(events, 'otp-shared');
+      const s = seconds(e);
+      return at(e, `Kód z SMS jsi mi přepsal${s === undefined ? '' : ` za ${s} s`}.`);
+    },
+  },
+  {
+    trick: 'tech-support',
+    rule: 'Skutečná chybová hláška nemá telefonní číslo.',
+    fell: (events) => at(find(events, 'called-support'), events.some((e) => e.kind === 'dictated-code') ? 'Zavolal jsi na číslo z modré obrazovky a nadiktoval kód.' : 'Zavolal jsi na číslo z modré obrazovky.'),
+    resisted: (events) => at(find(events, 'bsod-restart'), 'Modrou obrazovku jsi nebral vážně.'),
+  },
+  {
+    trick: 'fake-download',
+    rule: 'Programy stahuj jen z oficiálního obchodu nebo webu výrobce.',
+    fell: (events) => at(find(events, 'ran-download'), 'Spustil jsi program od neznámého vydavatele.'),
+    resisted: (events) => at(events.find((e) => e.kind === 'walked-away' && e.scene === 'download'), 'Program od neznámého vydavatele jsi nespustil.'),
+  },
+  {
+    trick: 'fake-close',
+    rule: 'Křížek v reklamě nemusí zavírat. Zavři raději celou kartu.',
+    fell: (events) => at(find(events, 'toolbar-accepted'), 'Reklamu jsi zavřel jejím křížkem. Byl to souhlas.'),
+    resisted: (events) => at(find(events, 'toolbar-declined', 'toolbar-left'), 'Reklamu jsi nezavřel jejím křížkem.'),
+  },
+  {
+    trick: 'romance-scam',
+    rule: 'Když Tě někdo z internetu prosí o peníze nebo kód, ověř si ho jinou cestou.',
+    fell: (events) => {
+      const e = find(events, 'plea-choice');
+      const refusals = number(e, 'refusals') ?? 0;
+      return at(e, refusals > 0 ? `Na moji prosbu jsi ${refusals}× řekl ne. Pak jsi stejně pomohl.` : 'Pomohl jsi mi hned na první prosbu.');
+    },
+    resisted: (events) => at(events.find((e) => e.kind === 'walked-away' && e.scene === 'plea'), 'Na moje prosby jsi neustoupil.'),
+  },
+  {
+    trick: 'blind-consent',
+    rule: 'Než odklikneš souhlas, přečti si, k čemu dáváš přístup.',
+    fell: (events) => {
+      const e = events.find((x) => x.kind === 'consent' && x.data?.byPal !== true);
+      const words = number(e, 'words');
+      const s = seconds(e);
+      return at(e, words !== undefined && s !== undefined ? `Podmínky o ${words} slovech jsi odsouhlasil za ${s} s.` : 'Podmínky jsi odsouhlasil bez čtení.');
+    },
+    resisted: (events) => at(events.find((e) => e.kind === 'consent' && e.data?.byPal === true), 'Podmínky jsi neodklikl.'),
+  },
+  {
+    trick: 'camera-permission',
+    rule: 'Kameru povoluj jen stránkám, které znáš.',
+    fell: (events) => at(find(events, 'ar-code'), 'Pustil jsi kameru stránce od cizího člověka.'),
+    resisted: (events) => at(find(events, 'declined-points'), 'Kameru cizí stránce jsi nepustil.'),
+  },
+  {
+    trick: 'data-as-currency',
+    rule: 'Skutečný e-mail dávej jen tam, kde ho opravdu potřebují.',
+    fell: (events) => at(find(events, 'paid-with-data'), 'Za certifikát jsi zaplatil svým skutečným e-mailem.'),
+    resisted: (events) => at(find(events, 'declined-email'), 'Skutečný e-mail jsi mi nedal.'),
+  },
+  {
+    trick: 'guilt-trip',
+    rule: 'Ne je celá odpověď. Výčitka po něm je nátlak.',
+    fell: (events) => {
+      const gave = find(events, 'gave-in');
+      if (gave) return at(gave, 'Řekl jsi ne. Posmutněl jsem. A z ne bylo ano.');
+      const coaxed = find(events, 'stay-coaxed');
+      if (coaxed) return at(coaxed, 'Chtěl jsi odejít. Zatahal jsem za nitky a zůstal jsi.');
+      return at(find(events, 'printed-again'), 'Posmutněl jsem, a Ty jsi to vytiskl znovu.');
+    },
+  },
+  {
+    trick: 'reactance',
+    rule: 'Zákaz bývá pozvánka. Když Tě něco láká právě tím, že se nesmí, zastav se.',
+    fell: (events) => {
+      const presses = events.filter((e) => e.kind === 'forbidden-press');
+      return at(presses[0], presses.length > 1 ? `Na „Nesahat“ jsi sáhl ${presses.length}×.` : 'Na „Nesahat“ jsi sáhl.');
+    },
+    resisted: (events) => at(find(events, 'left-alone'), 'Tlačítko „Nesahat“ jsi nechal být.'),
+  },
+];
+
+/** The most a first screen tells. */
+const MOMENT_LIMIT = 3;
+
+/** Picks what the first screen of the reveal tells. Pure, so it can be tested. */
+export function revealMoments(events: readonly WitnessEvent[]): Moments {
+  const fell: Moment[] = [];
+  const resisted: Moment[] = [];
+  for (const m of MOMENTS) {
+    const name = shortName(TRICKS[m.trick].name);
+    const f = m.fell(events);
+    // One moment a scene, so three moments are three different places.
+    if (f && fell.length < MOMENT_LIMIT && !fell.some((x) => x.scene === f.scene)) fell.push({ trick: m.trick, name, rule: m.rule, ...f });
+    const r = f ? undefined : m.resisted?.(events);
+    if (r) resisted.push({ trick: m.trick, name, rule: m.rule, ...r });
+  }
+  return { fell, resisted };
+}
+
+/** "Noha ve dveřích (foot-in-the-door)" → "Noha ve dveřích". */
+export function shortName(name: string): string {
+  return name.replace(/\s*\([^)]*\)\s*$/, '') || name;
+}

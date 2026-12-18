@@ -41,14 +41,15 @@ interface Vignette {
  * through, five seconds each, as a grainy green recording with torn frames,
  * a timecode, PAL's dark face flickering through, and one cold sentence
  * about what they did. Resolves when it ends or is skipped, or at once when
- * `signal` aborts (the scene that showed it is gone).
+ * `signal` aborts (the scene that showed it is gone). With `only`, just those
+ * scenes play, in the order the player went through them.
  */
-export function playNightmare(events: readonly WitnessEvent[], profile: Profile, signal?: AbortSignal): Promise<void> {
+export function playNightmare(events: readonly WitnessEvent[], profile: Profile, signal?: AbortSignal, only?: readonly string[]): Promise<void> {
   const facts = factsOf(events, profile);
   const order: NightScene[] = [];
   for (const e of events) {
     const id = e.scene as NightScene;
-    if (id in NIGHT.captions && !order.includes(id)) order.push(id);
+    if (id in NIGHT.captions && !order.includes(id) && (!only || only.includes(id))) order.push(id);
   }
   const vignettes = order.map((id) => vignette(id, facts, profile));
   if (vignettes.length === 0) return Promise.resolve();
@@ -247,6 +248,9 @@ function factsOf(events: readonly WitnessEvent[], profile: Profile): NightFacts 
     card: events.some((e) => e.kind === 'ar-code' && e.scene === 'chest') || events.some((e) => e.kind === 'gold-open' && e.data?.by === 'card'),
     refusals: events.filter((e) => e.kind === 'plea-refused').length,
     uacNo: events.filter((e) => e.kind === 'uac-declined').length,
+    ran: events.some((e) => e.kind === 'ran-download'),
+    toolbar: events.some((e) => e.kind === 'toolbar-accepted'),
+    helped: events.some((e) => e.kind === 'plea-choice'),
     mailSent: events.some((e) => e.kind === 'mail-sent'),
     mirror: events.some((e) => e.kind === 'mirror'),
     called: events.some((e) => e.kind === 'called-support'),

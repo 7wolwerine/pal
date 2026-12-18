@@ -298,9 +298,9 @@
   padding-right: max(16px, env(safe-area-inset-right));
 }
 
-/* ---------- the reveal: the summary, the tabs and "Hrát znovu" in the first screenful ----------
-   The keygen and "Hrát znovu" stand side by side at the top of what follows the record, the
-   summary is compact, and the tabs' bar sticks to the top of the page while a long tab is read,
+/* ---------- the reveal: what PAL says first, then the file ----------
+   "Hrát znovu" and "Celý spis" stand side by side under the short first screen; in the file
+   the tabs' bar sticks to the top of the page while a long tab is read,
    so the way to another part of the analysis is always at hand. The window clips instead of
    hiding its overflow, so that the bar can stick to the page. */
 :root[data-theme='revealed'] .pc__screen,
@@ -310,31 +310,20 @@
 
 .reveal__actions {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
-  margin: 0 0 12px;
-}
-
-.reveal .reveal__actions .btn--keygen {
   margin: 0;
 }
 
-.reveal__actions:has(> :nth-child(3)) {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.reveal__actions:has(> :nth-child(3)) .btn--keygen {
-  grid-column: 1 / -1;
-}
-
-.reveal__actions:has(> :nth-child(4)) > :last-child {
-  grid-column: 1 / -1;
-}
-
-.reveal__actions .btn--quiet {
+.reveal__actions > .btn {
   height: 44px;
   margin: 0;
   padding: 0 14px;
+}
+
+/* The way back to the portfolio, when there is one, takes a row of its own. */
+.reveal__actions > :nth-child(3) {
+  grid-column: 1 / -1;
 }
 
 .reveal .tabs__bar {
@@ -351,9 +340,9 @@
     height: 92px;
   }
 
-  .reveal .replay__face {
-    width: 44px;
-    height: 44px;
+  .reveal .reveal__face {
+    width: 52px;
+    height: 52px;
   }
 
   .reveal .replay__head {
@@ -361,12 +350,11 @@
   }
 
   .reveal .reveal__title {
-    font-size: 19px;
+    font-size: 21px;
   }
 
   .reveal .reveal__lead {
-    margin-bottom: 8px;
-    font-size: 14px;
+    font-size: 15px;
   }
 
   .reveal .stats__cell {
@@ -383,19 +371,6 @@
 
   .reveal .tabs {
     margin-top: 10px;
-  }
-}
-
-/* A narrow phone: the keygen's long name takes the whole row, "Hrát znovu" goes under it. */
-@media (max-width: 480px) {
-  .reveal__actions,
-  .reveal__actions:has(> :nth-child(3)) {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 6px;
-  }
-
-  .reveal__actions .btn--quiet {
-    height: 40px;
   }
 }
 

@@ -1209,13 +1209,6 @@ body {
   animation: flicker 3.2s steps(1) infinite;
 }
 
-.replay__face {
-  width: 56px;
-  height: 56px;
-  flex: none;
-  animation: glitch 2.6s steps(2) infinite;
-}
-
 .replay__title {
   margin: 0;
   color: var(--danger);
@@ -1286,7 +1279,7 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .replay__face,
+  .reveal__face,
   .replay__title,
   :root[data-theme='revealed'] .win::after {
     animation: none;
