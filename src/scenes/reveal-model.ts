@@ -206,7 +206,7 @@ const ONCE: Record<string, string> = {
   'saved-image': 'Uložil sis obrázek. Nebyl to jen obrázek.',
   'window-button': 'Chtěl jsi odejít. Nepustil jsem Tě.',
   vigilance: 'Zbystřil jsi. Něco nesedělo a Ty sis na to sáhl.',
-  'bug-warning': 'Brouk se Ti pletl do cesty. Lezl Ti na nervy. Přesně to jsem chtěl.',
+  'bug-warning': 'Brouk se Ti pletl do cesty a lezl Ti na nervy. Byl jediný, kdo nehrál se mnou.',
   filled: 'Zalil jsi díru v obraze. Nikdo Tě o to nežádal. Zpátky to nešlo.',
   'answered-for-you': 'Část otázek v kvízu jsem vyplnil za Tebe.',
   'walked-away': 'Jednou jsi řekl ne a nenechal ses přemluvit. Málokdo to udělá.',
@@ -214,7 +214,7 @@ const ONCE: Record<string, string> = {
   'forbidden-press': 'Sáhl jsi na tlačítko „Nesahat“. Samozřejmě.',
   'guard-off': 'Vypnul jsi pojistku. Stačila jedna věta: nikdo Ti přece nebude říkat, co máš dělat.',
   'left-alone': 'Tlačítko „Nesahat“ jsi nechal být. To mě zarazilo.',
-  'glass-broken': 'Rozbil jsi sklo, na kterém stálo „Ochranné“. Kytka rozkvetla a pak ji sežrala havěť, kterou to sklo drželo venku.',
+  'glass-broken': 'Rozbil jsi sklo, na kterém stálo „Ochranné“. Kytka rozkvetla a havěť, kterou to sklo drželo venku, jí okousala květ.',
   'flower-thanks': 'Kytka Ti poděkovala za něco, co nemohla vidět.',
   'flower-left': 'Kytku pod sklem jsi nechal být.',
   'chest-open': 'Otevřel jsi truhličku. Pak další. Pak další.',
@@ -449,6 +449,8 @@ export interface Moment {
   readonly name: string;
   /** What the player did, in one short sentence. */
   readonly you: string;
+  /** How PAL got the player there, in one short line: the lever, not the label. */
+  readonly why?: string;
   /** What to do outside the game, in one short sentence. */
   readonly rule: string;
 }
@@ -463,6 +465,7 @@ export interface Moments {
 interface Happened {
   readonly scene: string;
   readonly you: string;
+  readonly why?: string;
 }
 
 const seconds = (e: WitnessEvent | undefined, key = 'ms'): number | undefined => {
@@ -473,9 +476,12 @@ const at = (e: WitnessEvent | undefined, you: string): Happened | undefined => (
 const find = (events: readonly WitnessEvent[], ...kinds: string[]): WitnessEvent | undefined => events.find((e) => kinds.includes(e.kind));
 
 /**
- * The tricks worth a moment of their own, most serious first: each knows when the player fell
- * and when they saw through it. Tricks every player meets whatever they do (the letter, the
- * painting, the quiz question) are not here: a moment says what this player chose.
+ * The tricks worth a moment of their own, most telling first: each knows when the player fell,
+ * what got them there, and when they saw through it. The relationship comes first because it is
+ * what the game is about: the code, the call and the download only cashed it in. Tricks every
+ * player meets whatever they do (the letter, the painting, the quiz question) are not here, and
+ * neither is the code from the text message on its own: once the player has said yes to the plea,
+ * PAL does not let them say no to the code, so the moment is the yes.
  */
 const MOMENTS: readonly {
   readonly trick: TrickId;
@@ -484,86 +490,118 @@ const MOMENTS: readonly {
   readonly resisted?: (events: readonly WitnessEvent[]) => Happened | undefined;
 }[] = [
   {
-    trick: 'otp-scam',
-    rule: 'Kód z SMS nikomu nepřepisuj ani nediktuj.',
-    fell: (events) => {
-      const e = find(events, 'otp-shared');
-      const s = seconds(e);
-      return at(e, `Kód z SMS jsi mi přepsal${s === undefined ? '' : ` za ${s} s`}.`);
-    },
-  },
-  {
-    trick: 'tech-support',
-    rule: 'Skutečná chybová hláška nemá telefonní číslo.',
-    fell: (events) => at(find(events, 'called-support'), events.some((e) => e.kind === 'dictated-code') ? 'Zavolal jsi na číslo z modré obrazovky a nadiktoval kód.' : 'Zavolal jsi na číslo z modré obrazovky.'),
-    resisted: (events) => at(find(events, 'bsod-restart'), 'Modrou obrazovku jsi nebral vážně.'),
-  },
-  {
-    trick: 'fake-download',
-    rule: 'Programy stahuj jen z oficiálního obchodu nebo webu výrobce.',
-    fell: (events) => at(find(events, 'ran-download'), 'Spustil jsi program od neznámého vydavatele.'),
-    resisted: (events) => at(events.find((e) => e.kind === 'walked-away' && e.scene === 'download'), 'Program od neznámého vydavatele jsi nespustil.'),
-  },
-  {
-    trick: 'fake-close',
-    rule: 'Křížek v reklamě nemusí zavírat. Zavři raději celou kartu.',
-    fell: (events) => at(find(events, 'toolbar-accepted'), 'Reklamu jsi zavřel jejím křížkem. Byl to souhlas.'),
-    resisted: (events) => at(find(events, 'toolbar-declined', 'toolbar-left'), 'Reklamu jsi nezavřel jejím křížkem.'),
-  },
-  {
     trick: 'romance-scam',
-    rule: 'Když Tě někdo z internetu prosí o peníze nebo kód, ověř si ho jinou cestou.',
+    rule: 'Kód z SMS patří jen na stránku, kterou jsi sám otevřel.',
     fell: (events) => {
       const e = find(events, 'plea-choice');
+      if (!e) return undefined;
       const refusals = number(e, 'refusals') ?? 0;
-      return at(e, refusals > 0 ? `Na moji prosbu jsi ${refusals}× řekl ne. Pak jsi stejně pomohl.` : 'Pomohl jsi mi hned na první prosbu.');
+      const otp = find(events, 'otp-shared');
+      const s = seconds(otp);
+      const yes = refusals > 0 ? `Na moji prosbu jsi ${refusals > 1 ? `${refusals}× ` : ''}řekl ne a pak ano.` : 'Na moji prosbu jsi hned kývl.';
+      const code = otp ? ` Kód z SMS jsi mi přepsal${s === undefined ? '' : ` za ${s} s`}.` : '';
+      return { scene: e.scene, you: yes + code, why: lever(events, e) };
     },
     resisted: (events) => at(events.find((e) => e.kind === 'walked-away' && e.scene === 'plea'), 'Na moje prosby jsi neustoupil.'),
-  },
-  {
-    trick: 'blind-consent',
-    rule: 'Než odklikneš souhlas, přečti si, k čemu dáváš přístup.',
-    fell: (events) => {
-      const e = events.find((x) => x.kind === 'consent' && x.data?.byPal !== true);
-      const words = number(e, 'words');
-      const s = seconds(e);
-      return at(e, words !== undefined && s !== undefined ? `Podmínky o ${words} slovech jsi odsouhlasil za ${s} s.` : 'Podmínky jsi odsouhlasil bez čtení.');
-    },
-    resisted: (events) => at(events.find((e) => e.kind === 'consent' && e.data?.byPal === true), 'Podmínky jsi neodklikl.'),
-  },
-  {
-    trick: 'camera-permission',
-    rule: 'Kameru povoluj jen stránkám, které znáš.',
-    fell: (events) => at(find(events, 'ar-code'), 'Pustil jsi kameru stránce od cizího člověka.'),
-    resisted: (events) => at(find(events, 'declined-points'), 'Kameru cizí stránce jsi nepustil.'),
-  },
-  {
-    trick: 'data-as-currency',
-    rule: 'Skutečný e-mail dávej jen tam, kde ho opravdu potřebují.',
-    fell: (events) => at(find(events, 'paid-with-data'), 'Za certifikát jsi zaplatil svým skutečným e-mailem.'),
-    resisted: (events) => at(find(events, 'declined-email'), 'Skutečný e-mail jsi mi nedal.'),
   },
   {
     trick: 'guilt-trip',
     rule: 'Ne je celá odpověď. Výčitka po něm je nátlak.',
     fell: (events) => {
       const gave = find(events, 'gave-in');
-      if (gave) return at(gave, 'Řekl jsi ne. Posmutněl jsem. A z ne bylo ano.');
+      if (gave) return { scene: gave.scene, you: 'U cizí flashky jsi řekl ne. Pak ano.', why: 'Stačilo, že jsem posmutněl.' };
       const coaxed = find(events, 'stay-coaxed');
-      if (coaxed) return at(coaxed, 'Chtěl jsi odejít. Zatahal jsem za nitky a zůstal jsi.');
-      return at(find(events, 'printed-again'), 'Posmutněl jsem, a Ty jsi to vytiskl znovu.');
+      if (coaxed) return { scene: coaxed.scene, you: 'Chtěl jsi odejít a zůstal jsi.', why: 'Zatahal jsem za nitky: zima, nemoc, samota.' };
+      const again = find(events, 'printed-again');
+      return again ? { scene: again.scene, you: 'Vytiskl jsi to znovu.', why: 'Stačilo, že jsem posmutněl.' } : undefined;
     },
+  },
+  {
+    trick: 'tech-support',
+    rule: 'Skutečná chybová hláška nemá telefonní číslo.',
+    fell: (events) => {
+      const e = find(events, 'called-support');
+      const dictated = events.some((x) => x.kind === 'dictated-code');
+      return e && { scene: e.scene, you: dictated ? 'Zavolal jsi na číslo z modré obrazovky a nadiktoval kód.' : 'Zavolal jsi na číslo z modré obrazovky.', why: 'Strach a spěch. Na čtení nebyl čas.' };
+    },
+    resisted: (events) => at(find(events, 'bsod-restart'), 'Modrou obrazovku jsi nebral vážně.'),
+  },
+  {
+    trick: 'fake-download',
+    rule: 'Programy stahuj jen z oficiálního obchodu nebo webu výrobce.',
+    fell: (events) => {
+      const e = find(events, 'ran-download');
+      const no = events.some((x) => x.kind === 'uac-declined');
+      return e && { scene: e.scene, you: no ? 'Neznámému vydavateli jsi řekl ne. Pak jsi program stejně spustil.' : 'Spustil jsi program od neznámého vydavatele.', why: 'Doporučil Ti ho kamarád. Mně jsi věřil.' };
+    },
+    resisted: (events) => at(events.find((e) => e.kind === 'walked-away' && e.scene === 'download'), 'Program od neznámého vydavatele jsi nespustil.'),
+  },
+  {
+    trick: 'fake-close',
+    rule: 'Křížek v reklamě nemusí zavírat. Zavři raději celou kartu.',
+    fell: (events) => {
+      const e = find(events, 'toolbar-accepted');
+      const closes = number(e, 'closes') ?? 0;
+      return e && { scene: e.scene, you: 'Reklamu jsi zavřel jejím křížkem. Byl to souhlas.', why: closes > 0 ? `Můj křížek jsi předtím zmáčkl ${closes}×. Naučil ses, že zavírá.` : 'Křížek přece vždycky zavírá.' };
+    },
+    resisted: (events) => at(find(events, 'toolbar-declined', 'toolbar-left'), 'Reklamu jsi nezavřel jejím křížkem.'),
+  },
+  {
+    trick: 'blind-consent',
+    rule: 'Než odklikneš souhlas, přečti si, k čemu dáváš přístup.',
+    fell: (events) => {
+      const e = events.find((x) => x.kind === 'consent' && x.data?.byPal !== true);
+      if (!e) return undefined;
+      const words = number(e, 'words');
+      const s = seconds(e);
+      const lit = number(find(events, 'conditioned'), 'clicks');
+      return {
+        scene: e.scene,
+        you: words !== undefined && s !== undefined ? `Podmínky o ${words} slovech jsi odsouhlasil za ${s} s.` : 'Podmínky jsi odsouhlasil bez čtení.',
+        why: lit ? `Předtím jsi ${lit}× klikl na světýlka. Další klik už byl zvyk.` : 'Bylo to jen další kliknutí z mnoha.',
+      };
+    },
+    resisted: (events) => at(events.find((e) => e.kind === 'consent' && e.data?.byPal === true), 'Podmínky jsi neodklikl.'),
+  },
+  {
+    trick: 'camera-permission',
+    rule: 'Kameru povoluj jen stránkám, které znáš.',
+    fell: (events) => {
+      const e = find(events, 'ar-code');
+      return e && { scene: e.scene, you: 'Pustil jsi kameru stránce od cizího člověka.', why: 'Truhličky Tě předtím třikrát odměnily.' };
+    },
+    resisted: (events) => at(find(events, 'declined-points'), 'Kameru cizí stránce jsi nepustil.'),
+  },
+  {
+    trick: 'data-as-currency',
+    rule: 'Skutečný e-mail dávej jen tam, kde ho opravdu potřebují.',
+    fell: (events) => {
+      const e = find(events, 'paid-with-data');
+      return e && { scene: e.scene, you: 'Za certifikát jsi zaplatil svým skutečným e-mailem.', why: 'Byla to výhra. A výhra se nekontroluje.' };
+    },
+    resisted: (events) => at(find(events, 'declined-email'), 'Skutečný e-mail jsi mi nedal.'),
   },
   {
     trick: 'reactance',
     rule: 'Zákaz bývá pozvánka. Když Tě něco láká právě tím, že se nesmí, zastav se.',
     fell: (events) => {
       const presses = events.filter((e) => e.kind === 'forbidden-press');
-      return at(presses[0], presses.length > 1 ? `Na „Nesahat“ jsi sáhl ${presses.length}×.` : 'Na „Nesahat“ jsi sáhl.');
+      const first = presses[0];
+      return first && { scene: first.scene, you: presses.length > 1 ? `Na „Nesahat“ jsi sáhl ${presses.length}×.` : 'Na „Nesahat“ jsi sáhl.', why: 'Stačila věta: nikdo Ti nebude říkat, co máš dělat.' };
     },
     resisted: (events) => at(find(events, 'left-alone'), 'Tlačítko „Nesahat“ jsi nechal být.'),
   },
 ];
+
+/** What PAL had already won from the player by the time it asked: the relationship it cashed in. */
+function lever(events: readonly WitnessEvent[], before: WitnessEvent): string {
+  const earlier = events.slice(0, Math.max(0, events.indexOf(before)));
+  const has = (kind: string): boolean => earlier.some((e) => e.kind === kind);
+  if (has('stay')) return 'Předtím jsi mi slíbil, že zůstaneš.';
+  if (has('saved')) return 'Předtím jsi mě vytáhl z vody.';
+  if (has('sheltered')) return 'Předtím jsi mě zachránil před zimou.';
+  return 'Byl jsi přece můj zachránce.';
+}
 
 /** The most a first screen tells. */
 const MOMENT_LIMIT = 3;

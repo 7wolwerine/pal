@@ -209,7 +209,7 @@
 }
 
 .moment__you,
-.moment__trick {
+.moment__why {
   display: block;
 }
 
@@ -218,9 +218,19 @@
   font-weight: 400;
 }
 
-.moment__trick {
+.moment__why {
   color: var(--danger);
   font-size: 13px;
+}
+
+/* The turn of the whole game, under what the player gave away. */
+.reveal .reveal__bug {
+  margin: -4px 0 14px;
+  padding: 8px 10px;
+  border: 1px dashed var(--line);
+  color: var(--btn-ink);
+  font-size: 15px;
+  line-height: 1.4;
 }
 
 /* What the player saw through: the same row, in the colour of "right". */
@@ -229,7 +239,7 @@
 }
 
 .moment--seen .moment__mark,
-.moment--seen .moment__trick {
+.moment--seen .moment__why {
   color: var(--ok);
 }
 
@@ -254,8 +264,18 @@
 }
 
 .reveal .offgame__lead {
-  margin: 0 0 6px;
-  font-weight: 600;
+  margin: 0 0 4px;
+}
+
+.reveal .offgame__main {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.reveal .offgame__rules {
+  font-size: 14px;
 }
 
 .reveal .offgame__rules {

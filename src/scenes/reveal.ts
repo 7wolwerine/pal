@@ -127,16 +127,21 @@ export const reveal: Scene<GameContext> = {
       const told = fell.length > 0 ? [...fell, ...resisted].slice(0, 3) : resisted.slice(0, 3);
       const seen = fell.length > 0 && fell.length < 3 ? resisted.slice(0, 3 - fell.length) : [];
 
+      // Each fall says what got the player there; the trick's textbook name stays a tooltip.
       const moment = (m: Moment, mark: string, who: string): HTMLElement =>
         h(
           'li',
-          { class: mark === '✓' ? 'moment moment--seen' : 'moment' },
+          { class: mark === '✓' ? 'moment moment--seen' : 'moment', attrs: { title: m.name } },
           h('span', { class: 'moment__mark', text: mark, attrs: { 'aria-hidden': 'true' } }),
-          h('span', { class: 'moment__body' }, h('span', { class: 'moment__you' }, h('b', { text: who }), m.you), h('span', { class: 'moment__trick', text: `→ ${m.name}` })),
+          h(
+            'span',
+            { class: 'moment__body' },
+            h('span', { class: 'moment__you' }, h('b', { text: who }), m.you),
+            m.why && h('span', { class: 'moment__why', text: `→ ${m.why}` }),
+          ),
         );
       const list = (items: readonly Moment[], mark: string, who: string): HTMLElement => h('ol', { class: 'reveal__moments' }, ...items.map((m) => moment(m, mark, who)));
 
-      const title = fell.length > 0 ? 'Celou dobu jsem Tě manipuloval.' : 'Nedal ses.';
       const head = h(
         'div',
         { class: 'reveal__head' },
@@ -144,14 +149,27 @@ export const reveal: Scene<GameContext> = {
         h(
           'div',
           { class: 'reveal__heading' },
-          fell.length > 0 && h('p', { class: 'reveal__kicker', text: 'Congratz, you’ve been scammed!' }),
-          h('h1', { class: 'reveal__title', text: title, attrs: { tabindex: '-1' } }),
+          // Who is talking: the same PAL, out of the pink costume.
+          h('p', { class: 'reveal__kicker', text: 'PAL, bez kostýmu' }),
+          h('h1', { class: 'reveal__title', text: fell.length > 0 ? 'Celou dobu jsem Tě manipuloval.' : 'Na triky jsi nenaletěl.', attrs: { tabindex: '-1' } }),
         ),
       );
+      // The turn the whole game was building to, said last: the one who got in the way was the only honest one.
+      const bug = h('p', { class: 'reveal__bug', text: 'A ten protivný brouk, co Ti pořád překážel? Jediný, kdo nehrál se mnou.' });
+
+      // Even a player who saw through every trick handed over the answers to a password reset.
+      const secrets = (['comfortFood', 'pet', 'teacher'] as const)
+        .map((field) => [field, witness.disclosed().get(field)] as const)
+        .filter((pair): pair is readonly [typeof pair[0], string] => typeof pair[1] === 'string');
+      const SECRET: Record<string, string> = { comfortFood: 'jídlo z dětství', pet: 'prvního mazlíčka', teacher: 'první paní učitelku' };
+      const gave =
+        secrets.length > 0
+          ? `Jen jsi mi prozradil ${secrets.map(([field, value]) => `${SECRET[field]} (${value})`).join(' a ')}. Přesně na tohle se ptá obnova hesla.`
+          : 'Většina lidí naletí.';
 
       const story: (Node | false)[] =
         fell.length >= 3
-          ? [h('p', { class: 'reveal__lead', text: 'Všechno jsi mi dal sám.' }), list(fell, '✗', 'Ty: ')]
+          ? [h('p', { class: 'reveal__lead', text: 'Všechno jsi mi dal sám:' }), list(fell, '✗', 'Ty: ')]
           : fell.length > 0
             ? [
                 seen.length > 0 && h('p', { class: 'reveal__lead', text: 'Leccos jsi prokoukl:' }),
@@ -159,13 +177,15 @@ export const reveal: Scene<GameContext> = {
                 h('p', { class: 'reveal__lead', text: seen.length > 0 ? 'Na tohle ne:' : 'Tohle jsi mi dal sám:' }),
                 list(fell, '✗', 'Ty: '),
               ]
-            : [h('p', { class: 'reveal__lead', text: 'Většina lidí ano. Tímhle jsem to zkoušel:' }), told.length > 0 && list(told, '✓', '')];
+            : [h('p', { class: 'reveal__lead', text: gave }), told.length > 0 && h('p', { class: 'reveal__lead', text: 'Tímhle jsem to zkoušel:' }), told.length > 0 && list(told, '✓', '')];
 
       const offGame = h(
         'aside',
         { class: 'offgame', attrs: { 'aria-label': 'Mimo hru' } },
         h('h2', { class: 'offgame__title', text: 'Mimo hru' }),
-        h('p', { class: 'offgame__lead', text: 'Na tohle skočí skoro každý, i odborníci. Pomůže pár pravidel:' }),
+        h('p', { class: 'offgame__lead', text: 'Na tohle skočí skoro každý, i odborníci.' }),
+        // One rule for the feeling, which every scam uses; the channel-specific ones under it.
+        h('p', { class: 'offgame__main', text: 'Cítíš se jako něčí zachránce, máš výčitky nebo spěcháš? Zastav se.' }),
         h('ul', { class: 'offgame__rules' }, ...told.map((m) => h('li', { text: m.rule }))),
       );
 
@@ -207,7 +227,8 @@ export const reveal: Scene<GameContext> = {
       // PAL keeps this game for the next one on this device. One press and it is gone.
       const forgetMe = h('button', {
         class: 'reveal__link',
-        text: REMEMBER.forget,
+        // Said plainly: a link that only says "forget me" does not say what it deletes.
+        text: 'Smaž, co si o Tobě pamatuju',
         attrs: { type: 'button', title: REMEMBER.forgetHint },
         on: {
           click: () => {
@@ -221,7 +242,7 @@ export const reveal: Scene<GameContext> = {
       const calm = h(
         'details',
         { class: 'reveal__calm' },
-        h('summary', { text: 'Pro klid duše' }),
+        h('summary', { text: 'Pro klid duše: co se odeslalo' }),
         h('p', {
           text: ctx.witness.events.some((e) => e.kind === 'mail-sent')
             ? 'Na Tvou adresu jsem poslal certifikát, o který sis řekl. Adresu z certifikátu neukládám. Nevěř mi. Otevři DevTools a podívej se na záložku Network.'
@@ -230,7 +251,7 @@ export const reveal: Scene<GameContext> = {
       );
 
       const nodes: (Node | false)[] = [
-        h('section', { class: 'reveal__hero' }, head, ...story.filter((n): n is Node => n !== false)),
+        h('section', { class: 'reveal__hero' }, head, ...story.filter((n): n is Node => n !== false), bug),
         told.length > 0 && offGame,
         h('div', { class: 'reveal__actions' }, again, fileButton, ctx.portfolio?.finalButton() ?? false),
         file,
@@ -433,8 +454,7 @@ export const reveal: Scene<GameContext> = {
 
       const notes: (Node | false)[] = [
         windowButtons > 0 && h('p', { class: 'reveal__note', text: `Pokusů zavřít nebo schovat okno: ${windowButtons}. A přesto jsme tady.` }),
-        bugWarnings > 0 &&
-          h('p', { class: 'reveal__note', text: `Brouk se Ti ${bugWarnings}× postavil do cesty. Nic nevysvětloval, jen překážel. Byl tu jediný, kdo nehrál se mnou.` }),
+        bugWarnings > 0 && h('p', { class: 'reveal__note', text: `Brouk se Ti ${bugWarnings}× postavil do cesty. Nic nevysvětloval, jen překážel.` }),
       ];
       const confession = h(
         'ul',
