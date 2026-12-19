@@ -21,7 +21,7 @@ export const DONTCLICK = {
     'Pořád totéž. Ty máš ale fantazii.',
   ],
   bugLost: 'Tolik dřiny. A k čemu? K ničemu.',
-  bugThanks: 'No proto. Stejně bys to neutrh.',
+  bugThanks: 'No proto. Stejně bys to neutrh{|la}.',
   palBroken: 'No vidíš. A svět se nezbořil.',
   palLeft: 'Hm. Tak jindy.',
   nextLabel: 'Fatal Error. Pokračovat',

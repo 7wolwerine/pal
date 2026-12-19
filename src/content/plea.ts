@@ -110,7 +110,7 @@ export const PLEA = {
   /** The quiet way out, offered only once the asking has worn itself out. */
   leave: 'Promiň. Teď ne.',
   letGo: 'Aha. Tak… nic. Promiň, že jsem otravovala.',
-  thanksExpert: (f: boolean) => `${f ? 'Věděla' : 'Věděl'} jsem, že Ty si s tím poradíš! Ty jsi prostě profík.`,
+  thanksExpert: (f: boolean) => `${f ? 'Věděla' : 'Věděl'} jsem, že Ty si s tím poradíš! Ty jsi prostě {profík|profesionálka}.`,
   thanksYes: 'Ty jsi poklad. Fakt.',
   thanksGaveIn: (f: boolean) => `Děkuju… ${f ? 'věděla' : 'věděl'} jsem, že na mě nezapomeneš.`,
   login: `Mám tam účet, jen se mi teď nejde přihlásit. Přijde Ti kód na telefon. ${KINDLY} a přepsal{|a} mi ho?`,

@@ -36,7 +36,7 @@ export const BUG_WARNINGS = {
     'Klidně pokračuj. Horší už to nebude.',
   ],
   flower: [
-    'Ty jsi fakt hroznej.',
+    'Ty jsi fakt hrozn{ej|á}.',
     'Cákáš. Mám mokrý krovky.',
     'Zalévat taky neumíš. Jaké překvapení.',
     'Kytky ti nejdou. Klikání taky ne.',

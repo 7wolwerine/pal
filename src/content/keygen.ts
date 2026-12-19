@@ -27,7 +27,7 @@ export const KEYGEN = {
   nameLabel: 'Name',
   serialLabel: 'Serial',
   generate: 'Generate',
-  serialNote: 'Tvůj klíč. Vyrobený ze všeho, cos mi dal.',
+  serialNote: 'Tvůj klíč. Vyrobený ze všeho, cos mi dal{|a}.',
   eggsTitle: 'Easter eggy — které jsi našel{|a}?',
   eggsAuto: '(viděl jsem, žes ho našel)',
   eggsScore: (n: number, of: number) => `Našel{|a} jsi ${n} z ${of}.`,

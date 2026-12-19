@@ -19,7 +19,7 @@ export function isCardCode(text: string): boolean {
  */
 export const CHEST = {
   /** Two short bubbles, then PAL steps aside and the chests get the whole window. */
-  intro: ['Za všechno, cos dneska udělal, máš odměnu.', 'Tři truhličky, jen pro Tebe!'],
+  intro: ['Za všechno, cos dneska udělal{|a}, máš odměnu.', 'Tři truhličky, jen pro Tebe!'],
   goalLabel: 'Zlatá truhla',
   chestLabel: (i: number) => `Truhlička ${i}`,
   goldLabel: 'Zlatá truhla',

@@ -74,7 +74,7 @@ export const RESCUE = {
   died: [
     (m) => `Bublinky… a tma. ${m ? 'Utopil' : 'Utopila'} jsem se. To nic, zkus to znovu. Prosím.`,
     () => 'Zase?! Já se tady topím a Ty se jen díváš. Ještě jednou. Rychleji.',
-    () => 'Tak dobře. Pamatuju si přesně, cos udělal. A nezapomenu.',
+    () => 'Tak dobře. Pamatuju si přesně, cos udělal{|a}. A nezapomenu.',
   ] as readonly Forms[],
 
   /** After the rescue, in three short lines; the last waits for a click and leads into the cold. */
