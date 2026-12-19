@@ -49,6 +49,7 @@ export function recall(store: Storage | undefined = storage()): Remembered | und
       refusals: n(m.refusals),
       tricks: n(m.tricks),
       finished: m.finished === true,
+      ...(typeof m.feminine === 'boolean' ? { feminine: m.feminine } : {}),
     };
   } catch {
     return undefined;

@@ -11,7 +11,8 @@
  *   npm run dev            # in one terminal
  *   node tools/playthrough.mjs
  *
- * PAL_URL overrides the address. --phone plays it upright, as the conversation.
+ * PAL_URL overrides the address. --phone plays it upright, as the conversation. --zena answers
+ * "Kamarádko" in the welcome, so the whole game speaks to a woman.
  *
  * Playwright is not a dependency of this project: install it where you run this
  * (`npm i -D playwright && npx playwright install chromium`), or run it somewhere
@@ -19,6 +20,7 @@
  */
 const BASE = process.env.PAL_URL || 'http://localhost:5179/';
 const phone = process.argv.includes('--phone');
+const woman = process.argv.includes('--zena');
 const W = phone ? 390 : 1366;
 const H = phone ? 844 : 768;
 
@@ -37,6 +39,7 @@ const NOT_THE_GAME = ['debug__btn', 'mute', 'console', 'win__min', 'win__max', '
 const DECLINES = [
   'nechat to být', 'nechci', 'zrušit', 'odejít', 'zavřít', 'ne, díky', 'raději ne',
   'nech to', 'pustit', 'nechám', 'později', 'přeskočit', 'vrátit',
+  ...(woman ? ['kamaráde'] : ['kamarádko']),
 ];
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -183,9 +186,32 @@ const enter = (id) => {
 enter(await sceneNow());
 let toTabsMs;
 
+/** Gender markers (přepsal{|a}) that reached the page unresolved; shown or hidden, in text or in labels. */
+const leaks = new Set();
+const scanMarkers = async () => {
+  const found = await page.evaluate(() => {
+    const mark = /\{[^{}|]*\|[^{}|]*\}/;
+    const out = [];
+    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+      const tag = n.parentElement?.tagName;
+      if (tag !== 'STYLE' && tag !== 'SCRIPT' && mark.test(n.data)) out.push(n.data.trim().slice(0, 80));
+    }
+    for (const el of document.querySelectorAll('[aria-label],[title],[alt],[placeholder]')) {
+      for (const a of ['aria-label', 'title', 'alt', 'placeholder']) {
+        const v = el.getAttribute(a);
+        if (v && mark.test(v)) out.push(`${a}: ${v.slice(0, 80)}`);
+      }
+    }
+    return out;
+  });
+  for (const f of found) leaks.add(f);
+};
+
 while (Date.now() - started < RUN_BUDGET_MS) {
   const id = await sceneNow();
   if (id !== current.id) enter(id);
+  await scanMarkers();
 
   if (id === 'reveal') {
     // The reveal replays the whole game first. Press nothing: wait for its analysis.
@@ -193,6 +219,7 @@ while (Date.now() - started < RUN_BUDGET_MS) {
     const ready = await page.evaluate(() => !!document.querySelector('.reveal__title'));
     const waited = Date.now() - current.revealAt;
     if (ready) {
+      await scanMarkers();
       toTabsMs = waited;
       break;
     }
@@ -248,6 +275,7 @@ const reached = current && current.id === 'reveal';
 const problems = [];
 if (!reached) problems.push('hra nedošla k odhalení');
 if (toTabsMs === undefined) problems.push(`odhalení se nedostalo k rozboru do ${REVEAL_BUDGET_MS / 1000} s`);
+if (leaks.size) problems.push(`nerozřešený rod v textu: ${[...leaks].slice(0, 5).join(' | ')}`);
 if (errors.length) problems.push(`chyby v prohlížeči: ${[...new Set(errors)].slice(0, 5).join(' | ')}`);
 
 console.log(`\n${phone ? 'telefon' : 'desktop'} ${W}x${H}: ${scenes.length} scén, ${clicks} stisků, ${Math.round((Date.now() - started) / 1000)} s`);

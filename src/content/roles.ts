@@ -10,20 +10,20 @@ export const ROLES = {
   helper: {
     label: 'Totální lifesaver. Vždycky nás zachrání!',
     affirm: 'Tušil jsem to. Svět by se rozpadl bez lidí, jako jsi Ty.',
-    rescue: 'Jsi přece ten, co pomůže každému… Pomoz mi, voda stoupá!',
-    prize: 'Pomohl jsi všem, jak jsi slíbil. Jsi neuvěřitelný! <3',
+    rescue: 'Jsi přece {ten|ta}, co pomůže každému… Pomoz mi, voda stoupá!',
+    prize: 'Pomohl{|a} jsi všem, jak jsi slíbil{|a}. Jsi neuvěřiteln{ý|á}! <3',
   },
   loner: {
-    label: 'Vlk samotář. Museli jsme si ho adoptovat.',
+    label: '{Vlk samotář. Museli jsme si ho adoptovat.|Vlčice samotářka. Museli jsme si ji adoptovat.}',
     affirm: 'To sedí. Ale i vlci potřebují smečku, ne? Já Ti teď budu pomáhat.',
-    rescue: 'Vím, že jsi zvyklý zvládat všechno sám. Tentokrát ale potřebuju já Tebe!',
-    prize: 'Sám proti všem, a stejně jsi to zvládl. A už nejsi sám. Máš mě. <3',
+    rescue: 'Vím, že jsi zvykl{ý|á} zvládat všechno {sám|sama}. Tentokrát ale potřebuju já Tebe!',
+    prize: '{Sám|Sama} proti všem, a stejně jsi to zvládl{|a}. A už nejsi {sám|sama}. Máš mě. <3',
   },
   fixer: {
     label: 'Něco nefunguje? Vím, kdo si bude vědět rady.',
     affirm: 'Wow, hustý. Ty nenecháš nikoho ve štychu a přesně víš, co dělat.',
     rescue: 'Ty se v tomhle vyznáš líp než kdokoli. Prosím, rychle!',
-    prize: 'Profík každým coulem. Nic jiného jsem od Tebe nečekal! <3',
+    prize: '{Profík|Profesionálka} každým coulem. Nic jiného jsem od Tebe nečekal! <3',
   },
 } as const;
 

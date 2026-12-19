@@ -4,6 +4,7 @@ import { memoryFrom, memoryLine } from '../core/memory.ts';
 import { hide } from '../core/stego.ts';
 import { kindlyAsked, kindlyObeyed } from '../core/kindly.ts';
 import { strongestRole, type GameScene } from '../game.ts';
+import { toPlayer } from '../core/player.ts';
 import { TRICKS } from '../content/tricks.ts';
 import { rankOf, scoreOf } from '../core/score.ts';
 import { certificateCard, drawCertificate, type CertificateFacts } from '../ui/certificate.ts';
@@ -39,7 +40,7 @@ export const prize: GameScene = {
     const used = witness.tricksUsed().length;
     const facts: CertificateFacts = {
       name: profile.name ?? 'Ty',
-      title: PRIZE.titles[strongestRole(profile)],
+      title: toPlayer(PRIZE.titles[strongestRole(profile)]),
       assistant: profile.assistantLook ?? 'pal',
       score: scoreOf(profile.points ?? 0, used),
       rank: rankOf(used, Object.keys(TRICKS).length),

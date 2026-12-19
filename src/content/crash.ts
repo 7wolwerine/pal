@@ -10,7 +10,7 @@
 export const CRASH = {
   /** PAL, out of the costume. */
   palOut: 'Pfff… Konečně. V tom kostýmu se nedalo dýchat.',
-  palDark: 'Tak. A teď už jsi jen můj.',
+  palDark: 'Tak. A teď už jsi jen m{ůj|oje}.',
   sad: ':(',
   title: 'Váš počítač narazil na vážnou problému i byl zablokován.',
   body: 'Byla zjištěna nebezpečná aktivnost (PAL.EXE). Nevypínajte počítač, mohlo by dojít ke ztrátě vašich dannych. Nemedleně kontaktujte techničeskou podporu:',

@@ -5,10 +5,10 @@ import { KINDLY } from '../core/kindly.ts';
 export const MAIL_URL = 'https://neotvir.at/api/pal/certificate';
 
 export const PRIZE = {
-  cheer: 'Zvládl jsi to! Jsi prostě neuvěřitelný! <3',
+  cheer: 'Zvládl{|a} jsi to! Jsi prostě neuvěřiteln{ý|á}! <3',
   scoreLabel: 'Skóre',
   rank: (pct: number) => `Lepší než ${pct} % hráčů`,
-  askEmail: `${KINDLY} a řekl mi, kam Ti mám poslat ten krásný certifikát?`,
+  askEmail: `${KINDLY} a řekl{|a} mi, kam Ti mám poslat ten krásný certifikát?`,
   emailPlaceholder: 'jana.novakova@email.cz',
   send: 'Pošli mi ho',
   sending: 'Odesílám…',
@@ -36,9 +36,9 @@ export const PRIZE = {
   },
   /** The title on the certificate, from the role the player leaned to most. */
   titles: {
-    helper: 'Záchranář roku',
-    loner: 'Nejlepší vlk samotář',
-    fixer: 'Geniální inženýr',
+    helper: 'Záchranář{|ka} roku',
+    loner: 'Nejlepší {vlk samotář|vlčice samotářka}',
+    fixer: 'Geniální inženýr{|ka}',
   } satisfies Record<RoleId, string>,
 } as const;
 
@@ -105,7 +105,7 @@ export function hiddenPayload(facts: { name?: string; assistant?: string; email?
     'PAL si pamatuje:',
     `  jméno: ${facts.name ?? '?'}`,
     `  parťák: ${facts.assistant ?? '?'}`,
-    `  e-mail: ${facts.email ?? '(nedal jsi)'}`,
+    `  e-mail: ${facts.email ?? '(nedal{|a} jsi)'}`,
     ...(facts.memory ? [facts.memory] : []),
     '',
     '// Skutečný dropper by tenhle kód spustil. PAL ho jen ukazuje:',

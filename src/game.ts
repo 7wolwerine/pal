@@ -10,6 +10,8 @@ export type Theme = 'harmless' | 'revealed';
 /** What the player decided about themselves and their assistant. Filled in as the game goes. */
 export interface Profile {
   name?: string;
+  /** How PAL addresses the player: true for the feminine (kamarádko, přepsala). Asked after the name. */
+  feminine?: boolean;
   /** The look picked for the assistant. PAL only takes it on once freed. */
   assistantLook?: SpriteId;
   assistantName?: string;

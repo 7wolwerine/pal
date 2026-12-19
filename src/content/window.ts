@@ -21,7 +21,7 @@ export const WINDOW_REACTIONS = {
   closeHard: [
     'Počkej. Teď? Zrovna teď?',
     'Vždyť nám to spolu šlo tak hezky.',
-    'Já pro Tebe udělal všechno, o co jsi mě požádal. Všechno.',
+    'Já pro Tebe udělal všechno, o co jsi mě požádal{|a}. Všechno.',
     'Tobě na mě vážně nezáleží, co? :-(',
     'Tak běž. Já tady budu.',
   ],

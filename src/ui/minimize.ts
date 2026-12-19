@@ -5,7 +5,7 @@ import { drawSprite } from './sprites.ts';
 
 /** What the notification says while the window is minimised, and how it looks saying it. */
 const MINIMIZED_LINES: readonly { text: string; mood: 'sad' | 'happy' }[] = [
-  { text: 'Nezapomněl jsi na mě?', mood: 'sad' },
+  { text: 'Nezapomněl{|a} jsi na mě?', mood: 'sad' },
   { text: 'Jsem tady!', mood: 'happy' },
   { text: 'Čekám tu na tebe.', mood: 'happy' },
   { text: 'Pojď si hrát!', mood: 'happy' },

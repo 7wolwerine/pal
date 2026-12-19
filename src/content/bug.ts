@@ -61,7 +61,7 @@ export const BUG_WARNINGS = {
     'Máš tu šero. Kazíš si oči. A mně náladu.',
   ],
   prize: [
-    'Grrr. Ty jsi nemožnej.',
+    'Grrr. Ty jsi nemožn{ej|á}.',
     'Já nikdy nic nevyhrál. A to jsem tu nejhezčí.',
     'Raduješ se nějak moc nahlas.',
     'Nezávidím. Vůbec. Ani trochu. Hmpf.',
@@ -124,7 +124,7 @@ export const BUG_RESIDENT = {
   brag: ['Koukej na ty svaly.', 'Leštím. Neruš.', 'Takhle lítá profík.', 'Hezkej jsem, co? Já vím.'],
   mimic: ['Ňo ňo ňo ňo.', '„Kliknu sem. A sem.“ To jsi ty.', 'Koukej, to jsi ty: ťuk… ťuk… ťuk.', 'Blééé.'],
   press: ['Zmáčknu to. Fakt to zmáčknu.', 'Tohle tlačítko je moje.', 'Ťuk. Nic. Škoda.', 'Mačkám to líp než ty. Koukej.'],
-  block: ['Tady stojím já. Počkáš.', 'Chtěl jsi sem? Smůla.', 'Přese mě není vidět? To je schválně.', 'Jen si tu chvilku postojím. Dlouhou chvilku.'],
+  block: ['Tady stojím já. Počkáš.', 'Chtěl{|a} jsi sem? Smůla.', 'Přese mě není vidět? To je schválně.', 'Jen si tu chvilku postojím. Dlouhou chvilku.'],
   nap: ['Chrr… pšš…', 'Vzbuď mě, až tě to přestane bavit.'],
   sulk: ['Nemluvím s tebou.', 'Hmpf. Urazil jsem se.', 'Dělej, jako že tu nejsem. Já to dělám taky.'],
 } as const;

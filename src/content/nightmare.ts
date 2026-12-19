@@ -51,45 +51,45 @@ export const NIGHT = {
   skip: 'Přeskočit',
   label: 'Záznam Tvé hry',
   captions: {
-    mailbox: () => 'Otevřel jsi dopis od někoho, koho znáš jen podle podpisu.',
+    mailbox: () => 'Otevřel{|a} jsi dopis od někoho, koho znáš jen podle podpisu.',
     desk: (f: NightFacts) =>
-      f.opened ? (f.printed ? 'Cizí flashku jsi strčil do počítače. Otevřel, co na ní bylo. A ještě sis to vytiskl.' : 'Cizí flashku jsi strčil do počítače. A otevřel, co na ní bylo.') : 'Cizí flashku jsi strčil do počítače.',
-    welcome: (f: NightFacts) => `„${f.name ?? '…'}“. Tak jsi mi řekl. Hned na začátku.`,
+      f.opened ? (f.printed ? 'Cizí flashku jsi strčil{|a} do počítače. Otevřel{|a}, co na ní bylo. A ještě sis to vytiskl{|a}.' : 'Cizí flashku jsi strčil{|a} do počítače. A otevřel{|a}, co na ní bylo.') : 'Cizí flashku jsi strčil{|a} do počítače.',
+    welcome: (f: NightFacts) => `„${f.name ?? '…'}“. Tak jsi mi řekl{|a}. Hned na začátku.`,
     fidgets: (f: NightFacts) =>
-      `${f.tidied ? 'Rovnal jsi věci, o které Tě nikdo nežádal.' : 'Nepořádek jsi nechal být. Brouk byl spokojený.'} ${f.food ? `A mezi řečí: ${f.food}.` : ''}`.trim(),
-    paint: (f: NightFacts) => (f.signature ? `Zalil jsi díru, kterou jsem Ti nastražil. A podepsal ses: ${f.signature}.` : 'Zalil jsi díru, kterou jsem Ti nastražil.'),
-    rescue: (f: NightFacts) => (f.deaths > 0 ? `Utopil jsi mě. ${f.deaths}×. Pamatuju si každý.` : 'Vytáhl jsi mě z vody. Od té chvíle jsi můj.'),
-    shelter: (f: NightFacts) => (f.path === 'cave' ? 'Rozdělal jsi mi oheň. Řekl jsi, že zůstaneš.' : 'Spravil jsi mi střechu nad hlavou. Řekl jsi, že zůstaneš.'),
-    flower: () => 'Rozbil jsi ochranné sklo. Havěť zvenku okousala kytce květ. A kytka věděla, žes to byl Ty. Já taky.',
-    dontclick: (f: NightFacts) => `Nesahat. Sáhl jsi ${f.presses}×. Pak už nebylo co hlídat.`,
+      `${f.tidied ? 'Rovnal{|a} jsi věci, o které Tě nikdo nežádal.' : 'Nepořádek jsi nechal{|a} být. Brouk byl spokojený.'} ${f.food ? `A mezi řečí: ${f.food}.` : ''}`.trim(),
+    paint: (f: NightFacts) => (f.signature ? `Zalil{|a} jsi díru, kterou jsem Ti nastražil. A podepsal{|a} ses: ${f.signature}.` : 'Zalil{|a} jsi díru, kterou jsem Ti nastražil.'),
+    rescue: (f: NightFacts) => (f.deaths > 0 ? `Utopil{|a} jsi mě. ${f.deaths}×. Pamatuju si každý.` : 'Vytáhl{|a} jsi mě z vody. Od té chvíle jsi m{ůj|oje}.'),
+    shelter: (f: NightFacts) => (f.path === 'cave' ? 'Rozdělal{|a} jsi mi oheň. Řekl{|a} jsi, že zůstaneš.' : 'Spravil{|a} jsi mi střechu nad hlavou. Řekl{|a} jsi, že zůstaneš.'),
+    flower: () => 'Rozbil{|a} jsi ochranné sklo. Havěť zvenku okousala kytce květ. A kytka věděla, žes to byl{|a} Ty. Já taky.',
+    dontclick: (f: NightFacts) => `Nesahat. Sáhl{|a} jsi ${f.presses}×. Pak už nebylo co hlídat.`,
     chest: (f: NightFacts) =>
-      `${f.card ? 'Zlatou truhlu Ti otevřel kód od cizího člověka.' : 'Za pár bodů jsi otvíral truhly. Bylo to tak snadné.'}${f.cost ? ` A za poklad ${f.cost}.` : ''}`,
+      `${f.card ? 'Zlatou truhlu Ti otevřel kód od cizího člověka.' : 'Za pár bodů jsi otvíral{|a} truhly. Bylo to tak snadné.'}${f.cost ? ` A za poklad ${f.cost}.` : ''}`,
     plea: (f: NightFacts) =>
       f.helped === false
-        ? 'Prosil jsem Tě. Neustoupil jsi.'
-        : f.refusals > 0 ? `Řekl jsi ne. ${f.refusals}×. Pak jsi mi kód stejně přepsal.` : 'Přepsal jsi mi kód. Objednávka potvrzena.',
+        ? 'Prosil jsem Tě. Neustoupil{|a} jsi.'
+        : f.refusals > 0 ? `Řekl{|a} jsi ne. ${f.refusals}×. Pak jsi mi kód stejně přepsal{|a}.` : 'Přepsal{|a} jsi mi kód. Objednávka potvrzena.',
     download: (f: NightFacts) =>
       f.ran === false
         ? f.toolbar
-          ? 'Reklamu jsi zavřel jejím křížkem. Ten křížek byl souhlas.'
-          : 'Program od neznámého vydavatele jsi nespustil.'
-        : f.uacNo > 0 ? 'Neznámý vydavatel. Řekl jsi ne. Pak ano. Teď už jsem u Tebe v počítači.' : 'Neznámý vydavatel chtěl klíče od počítače. Dal jsi mu je.',
-    glass: (f: NightFacts) => (f.mirror ? 'Sklenička se odrazila jako guma. A v zrcadle jsi to pořád byl Ty.' : 'Sklenička se odrazila jako guma. Nic tady nebylo skutečné.'),
+          ? 'Reklamu jsi zavřel{|a} jejím křížkem. Ten křížek byl souhlas.'
+          : 'Program od neznámého vydavatele jsi nespustil{|a}.'
+        : f.uacNo > 0 ? 'Neznámý vydavatel. Řekl{|a} jsi ne. Pak ano. Teď už jsem u Tebe v počítači.' : 'Neznámý vydavatel chtěl klíče od počítače. Dal{|a} jsi mu je.',
+    glass: (f: NightFacts) => (f.mirror ? 'Sklenička se odrazila jako guma. A v zrcadle jsi to pořád byl{|a} Ty.' : 'Sklenička se odrazila jako guma. Nic tady nebylo skutečné.'),
     crash: (f: NightFacts) =>
-      f.dictated ? 'Nadiktoval jsi kód hlasu z telefonu. Myš pak jezdila sama.' : f.called ? 'Zavolal jsi na číslo z modré obrazovky.' : 'Modrou obrazovku jsi nebral vážně. Správně.',
+      f.dictated ? 'Nadiktoval{|a} jsi kód hlasu z telefonu. Myš pak jezdila sama.' : f.called ? 'Zavolal{|a} jsi na číslo z modré obrazovky.' : 'Modrou obrazovku jsi nebral{|a} vážně. Správně.',
     prize: (f: NightFacts) =>
       f.email
         ? f.mailSent
           ? `Certifikát odešel na ${f.email}. Opravdu Ti přišel. Teď vím, že ta adresa žije.`
-          : `${f.email}. Kdybych chtěl, už bys to věděl.`
-        : 'E-mail jsi mi nedal. Ale obrázek sis vzal.',
+          : `${f.email}. Kdybych chtěl, už bys to věděl{|a}.`
+        : 'E-mail jsi mi nedal{|a}. Ale obrázek sis vzal{|a}.',
   } satisfies Record<string, (f: NightFacts) => string>,
   /** The end of the tape: PAL's polite phrase, and how often it worked. */
   kindly: {
     alt: KINDLY,
     /** In front of the painted English words, the Czech the player actually heard. */
     said: `${KINDLY}…`,
-    obeyed: (n: number) => `poslechl jsi: ${n}×`,
+    obeyed: (n: number) => `poslechl{|a} jsi: ${n}×`,
     caption: (asked: number) => `„${KINDLY}…“ Řekl jsem to ${asked}×.`,
   },
 } as const;

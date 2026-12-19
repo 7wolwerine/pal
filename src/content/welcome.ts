@@ -22,6 +22,10 @@ export const WELCOME = {
   namePlaceholder: 'Tvoje jméno',
   nameSubmit: 'Ahoj :-)',
   nameEmpty: 'Nevím, jak Ti mám říkat :-(',
+  /** Asked right after the name; the answer sets the gender of every line addressed to the player. */
+  askAddress: 'A mám Ti říkat kamaráde, nebo kamarádko?',
+  addressM: 'Kamaráde',
+  addressF: 'Kamarádko',
   /** The name is praised, and only then does PAL introduce itself: Play and Learn, here to help. */
   namePraise: (name: string) => `${name}, to je moc hezké jméno. Já jsem PAL, Tvůj nový asistent. Budeme se spolu učit a já Ti pomůžu.`,
   /**

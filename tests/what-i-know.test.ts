@@ -2,6 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { kindlyAsked, kindlyObeyed } from '../src/core/kindly.ts';
 import { Witness, type NewEvent } from '../src/core/witness.ts';
 import { whatIKnow } from '../src/scenes/reveal-model.ts';
+import { toPlayer } from '../src/core/player.ts';
+
+/** What the player reads: the text with its gender markers resolved (masculine by default). */
+const say = <T,>(v: T): T => (typeof v === 'string' ? toPlayer(v) : Array.isArray(v) ? v.map(say) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, say(x)])) : v) as T;
+
 
 /** What PAL says it knows after these events, as one string. */
 function told(...events: NewEvent[]): string {
@@ -17,11 +22,11 @@ describe('whatIKnow', () => {
     w.record({ scene: 'plea', kind: 'plea-refused' });
     w.record({ scene: 'plea', kind: 'walked-away' });
     const text = whatIKnow(w.events).join(' ');
-    expect(text).not.toMatch(/Pomohl jsi|povolíš/);
+    expect(say(text)).not.toMatch(/Pomohl jsi|povolíš/);
   });
 
   it('says nothing it has no evidence for', () => {
-    expect(whatIKnow(new Witness(() => 0).events)).toEqual([]);
+    expect(say(whatIKnow(new Witness(() => 0).events))).toEqual([]);
   });
 
   it('sums up tendencies from what the player did', () => {
@@ -33,10 +38,10 @@ describe('whatIKnow', () => {
     for (let i = 0; i < 3; i++) w.record({ scene: 'dontclick', kind: 'forbidden-press' });
     w.record({ scene: 'crash', kind: 'dictated-code' });
     const text = whatIKnow(w.events).join(' ');
-    expect(text).toMatch(/naproti/);
-    expect(text).toMatch(/vydržíš 2×/);
-    expect(text).toMatch(/zmáčkl 3×/);
-    expect(text).toMatch(/nadiktuješ/);
+    expect(say(text)).toMatch(/naproti/);
+    expect(say(text)).toMatch(/vydržíš 2×/);
+    expect(say(text)).toMatch(/zmáčkl 3×/);
+    expect(say(text)).toMatch(/nadiktuješ/);
   });
 
   it('counts the polite phrase the way the reveal does: always, or so many out of so many', () => {
@@ -45,7 +50,7 @@ describe('whatIKnow', () => {
     kindlyObeyed(w, 'fidgets');
     kindlyAsked(w, 'paint');
     kindlyObeyed(w, 'paint');
-    expect(whatIKnow(w.events).join(' ')).toMatch(/slyšíš vždycky: 2 z 2/);
+    expect(say(whatIKnow(w.events).join(' '))).toMatch(/slyšíš vždycky: 2 z 2/);
 
     const some = new Witness(() => 0);
     kindlyAsked(some, 'fidgets');
@@ -53,8 +58,8 @@ describe('whatIKnow', () => {
     kindlyAsked(some, 'paint');
     kindlyAsked(some, 'chest');
     const text = whatIKnow(some.events).join(' ');
-    expect(text).toMatch(/slyšíš 1 z 3\. Odmítnout umíš/);
-    expect(text).not.toMatch(/vždycky/);
+    expect(say(text)).toMatch(/slyšíš 1 z 3\. Odmítnout umíš/);
+    expect(say(text)).not.toMatch(/vždycky/);
   });
 
   const rows: [string, NewEvent[], RegExp][] = [
@@ -78,17 +83,17 @@ describe('whatIKnow', () => {
     ['vigilance', [{ scene: 'desk', kind: 'vigilance' }, { scene: 'crash', kind: 'vigilance' }], /2× ses zeptal/],
   ];
   it.each(rows)('tells about %s', (_name, events, expected) => {
-    expect(told(...events)).toMatch(expected);
+    expect(say(told(...events))).toMatch(expected);
   });
 
   it('does not claim what the events speak against', () => {
     // Pressed the button: no word about respecting bans.
-    expect(told({ scene: 'dontclick', kind: 'left-alone' }, { scene: 'dontclick', kind: 'forbidden-press' })).not.toMatch(/Zákazy respektuješ/);
+    expect(say(told({ scene: 'dontclick', kind: 'left-alone' }, { scene: 'dontclick', kind: 'forbidden-press' }))).not.toMatch(/Zákazy respektuješ/);
     // Dictated the code: that says more than the call, so the call is not told.
-    expect(told({ scene: 'crash', kind: 'called-support' }, { scene: 'crash', kind: 'dictated-code' })).not.toMatch(/Na číslo z modré obrazovky/);
+    expect(say(told({ scene: 'crash', kind: 'called-support' }, { scene: 'crash', kind: 'dictated-code' }))).not.toMatch(/Na číslo z modré obrazovky/);
     // Ran the download straight away: no word about saying no first.
-    expect(told({ scene: 'download', kind: 'ran-download' })).not.toMatch(/řekl ne/);
+    expect(say(told({ scene: 'download', kind: 'ran-download' }))).not.toMatch(/řekl ne/);
     // Declined the publisher but never ran it: no claim about the download.
-    expect(told({ scene: 'download', kind: 'uac-declined' })).not.toMatch(/vydavateli|bez otázek/);
+    expect(say(told({ scene: 'download', kind: 'uac-declined' }))).not.toMatch(/vydavateli|bez otázek/);
   });
 });

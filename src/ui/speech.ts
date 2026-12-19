@@ -1,3 +1,4 @@
+import { toPlayer } from '../core/player.ts';
 import { h, prefersReducedMotion, sleep } from './dom.ts';
 
 export type Speaker = 'hero' | 'pal' | 'bug';
@@ -187,7 +188,8 @@ export class Speech {
     return this.#tap !== undefined;
   }
 
-  async say(text: string, anchor: Anchor, opts: SayOptions = {}): Promise<void> {
+  async say(raw: string, anchor: Anchor, opts: SayOptions = {}): Promise<void> {
+    const text = toPlayer(raw);
     const line = ++this.#line;
     this.#cancelTap();
     this.#skip = false;

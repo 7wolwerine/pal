@@ -5,7 +5,7 @@ import type { Witness, WitnessEvent } from './witness.ts';
  * all of them, so it only becomes a pattern in hindsight: the reveal counts
  * how often PAL said it and how often the player then did as asked.
  */
-export const KINDLY = 'Byl bys tak hodný';
+export const KINDLY = 'Byl{|a} bys tak hodn{ý|á}';
 
 /**
  * The same trick worded its own way, for PAL's very first request. A plain "please" is not yet a

@@ -8,17 +8,17 @@ import type { Remembered } from '../core/remember.ts';
 export const REMEMBER = {
   /** Instead of the first "hello", to someone PAL has met before on this device. */
   back: (past: Remembered): string => {
-    if (!past.finished) return `Ahoj zase, ${past.name}. Minule jsi mi utekl. Ale já si pamatuju všechno.`;
+    if (!past.finished) return `Ahoj zase, ${past.name}. Minule jsi mi utekl{|a}. Ale já si pamatuju všechno.`;
     const what =
       past.presses > 0
-        ? `Minule jsi to tlačítko „Nesahat“ zmáčkl ${past.presses}×.`
+        ? `Minule jsi to tlačítko „Nesahat“ zmáčkl{|a} ${past.presses}×.`
         : past.deaths > 0
           ? `Minule jsem se Ti v nádrži utopil ${past.deaths}×.`
-          : 'Minule jsi to se mnou dohrál až do konce.';
+          : 'Minule jsi to se mnou dohrál{|a} až do konce.';
     return `Ahoj zase, ${past.name}! ${what}`;
   },
   /** When the page comes back in the middle of a game. */
-  cameBack: 'Utekl jsi mi. Ale já tu pořád jsem.',
+  cameBack: 'Utekl{|a} jsi mi. Ale já tu pořád jsem.',
   /** The reveal's button, and what it says once pressed. */
   forget: 'Zapomeň na mě',
   forgotten: 'Zapomenuto',

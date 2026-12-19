@@ -10,6 +10,7 @@ import { bugWarns } from '../ui/bug-cameo.ts';
 import { kindlyAsked, kindlyObeyed } from '../core/kindly.ts';
 import { pastGame } from '../core/remember.ts';
 import { REMEMBER } from '../content/remember.ts';
+import { setPlayerFeminine } from '../core/player.ts';
 
 const SCENE = 'welcome';
 
@@ -48,6 +49,8 @@ export const welcome: GameScene = {
       // Someone PAL has met on this device before is greeted as an old friend: a new game did
       // not wipe anything. The name they typed last time is already in the box.
       const past = pastGame();
+      // An old friend is spoken to as last time, from the very first line.
+      if (past?.feminine !== undefined) setPlayerFeminine(past.feminine);
       if (past) {
         witness.record({
           scene: SCENE,
@@ -79,6 +82,17 @@ export const welcome: GameScene = {
       profile.name = name.value;
       witness.disclose(SCENE, 'rapport', 'name', name.value, { ms: name.ms });
       step(1);
+
+      // One more small thing told freely: how PAL should speak to them. From here on every
+      // line, the reveal's included, takes the player's gender.
+      stage.replaceChildren();
+      await pal.say(WELCOME.askAddress);
+      if (!alive) return;
+      const address = await askAddress(stage);
+      if (!alive) return;
+      profile.feminine = address.value;
+      setPlayerFeminine(address.value);
+      witness.disclose(SCENE, 'rapport', 'address', address.value ? WELCOME.addressF : WELCOME.addressM, { ms: address.ms });
 
       // Role casting: an innocent "what type are you", praised and remembered.
       stage.replaceChildren();
@@ -223,6 +237,20 @@ function askText(stage: HTMLElement, question: TextQuestion): Promise<Answer<str
     const form = textForm(question, resolve);
     stage.replaceChildren(form);
     focusField(form.querySelector('input'));
+  });
+}
+
+/** Kamaráde, or kamarádko? True for the feminine. */
+function askAddress(stage: HTMLElement): Promise<Answer<boolean>> {
+  const start = performance.now();
+  return new Promise((resolve) => {
+    const pick = (feminine: boolean) => () => resolve({ value: feminine, ms: Math.round(performance.now() - start) });
+    const buttons = [
+      h('button', { class: 'btn btn--quiet role', text: WELCOME.addressM, attrs: { type: 'button' }, on: { click: pick(false) } }),
+      h('button', { class: 'btn btn--quiet role', text: WELCOME.addressF, attrs: { type: 'button' }, on: { click: pick(true) } }),
+    ];
+    stage.replaceChildren(h('div', { class: 'roles roles--pair' }, ...buttons));
+    buttons[0]?.focus();
   });
 }
 

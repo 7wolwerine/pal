@@ -1,3 +1,4 @@
+import { WELCOME } from '../content/welcome.ts';
 import type { WitnessEvent } from './witness.ts';
 
 /**
@@ -15,6 +16,8 @@ export interface Memory {
   readonly presses: number;
   readonly refusals: number;
   readonly tricks: number;
+  /** How PAL addressed the player, so the next game's welcome speaks to them the same way. */
+  readonly feminine?: boolean;
 }
 
 const TAG = '#PAL-MEMORY ';
@@ -22,6 +25,7 @@ const TAG = '#PAL-MEMORY ';
 export function memoryFrom(events: readonly WitnessEvent[], name: string, date: Date): Memory {
   const count = (kind: string): number => events.filter((e) => e.kind === kind).length;
   const plea = events.find((e) => e.kind === 'plea-choice')?.data?.refusals;
+  const address = events.find((e) => e.kind === 'disclose' && e.data?.field === 'address')?.data?.value;
   return {
     name,
     date: date.toISOString().slice(0, 10),
@@ -29,6 +33,7 @@ export function memoryFrom(events: readonly WitnessEvent[], name: string, date: 
     presses: count('forbidden-press'),
     refusals: typeof plea === 'number' ? plea : 0,
     tricks: new Set(events.map((e) => e.trick).filter(Boolean)).size,
+    ...(address === undefined ? {} : { feminine: address === WELCOME.addressF }),
   };
 }
 

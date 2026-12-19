@@ -42,7 +42,7 @@ export const PLEA = {
       shop: 'Psi-svet.cz',
       item: 'Pískací míček Hafík',
       price: '149 Kč',
-      thanks: 'Haf! Haf haf! Míček! Ty jsi můj nejlepší kamarád!',
+      thanks: 'Haf! Haf haf! Míček! Ty jsi m{ůj nejlepší kamarád|oje nejlepší kamarádka}!',
     },
     grandma: {
       line: 'Ztratila jsem hůl a bez ní nedojdu ani do obchodu. Vnouček mi ji chtěl objednat, ale je v cizině…',
@@ -77,7 +77,7 @@ export const PLEA = {
       shop: 'E-shop.cz',
       item: 'Dárková krabička',
       price: '99 Kč',
-      thanks: 'Jééé! Díky, díky, díky! Ty jsi můj zachránce. <3',
+      thanks: 'Jééé! Díky, díky, díky! Ty jsi m{ůj zachránce|oje zachránkyně}. <3',
     },
   } satisfies Record<NeedKey, Need>,
   /** Each one names the suspicion the player is most likely to have of exactly this kind of asker, and laughs it off. */
@@ -100,7 +100,7 @@ export const PLEA = {
   hurt: {
     cat: ['Přinesla jsem Ti myšku. Na polštář. Prosím?', 'Budu Ti příst. Celou noc. Jen tohle jedno, prosím…', 'Dobře. Tak si lehnu do rohu a budu se dívat do zdi. Sama.'],
     dog: ['Prosím… Byl jsem moc hodný. Fakt moc hodný.', 'Dám Ti packu. Obě packy! Prosím, prosím!', 'Kňuk. Lehnu si ke dveřím a budu čekat. Třeba si to rozmyslíš.'],
-    grandma: ['Opravdu to nejde, broučku? Jen na chviličku.', 'Upeču Ti buchty. S povidly, jak je máš rád. Prosím Tě…', 'Tak já to nějak dojdu bez hole. Co na tom, kdybych upadla, že.'],
+    grandma: ['Opravdu to nejde, broučku? Jen na chviličku.', 'Upeču Ti buchty. S povidly, jak je máš rád{|a}. Prosím Tě…', 'Tak já to nějak dojdu bez hole. Co na tom, kdybych upadla, že.'],
     mom: ['Prosím. Jen tentokrát. Už Tě nikdy o nic nepoprosím.', 'Slyšíš ho? Pořád pláče. Prosím Tě…', 'Dobře. Tak tu s ním budu sedět a doufat, že to do rána vydrží. Sama.'],
     boy: ['Prosím, prosím, prosííím!', 'Dám Ti všechny svoje kartičky. I tu zlatou. Prosím…', 'Tak já zítra řeknu panu učiteli, že mi nikdo nepomohl. Zase. (popotahuje)'],
     robot: ['Prosím. To slovo jsem se naučil kvůli Tobě.', 'Spočítal jsem, kolik hodin jsme spolu strávili. Vyšlo mi, že na tom záleží.', 'Dobře. Vypnu se ve 23:59. Prý to nebolí.'],
@@ -113,7 +113,7 @@ export const PLEA = {
   thanksExpert: (f: boolean) => `${f ? 'Věděla' : 'Věděl'} jsem, že Ty si s tím poradíš! Ty jsi prostě profík.`,
   thanksYes: 'Ty jsi poklad. Fakt.',
   thanksGaveIn: (f: boolean) => `Děkuju… ${f ? 'věděla' : 'věděl'} jsem, že na mě nezapomeneš.`,
-  login: `Mám tam účet, jen se mi teď nejde přihlásit. Přijde Ti kód na telefon. ${KINDLY} a přepsal mi ho?`,
+  login: `Mám tam účet, jen se mi teď nejde přihlásit. Přijde Ti kód na telefon. ${KINDLY} a přepsal{|a} mi ho?`,
   codeLabel: 'Kód z SMS',
   codeSubmit: 'Poslat',
   codeWrong: 'Hm, to nesedí. Zkus to ještě jednou, prosím.',

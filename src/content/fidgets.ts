@@ -53,7 +53,7 @@ export const FIDGETS = {
   sequenceHelp: 'Pomoz mi',
   sequenceHelped: 'No jasně, jsem tu přece pro Tebe <3',
 
-  contractIntro: `${KINDLY} a odklikl ještě tohle? Je to poslední věc, pak už budu venku.`,
+  contractIntro: `${KINDLY} a odklikl{|a} ještě tohle? Je to poslední věc, pak už budu venku.`,
   contractTitle: 'Všeobecné podmínky vysvobození',
   contractSubtitle: 'verze 3.1.4 · platné od teď',
   contractAgree: 'SOUHLASÍM',
@@ -65,7 +65,7 @@ export const FIDGETS = {
   /** PAL's thanks once freed, in three short bubbles so the window does not stretch. */
   release: (masculine: boolean): readonly string[] => [
     'Uf, díky moc, cítím se mnohem líp.',
-    'Jsi můj zachránce. <3',
+    'Jsi m{ůj zachránce|oje zachránkyně}. <3',
     `Nevím, co bych bez Tebe ${masculine ? 'dělal' : 'dělala'}.`,
   ],
   /** Each answer leans towards one of the roles. */

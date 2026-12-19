@@ -17,6 +17,7 @@ import { createJourney } from './ui/journey.ts';
 import { leaveWindow } from './ui/leave.ts';
 import { watchViewport } from './ui/viewport.ts';
 import { minimizeWindow } from './ui/minimize.ts';
+import { installPlayerText, setPlayerFeminine } from './core/player.ts';
 import { createPc } from './ui/pc.ts';
 import { attachPcBug } from './ui/pc-bug.ts';
 import { keepInView } from './ui/keep-in-view.ts';
@@ -35,6 +36,8 @@ function boot(): void {
 
   // What the player can really see, before anything is sized from it.
   watchViewport();
+  // Every text on the page takes the player's gender, once the welcome has asked for it.
+  installPlayerText();
 
   const witness = new Witness();
   const profile: Profile = {};
@@ -292,12 +295,16 @@ function boot(): void {
   // A reload in the middle of the game: back to the scene the player was in, with all they did.
   const saved = jump ? undefined : loadProgress<Profile>();
   const resumeAt = saved ? SCENES.findIndex((s) => s.id === saved.scene) : -1;
+  // `?zena` tries the game as a woman, without going through the welcome.
+  if (debug && params.has('zena')) profile.feminine = true;
   if (jump) {
     fillDebugProfile(profile);
+    setPlayerFeminine(profile.feminine === true);
     debugBond(director.sceneIds, jump, profile, pal);
     director.jumpTo(jump);
   } else if (saved && resumeAt > 0) {
     Object.assign(profile, saved.profile);
+    setPlayerFeminine(profile.feminine === true);
     witness.restore(saved.events, saved.tallies, saved.elapsed);
     met = SCENES.slice(0, resumeAt).some((s) => s.greets);
     if (profile.bonded && profile.assistantLook) {

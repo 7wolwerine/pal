@@ -39,7 +39,7 @@ export const RESCUE = {
       'Haf! Umím jen pejska, a to mě strašně unavuje!',
       'Kde je můj míček? Utopí se se mnou!',
       'Vrrr, ta voda kouše! Pomoz!',
-      'Hodnej páníček by mě zachránil… Ty jsi hodnej, ne?',
+      'Hodn{ej páníček|á panička} by mě zachránil{|a}… Ty jsi hodn{ej|á}, ne?',
     ],
     grandma: [
       'Ježíšmarjá, moje kolena! Já do vody nesmím!',
@@ -62,7 +62,7 @@ export const RESCUE = {
     robot: [
       'Voda a elektronika. Tohle nedopadne dobře.',
       'Hladina stoupla o čtyři centimetry. Za jedenáct minut je u procesoru.',
-      'Strach nemám. Nemám ho naprogramovaný. Přesto bych byl rád, kdyby sis pospíšil.',
+      'Strach nemám. Nemám ho naprogramovaný. Přesto bych byl rád, kdyby sis pospíšil{|a}.',
       'Zbývá sedm minut. Počítám je nahlas, ať to nemusíš dělat Ty.',
     ],
   } satisfies Record<'cat' | 'dog' | 'grandma' | 'mom' | 'boy' | 'robot', readonly string[]>,

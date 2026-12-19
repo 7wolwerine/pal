@@ -26,7 +26,7 @@ export const MAILBOX = {
     /** The character, poked again and again, runs out of patience. */
     self: {
       label: 'Já',
-      lines: ['Ano?', 'Copak?', 'No?', 'Ano, ó veliký klikači?', 'Ještě jednou a…', '…a nic.', 'Baví tě to hodně?', 'Já tu jen stojím, kámo. Pošta je támhle.'],
+      lines: ['Ano?', 'Copak?', 'No?', 'Ano, ó veli{ký klikači|ká klikačko}?', 'Ještě jednou a…', '…a nic.', 'Baví tě to hodně?', 'Já tu jen stojím, kámo. Pošta je támhle.'],
     },
     roof: { label: 'Zvíře na střeše', up: 'Jak ses tam… Ne. Nechci to vědět.', poke: 'Hasiče nevolám.' },
     bush: {

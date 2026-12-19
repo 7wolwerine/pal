@@ -28,10 +28,10 @@ export const KEYGEN = {
   serialLabel: 'Serial',
   generate: 'Generate',
   serialNote: 'Tvůj klíč. Vyrobený ze všeho, cos mi dal.',
-  eggsTitle: 'Easter eggy — které jsi našel?',
+  eggsTitle: 'Easter eggy — které jsi našel{|a}?',
   eggsAuto: '(viděl jsem, žes ho našel)',
-  eggsScore: (n: number, of: number) => `Našel jsi ${n} z ${of}.`,
+  eggsScore: (n: number, of: number) => `Našel{|a} jsi ${n} z ${of}.`,
   greetz:
-    'greetz: BUG ★ všem, co čtou podmínky ★ všem, co se zeptali „odkud to ví?“ ★ všem, co zavěsili ★ a Tobě, žes to dohrál ★ kromě certifikátu nic neopustilo Tvůj počítač ★',
+    'greetz: BUG ★ všem, co čtou podmínky ★ všem, co se zeptali „odkud to ví?“ ★ všem, co zavěsili ★ a Tobě, žes to dohrál{|a} ★ kromě certifikátu nic neopustilo Tvůj počítač ★',
   close: 'Zavřít',
 } as const;

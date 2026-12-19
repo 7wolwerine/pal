@@ -6,6 +6,8 @@ import { clearProgress } from '../core/save.ts';
 import { forget } from '../core/remember.ts';
 import { REMEMBER } from '../content/remember.ts';
 import { Witness } from '../core/witness.ts';
+import { playerFeminine } from '../core/player.ts';
+import { WELCOME } from '../content/welcome.ts';
 import { collectDevice } from '../core/device.ts';
 import type { GameContext } from '../game.ts';
 import { h, icon, ICONS, prefersReducedMotion } from '../ui/dom.ts';
@@ -67,7 +69,7 @@ export const reveal: Scene<GameContext> = {
       const foldEnd = h('button', { class: 'replay__btn replay__btn--end', text: '▴ Sbalit záznam', attrs: { type: 'button' } });
       const section = h(
         'section',
-        { class: 'replay', attrs: { 'aria-label': 'Záznam toho, co jsi udělal' } },
+        { class: 'replay', attrs: { 'aria-label': 'Záznam toho, co jsi udělal{|a}' } },
         h(
           'div',
           { class: 'replay__head' },
@@ -78,7 +80,7 @@ export const reveal: Scene<GameContext> = {
         foldEnd,
       );
       for (const line of timeline) list.append(h('li', { class: 'replay__line' }, h('span', { class: 'replay__time', text: line.time }), h('span', { class: 'replay__text', text: line.text })));
-      if (!timeline.length) list.append(h('li', { class: 'replay__line replay__line--none', text: 'Nic. Nedotkl ses ničeho. To se nestává.' }));
+      if (!timeline.length) list.append(h('li', { class: 'replay__line replay__line--none', text: 'Nic. Nedotkl{|a} ses ničeho. To se nestává.' }));
 
       /** Keeps the last lines in sight inside the folded box. */
       const follow = (): void => {
@@ -151,7 +153,7 @@ export const reveal: Scene<GameContext> = {
           { class: 'reveal__heading' },
           // Who is talking: the same PAL, out of the pink costume.
           h('p', { class: 'reveal__kicker', text: 'PAL, bez kostýmu' }),
-          h('h1', { class: 'reveal__title', text: fell.length > 0 ? 'Celou dobu jsem Tě manipuloval.' : 'Na triky jsi nenaletěl.', attrs: { tabindex: '-1' } }),
+          h('h1', { class: 'reveal__title', text: fell.length > 0 ? 'Celou dobu jsem Tě manipuloval.' : 'Na triky jsi nenaletěl{|a}.', attrs: { tabindex: '-1' } }),
         ),
       );
       // The turn the whole game was building to, said last: the one who got in the way was the only honest one.
@@ -164,17 +166,17 @@ export const reveal: Scene<GameContext> = {
       const SECRET: Record<string, string> = { comfortFood: 'jídlo z dětství', pet: 'prvního mazlíčka', teacher: 'první paní učitelku' };
       const gave =
         secrets.length > 0
-          ? `Jen jsi mi prozradil ${secrets.map(([field, value]) => `${SECRET[field]} (${value})`).join(' a ')}. Přesně na tohle se ptá obnova hesla.`
+          ? `Jen jsi mi prozradil{|a} ${secrets.map(([field, value]) => `${SECRET[field]} (${value})`).join(' a ')}. Přesně na tohle se ptá obnova hesla.`
           : 'Většina lidí naletí.';
 
       const story: (Node | false)[] =
         fell.length >= 3
-          ? [h('p', { class: 'reveal__lead', text: 'Všechno jsi mi dal sám:' }), list(fell, '✗', 'Ty: ')]
+          ? [h('p', { class: 'reveal__lead', text: 'Všechno jsi mi dal{|a} {sám|sama}:' }), list(fell, '✗', 'Ty: ')]
           : fell.length > 0
             ? [
-                seen.length > 0 && h('p', { class: 'reveal__lead', text: 'Leccos jsi prokoukl:' }),
+                seen.length > 0 && h('p', { class: 'reveal__lead', text: 'Leccos jsi prokoukl{|a}:' }),
                 seen.length > 0 && list(seen, '✓', ''),
-                h('p', { class: 'reveal__lead', text: seen.length > 0 ? 'Na tohle ne:' : 'Tohle jsi mi dal sám:' }),
+                h('p', { class: 'reveal__lead', text: seen.length > 0 ? 'Na tohle ne:' : 'Tohle jsi mi dal{|a} {sám|sama}:' }),
                 list(fell, '✗', 'Ty: '),
               ]
             : [h('p', { class: 'reveal__lead', text: gave }), told.length > 0 && h('p', { class: 'reveal__lead', text: 'Tímhle jsem to zkoušel:' }), told.length > 0 && list(told, '✓', '')];
@@ -185,7 +187,7 @@ export const reveal: Scene<GameContext> = {
         h('h2', { class: 'offgame__title', text: 'Mimo hru' }),
         h('p', { class: 'offgame__lead', text: 'Na tohle skočí skoro každý, i odborníci.' }),
         // One rule for the feeling, which every scam uses; the channel-specific ones under it.
-        h('p', { class: 'offgame__main', text: 'Cítíš se jako něčí zachránce, máš výčitky nebo spěcháš? Zastav se.' }),
+        h('p', { class: 'offgame__main', text: 'Cítíš se jako něčí zachránc{e|kyně}, máš výčitky nebo spěcháš? Zastav se.' }),
         h('ul', { class: 'offgame__rules' }, ...told.map((m) => h('li', { text: m.rule }))),
       );
 
@@ -245,7 +247,7 @@ export const reveal: Scene<GameContext> = {
         h('summary', { text: 'Pro klid duše: co se odeslalo' }),
         h('p', {
           text: ctx.witness.events.some((e) => e.kind === 'mail-sent')
-            ? 'Na Tvou adresu jsem poslal certifikát, o který sis řekl. Adresu z certifikátu neukládám. Nevěř mi. Otevři DevTools a podívej se na záložku Network.'
+            ? 'Na Tvou adresu jsem poslal certifikát, o který sis řekl{|a}. Adresu z certifikátu neukládám. Nevěř mi. Otevři DevTools a podívej se na záložku Network.'
             : 'Odpovědi zůstanou v zařízení. Nevěř mi. Otevři DevTools a podívej se na záložku Network.',
         }),
       );
@@ -473,8 +475,8 @@ export const reveal: Scene<GameContext> = {
           stat(`${seconds} s`, 'trvala hra'),
           stat(String(clicks), 'kliknutí'),
           stat(String(model.tricks.length), 'triků jsem použil'),
-          stat(String(model.disclosed.length), 'řekl jsi o sobě'),
-          stat(`${windowButtons}×`, 'chtěl jsi odejít'),
+          stat(String(model.disclosed.length), 'řekl{|a} jsi o sobě'),
+          stat(`${windowButtons}×`, 'chtěl{|a} jsi odejít'),
           stat(String(vigilance), 'ostražitost (body)'),
         ),
         tabs([
@@ -490,7 +492,7 @@ export const reveal: Scene<GameContext> = {
             title: 'Co o Tobě vím',
             content: [
               know.length > 0 && h('p', { class: 'reveal__know', text: know.join(' ') }),
-              model.disclosed.length ? facts(model.disclosed) : h('p', { text: 'Nic jsi mi neřekl. Respekt.' }),
+              model.disclosed.length ? facts(model.disclosed) : h('p', { text: 'Nic jsi mi neřekl{|a}. Respekt.' }),
             ],
           },
           {
@@ -501,7 +503,7 @@ export const reveal: Scene<GameContext> = {
               facts(device),
               h('h3', { text: 'Sledovací pixel, který v e-mailu nebyl' }),
               h('p', {
-                text: 'Do e-mailu s obrázkem stačilo přidat jeden neviditelný pixel načtený z cizího serveru. Ve chvíli, kdy bys zprávu otevřel, prozradil by Tvou IP adresu a z ní přibližnou polohu, přesný čas otevření, prohlížeč a zařízení. Žádný tam nebyl. Ale výš vidíš, kolik toho šlo zjistit i bez něj.',
+                text: 'Do e-mailu s obrázkem stačilo přidat jeden neviditelný pixel načtený z cizího serveru. Ve chvíli, kdy bys zprávu otevřel{|a}, prozradil by Tvou IP adresu a z ní přibližnou polohu, přesný čas otevření, prohlížeč a zařízení. Žádný tam nebyl. Ale výš vidíš, kolik toho šlo zjistit i bez něj.',
               }),
             ],
           },
@@ -524,7 +526,7 @@ export const reveal: Scene<GameContext> = {
                     'li',
                     { class: a.found ? 'anomalies__found' : 'anomalies__missed' },
                     h('span', { class: 'anomalies__mark', text: a.found ? '✓' : '·', attrs: { 'aria-hidden': 'true' } }),
-                    h('span', {}, h('span', { class: 'sr-only', text: a.found ? 'Všiml sis: ' : 'Uniklo Ti: ' }), a.text),
+                    h('span', {}, h('span', { class: 'sr-only', text: a.found ? 'Všiml{|a} sis: ' : 'Uniklo Ti: ' }), a.text),
                   ),
                 ),
               ),
@@ -568,7 +570,7 @@ export const reveal: Scene<GameContext> = {
       return h(
         'div',
         { class: 'decoder' },
-        h('p', { text: 'Obrázek, co sis uložil, vypadá nevinně. Ale v nejnižším bitu jeho pixelů něco nese.' }),
+        h('p', { text: 'Obrázek, co sis uložil{|a}, vypadá nevinně. Ale v nejnižším bitu jeho pixelů něco nese.' }),
         input,
         label,
         out,
@@ -626,6 +628,7 @@ function demoWitness(variant: string): Witness {
   for (let n = 1; n <= 4; n++) rec('welcome', 'step', 'foot-in-the-door', { n });
   at(2);
   w.disclose('welcome', 'rapport', 'name', 'Tester', { ms: 5200 });
+  w.disclose('welcome', 'rapport', 'address', playerFeminine() ? WELCOME.addressF : WELCOME.addressM, { ms: 1800 });
   w.disclose('welcome', 'role-casting', 'role', 'Zachránce');
   w.disclose('welcome', 'security-question', 'assistantKind', 'Kočka', { ms: 3100 });
   w.disclose('welcome', 'osint', 'assistantName', 'Micka');

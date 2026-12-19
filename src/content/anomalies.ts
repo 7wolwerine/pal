@@ -8,9 +8,9 @@
 export const ANOMALIES: Readonly<Record<string, string>> = {
   'title-flicker': 'Na okamžik se titulek okna změnil na „PAL.EXE“.',
   'rec-dot': 'V rohu u stolu na vteřinu blikl červený nápis „● REC“.',
-  'refused-surprise': 'Třikrát po sobě jsi odmítl otevřít překvapení z cizí flashky — a vydržel ten smutný kukuč.',
+  'refused-surprise': 'Třikrát po sobě jsi odmítl{|a} otevřít překvapení z cizí flashky — a vydržel{|a} ten smutný kukuč.',
   'contract-word': 'Uprostřed smlouvy šlo kliknout na slovo „brouk“.',
-  'led-flicker': 'Kontrolka u tlačítka „Nesahat“ jednou blikla červeně, ještě než jsi na cokoli sáhl.',
+  'led-flicker': 'Kontrolka u tlačítka „Nesahat“ jednou blikla červeně, ještě než jsi na cokoli sáhl{|a}.',
   'flower-knew': 'Kytka věděla o skle, které nemohla vidět.',
 };
 

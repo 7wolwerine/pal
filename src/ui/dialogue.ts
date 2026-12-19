@@ -1,3 +1,4 @@
+import { toPlayer } from '../core/player.ts';
 import { bubbleMax, chunks } from './chunks.ts';
 import { h, prefersReducedMotion, sleep } from './dom.ts';
 import { createPalFace, type PalFace, type PalMood } from './pal-face.ts';
@@ -135,7 +136,8 @@ export class Dialogue {
   }
 
   /** Blinks a cursor a few times, then types the line. For the very first greeting. */
-  async blinkThenSay(text: string, blinks = 2): Promise<void> {
+  async blinkThenSay(raw: string, blinks = 2): Promise<void> {
+    const text = toPlayer(raw);
     if (this.speaker) return this.speaker.say(text);
     const line = ++this.#line;
     this.#supersede();
@@ -241,7 +243,9 @@ export class Dialogue {
   }
 
   /** Types a line into the bubble and resolves when it is fully shown. */
-  async say(text: string, msPerChar = 26): Promise<void> {
+  async say(raw: string, msPerChar = 26): Promise<void> {
+    // Resolved before the line is cut into bubbles and typed letter by letter.
+    const text = toPlayer(raw);
     if (this.speaker) return this.speaker.say(text);
     const line = ++this.#line;
     this.#supersede();

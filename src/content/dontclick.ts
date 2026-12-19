@@ -13,7 +13,7 @@ export const DONTCLICK = {
   /** BUG on guard beside the button before anything happens. */
   bugGuard: 'Hmpf.',
   /** BUG as it hangs the button back up, one per press. */
-  bugRehang: ['Typický.', 'Pořád dokola!', 'Ty jsi hroznej!'],
+  bugRehang: ['Typický.', 'Pořád dokola!', 'Ty jsi hrozn{ej|á}!'],
   /** From the second press on: the very same thing again, and BUG says so. Pure mockery, never a hint. */
   bugRepeat: [
     'Zase. Úplně stejně. A zase ten překvapenej kukuč.',
