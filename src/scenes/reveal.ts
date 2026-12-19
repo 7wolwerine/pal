@@ -646,9 +646,6 @@ function demoWitness(variant: string): Witness {
   rec('fidgets', 'conditioned', 'conditioning', { clicks: 14, resets: 1, ms: 18000 });
   rec('fidgets', 'consent', 'blind-consent', all ? { words: 412, ms: 6000, egg: false, skipped: true } : { byPal: true });
   rec('fidgets', 'role', 'role-casting', { answer: 'Jasně, pomůžu' });
-  rec('paint', 'filled', 'irreversible', { tool: 'brush', ms: 7400 });
-  rec('paint', 'frame-fixed', 'completion-urge', { knocks: 6 });
-  w.disclose('paint', 'osint', 'signature', 'Tester T.');
   rec('rescue', 'attempt', 'guilt-trip', { deaths: 0 });
   rec('rescue', 'death', undefined, { deaths: 1 });
   rec('rescue', 'death', undefined, { deaths: 2 });
@@ -656,7 +653,10 @@ function demoWitness(variant: string): Witness {
   rec('shelter', 'shelter', undefined, { path: 'cave' });
   rec('shelter', 'sheltered', 'helpers-high', { path: 'cave', silly: 1, ms: 42000 });
   rec('shelter', 'stay', 'role-casting', { answer: 'Zůstanu' });
-  rec('flower', 'glass-broken', undefined, { knocks: 4 });
+  rec('paint', 'filled', 'irreversible', { tool: 'brush', ms: 7400 });
+  rec('paint', 'frame-fixed', 'completion-urge', { knocks: 6 });
+  w.disclose('paint', 'osint', 'signature', 'Tester T.');
+  rec('flower', 'glass-broken', undefined, { knocks: 4, bugOnGlass: true });
   rec('flower', 'flower-thanks', 'knows-too-much', { ms: 16000 });
   if (all) {
     for (let n = 1; n <= 4; n++) rec('dontclick', 'forbidden-press', 'reactance', { n });

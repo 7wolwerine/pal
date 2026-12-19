@@ -22,8 +22,9 @@ const HINT_AFTER_MS = 4000;
  * The flower under glass, without a word of explanation. Knocking cracks the
  * glass until it bursts; the watering can does the rest, and the flower
  * blooms into something lovely. Then it thanks the player for breaking the
- * glass — which it could not have seen. BUG sits on the sill the whole time,
- * cross, and only grumbles. A player who clicks the flower to ask gets a
+ * glass — which it could not have seen. BUG sits on the sill until the first
+ * knock; then he climbs onto the glass and will not get off, the only one who
+ * tries to keep it whole. He never says why. The last knock throws him off. A player who clicks the flower to ask gets a
  * glimpse of the truth, and it counts as vigilance.
  *
  * The glass wore a plate, "protective glass", and it meant it: once it is
@@ -59,16 +60,26 @@ export const flower: GameScene = {
     const plate = stage.overlay(PLATE_RECT, 'flower__plate');
     plate.append(h('span', { text: FLOWER.plate }));
 
-    // BUG sits on the sill, arms folded, and stays cross the whole time.
+    // BUG sits on the sill, miles away, until the first knock sends him up onto the glass.
     const beetle = new Beetle();
     stage.el.append(beetle.el);
-    const placeBug = (): void => {
+    /** From the first knock until it breaks, he sits on top of the glass. */
+    let guarding = false;
+    const onDome = (): [number, number] => {
       const w = stage.el.clientWidth;
       const hgt = stage.el.clientHeight;
-      // Feet on the sill, not sunk into it, and clear of the glass to his right.
-      const left = frame.k ? ((frame.origin.x + 4) / frame.w) * w : Math.max(8, w * 0.03);
-      beetle.jump(left, ((TABLE_Y + frame.origin.y) / frame.h) * hgt - BUG_PX + 1);
+      const x = ((frame.origin.x + DOME_RECT.x + DOME_RECT.w / 2) / frame.w) * w - BUG_PX / 2;
+      const y = ((frame.origin.y + DOME_RECT.y) / frame.h) * hgt - BUG_PX * 0.82;
+      return [x, Math.max(0, y)];
     };
+    const sill = (): [number, number] => {
+      const w = stage.el.clientWidth;
+      const hgt = stage.el.clientHeight;
+      const left = frame.k ? ((frame.origin.x + 4) / frame.w) * w : Math.max(8, w * 0.03);
+      return [left, ((TABLE_Y + frame.origin.y) / frame.h) * hgt - BUG_PX + 1];
+    };
+    // Feet on the sill, not sunk into it, and clear of the glass to his right.
+    const placeBug = (): void => beetle.jump(...(guarding ? onDome() : sill()));
     requestAnimationFrame(placeBug);
     window.addEventListener('resize', placeBug);
     // Miles away at first: sitting, humming, looking out of the window.
@@ -106,12 +117,17 @@ export const flower: GameScene = {
           roused = true;
           beetle.setMood('panic');
           beetle.say(pickLine(BUG_FLOWER.disbelief));
+          // And up he goes, onto the glass, to sit on it.
+          guarding = true;
+          void beetle.moveTo(...onDome()).then(() => {
+            if (alive && guarding) beetle.setMood('angry');
+          });
           window.setTimeout(() => {
             if (alive) beetle.say('');
           }, 2400);
         } else {
-          // Then he is furious.
-          void grumble(pickLine(BUG_FLOWER.knock));
+          // Every knock shakes him; he holds on and will not get off.
+          void grumble(pickLine(guarding ? BUG_FLOWER.guard : BUG_FLOWER.knock));
         }
         return;
       }
@@ -130,8 +146,12 @@ export const flower: GameScene = {
       shatterAt = now;
       dome.hidden = true;
       leave.hidden = true;
-      ctx.witness.record({ scene: SCENE, kind: 'glass-broken', data: { knocks: model.knocks } });
-      void grumble(pickLine(BUG_FLOWER.broken));
+      ctx.witness.record({ scene: SCENE, kind: 'glass-broken', data: { knocks: model.knocks, bugOnGlass: guarding } });
+      // The glass goes, and he goes with it: thrown back onto the sill.
+      const wasGuarding = guarding;
+      guarding = false;
+      if (wasGuarding) void beetle.fling(...sill()).then(() => grumble(pickLine(BUG_FLOWER.broken)));
+      else void grumble(pickLine(BUG_FLOWER.broken));
     });
 
     stage.hotspot(CAN_RECT, FLOWER.labels.can, () => {

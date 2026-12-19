@@ -21,7 +21,7 @@ import { welcome } from './welcome.ts';
  * It lives in its own module (not in main.ts, which boots the game on import)
  * so a test can check the real order against the music and the journey bar.
  */
-export const SCENES: readonly GameScene[] = [mailbox, desk, welcome, fidgets, paint, rescue, shelter, flower, dontclick, chest, plea, download, prize, glass, crash, reveal];
+export const SCENES: readonly GameScene[] = [mailbox, desk, welcome, fidgets, rescue, shelter, paint, flower, dontclick, chest, plea, download, prize, glass, crash, reveal];
 
 /** The scene the journey bar counts down to. */
 export const JOURNEY_GOAL = 'prize';

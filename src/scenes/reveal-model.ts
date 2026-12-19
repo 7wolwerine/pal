@@ -256,6 +256,10 @@ const VARIANTS: Record<string, (e: WitnessEvent) => string | undefined> = {
     return undefined;
   },
   'grab-flashka': (e) => (e.data?.fromBug === true ? 'Vzal{|a} jsi do ruky cizí flashku. Brouk ji táhl pryč a tys mu ji vyrval{|a}.' : undefined),
+  'glass-broken': (e) =>
+    e.data?.bugOnGlass === true
+      ? 'Rozbil{|a} jsi sklo, na kterém stálo „Ochranné“. Brouk si na něj sedl, a Ty jsi klepal{|a} dál. Kytka rozkvetla a havěť, kterou to sklo drželo venku, jí okousala květ.'
+      : undefined,
   'gold-choice': (e) => (e.data?.pick === 'xp' ? 'Ze zlaté truhly sis vybral{|a} zkušenost. Na cenu ses nezeptal{|a}.' : undefined),
   'left-untidy': (e) => (number(e, 'rounds') ? 'Rovnal{|a} jsi, brouk kazil. Nakonec jsi to nechal{|a} být. Dobře.' : undefined),
   consent: (e) => (e.data?.byPal === true ? 'Podmínky jsi neodklikl{|a}. Odklikl jsem je za Tebe.' : undefined),

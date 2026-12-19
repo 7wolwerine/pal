@@ -79,6 +79,8 @@ export const BUG_FLOWER = {
   /** The first crack: he cannot believe it. */
   disbelief: ['Počkat… cože?!', 'Ty to fakt… klepeš do skla?!', 'To snad ne. To nemyslíš vážně.'],
   knock: ['Tsss.', 'Ťuk, ťuk. Trapas.', 'Klepeš jak datel.', 'Jemnější to neumíš?'],
+  /** Sitting on top of the glass, he will not get off. He guards it; he never says why. */
+  guard: ['Sem ne.', 'Sedím tu já. Klep si jinam.', 'Přese mě to nepůjde.', 'Neslezu. Ani náhodou.'],
   broken: ['No výborně. Střepy všude.', 'A kdo to zamete? Já ne.', 'Slon v porcelánu by se styděl.'],
   water: BUG_WARNINGS.flower,
 } as const;
