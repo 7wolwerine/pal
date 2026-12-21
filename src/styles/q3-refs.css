@@ -330,7 +330,7 @@
   font-size: 22px;
 }
 
-/* The painted English words fade into the back; the Czech the player actually heard stands in front. */
+/* The painted English words fade into the back, grey; the Czech the player actually heard stands in front. */
 .night__end .night__kindly {
   position: absolute;
   inset: 0;
@@ -340,7 +340,7 @@
   height: 100%;
   margin: auto;
   opacity: 0.18;
-  filter: saturate(0.5);
+  filter: grayscale(1);
 }
 
 .night__said {
