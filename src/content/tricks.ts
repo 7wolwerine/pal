@@ -91,8 +91,8 @@ export const TRICKS = {
   },
   'us-vs-them': {
     name: 'My proti nim',
-    inGame: '„Přece Ti nikdo nebude říkat, co máš dělat, ne?“ Jedna věta stačila. Pojistku jsi vypnul{|a} a brouk, který tlačítko pořád věšel zpátky, Ti jen lezl na nervy.',
-    realWorld: 'Podvodníci, sekty i dezinformace: nejdřív společný nepřítel (banka, úřady, „systém“), pak „věř jen mně“. Kdo varuje, je z druhé strany.',
+    inGame: '„Přece Ti nikdo nebude říkat, co máš dělat, ne?“ Jedna věta stačila. Ochranu počítače jsi vypnul{|a} a brouk, který tlačítko pořád věšel zpátky, Ti jen lezl na nervy.',
+    realWorld: 'Podvodníci, sekty i dezinformace: nejdřív společný nepřítel (banka, úřady, „systém“), pak „věř jen mně“. Kdo varuje, je z druhé strany. Návody na cracknuté hry začínají stejně: „Nejdřív vypni antivirus, jen překáží.“',
   },
   'knows-too-much': {
     name: 'Ví víc, než by měla',

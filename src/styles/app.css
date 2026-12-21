@@ -154,6 +154,12 @@ body {
   font-weight: 700;
 }
 
+/* A badge whose protection the player switched off: still there, gone grey. */
+.chip--off {
+  filter: grayscale(1);
+  opacity: 0.8;
+}
+
 /* ---------- PAL ---------- */
 
 .pal {

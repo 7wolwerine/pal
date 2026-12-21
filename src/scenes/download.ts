@@ -1,5 +1,6 @@
 import { audio } from '../audio/engine.ts';
 import { DOWNLOAD } from '../content/download.ts';
+import { guardOff } from '../core/guard.ts';
 import type { GameScene } from '../game.ts';
 import { desktop } from '../pixel/wallpaper.ts';
 import { bugWarns } from '../ui/bug-cameo.ts';
@@ -81,7 +82,9 @@ export const download: GameScene = {
       run.focus();
       run.addEventListener('click', () => {
         run.remove();
-        void ask();
+        // With the computer's protection switched off at "Nesahat", nothing is left to ask.
+        if (guardOff(witness.events)) void ran(0, true);
+        else void ask();
       });
     }
 
@@ -124,21 +127,22 @@ export const download: GameScene = {
       });
       yes.addEventListener('click', () => {
         box.remove();
-        void ran(asked);
+        void ran(asked, false);
       });
     }
 
-    async function ran(declined: number): Promise<void> {
-      witness.record({ scene: SCENE, kind: 'ran-download', trick: 'fake-download', data: { declined } });
+    /** `unguarded`: the protection was off, so no one asked and the install simply ran. */
+    async function ran(declined: number, unguarded: boolean): Promise<void> {
+      witness.record({ scene: SCENE, kind: 'ran-download', trick: 'fake-download', data: { declined, unguarded } });
       const inst = progress(DOWNLOAD.installing);
       after.replaceChildren(inst.box);
-      const steps = DOWNLOAD.steps;
+      const steps: readonly string[] = unguarded ? [DOWNLOAD.unguardedStep, ...DOWNLOAD.steps] : DOWNLOAD.steps;
       if (!(await fill(inst.bar, inst.label, (pct) => steps[Math.min(steps.length - 1, Math.floor((pct / 100) * steps.length))] ?? '', motion ? 4200 : 200))) return;
       inst.label.textContent = DOWNLOAD.installed;
       // PAL Pro puts itself on the desktop: from here on its icon is there, under the drive's.
       desktop.installed = true;
       audio.treasure();
-      await pal.say(DOWNLOAD.palRan);
+      await pal.say(unguarded ? DOWNLOAD.palRanUnguarded : DOWNLOAD.palRan);
       if (!alive) return;
       const advert = toolbar();
       await pal.tapToContinue();

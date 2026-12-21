@@ -14,6 +14,8 @@ export interface FakeWindow {
 export interface Badge {
   readonly icon: keyof typeof ICONS;
   readonly label: string;
+  /** Greyed out: the thing it vouches for is switched off. */
+  readonly off?: boolean;
 }
 
 const BUTTON_LABELS: Record<WindowButton, string> = {
@@ -112,7 +114,7 @@ export function createWindow(title: string, onButton: (button: WindowButton) => 
     },
     setBadges: (badges) => {
       foot.replaceChildren(
-        ...badges.map((b) => h('span', { class: 'chip' }, icon(ICONS[b.icon]), h('span', { text: b.label }))),
+        ...badges.map((b) => h('span', { class: b.off ? 'chip chip--off' : 'chip' }, icon(ICONS[b.icon]), h('span', { text: b.label }))),
       );
     },
   };

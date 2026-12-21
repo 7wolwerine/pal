@@ -249,6 +249,7 @@ function factsOf(events: readonly WitnessEvent[], profile: Profile): NightFacts 
     refusals: events.filter((e) => e.kind === 'plea-refused').length,
     uacNo: events.filter((e) => e.kind === 'uac-declined').length,
     ran: events.some((e) => e.kind === 'ran-download'),
+    unguarded: events.some((e) => e.kind === 'ran-download' && e.data?.unguarded === true),
     toolbar: events.some((e) => e.kind === 'toolbar-accepted'),
     helped: events.some((e) => e.kind === 'plea-choice'),
     mailSent: events.some((e) => e.kind === 'mail-sent'),

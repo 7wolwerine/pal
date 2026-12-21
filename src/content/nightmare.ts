@@ -32,6 +32,8 @@ export interface NightFacts {
   readonly uacNo: number;
   /** The player ran PAL Pro; and closed the ad with its own cross. */
   readonly ran?: boolean;
+  /** PAL Pro installed without a prompt: the player had switched the protection off at "Nesahat". */
+  readonly unguarded?: boolean;
   readonly toolbar?: boolean;
   /** The player helped with the plea (and so read out the code); not when they walked away. */
   readonly helped?: boolean;
@@ -73,7 +75,9 @@ export const NIGHT = {
         ? f.toolbar
           ? 'Reklamu jsi zavřel{|a} jejím křížkem. Ten křížek byl souhlas.'
           : 'Program od neznámého vydavatele jsi nespustil{|a}.'
-        : f.uacNo > 0 ? 'Neznámý vydavatel. Řekl{|a} jsi ne. Pak ano. Teď už jsem u Tebe v počítači.' : 'Neznámý vydavatel chtěl klíče od počítače. Dal{|a} jsi mu je.',
+        : f.unguarded
+          ? 'Ochranu počítače jsi vypnul{|a} {sám|sama}. Neznámý vydavatel se ani nemusel ptát.'
+          : f.uacNo > 0 ? 'Neznámý vydavatel. Řekl{|a} jsi ne. Pak ano. Teď už jsem u Tebe v počítači.' : 'Neznámý vydavatel chtěl klíče od počítače. Dal{|a} jsi mu je.',
     glass: (f: NightFacts) => (f.mirror ? 'Sklenička se odrazila jako guma. A v zrcadle jsi to pořád byl{|a} Ty.' : 'Sklenička se odrazila jako guma. Nic tady nebylo skutečné.'),
     crash: (f: NightFacts) =>
       f.dictated ? 'Nadiktoval{|a} jsi kód hlasu z telefonu. Myš pak jezdila sama.' : f.called ? 'Zavolal{|a} jsi na číslo z modré obrazovky.' : 'Modrou obrazovku jsi nebral{|a} vážně. Správně.',

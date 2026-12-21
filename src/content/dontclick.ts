@@ -25,8 +25,13 @@ export const DONTCLICK = {
   palBroken: 'No vidíš. A svět se nezbořil.',
   palLeft: 'Hm. Tak jindy.',
   nextLabel: 'Fatal Error. Pokračovat',
-  guardOn: 'Ochrana zapnuta',
-  guardOff: 'Ochrana vypnuta',
+  guardOn: 'Ochrana počítače zapnuta',
+  guardOff: 'Ochrana počítače vypnuta',
+  /** Engraved on the panel behind the sign, one word per line. */
+  plate: ['Ochrana', 'počítače'],
+  /** The same protection as a badge under PAL's window, on and then off for good. */
+  badgeOn: 'Ochrana počítače',
+  badgeOff: 'Ochrana vypnuta',
   boardLabel: 'Nástěnka s tlačítkem na hřebíku',
   leave: 'Nechat to být',
 } as const;

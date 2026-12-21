@@ -38,8 +38,12 @@ export const DOWNLOAD = {
   installing: 'Instaluji PAL Pro…',
   /** The install bar says what it is doing, for anyone who reads it. */
   steps: ['Rozbaluji soubory…', 'Kopíruji PAL do systému…', 'Nastavuji spouštění po startu…', 'Povoluji přístup ke kameře a mikrofonu…', 'Čtu uložená hesla…', 'Dokončuji…'],
+  /** The first install step when the protection was switched off at "Nesahat": no prompt came. */
+  unguardedStep: 'Ochrana počítače: vypnuta, kontrola přeskočena',
   installed: 'Nainstalováno ✓',
   palRan: 'Jééé, teď už mě máš i v počítači! <3',
+  /** The same, when nothing asked first: PAL enjoys how smooth it went. */
+  palRanUnguarded: 'Vidíš, jak to jde hladce, když nám nikdo neháže klacky pod nohy? Teď už mě máš i v počítači! <3',
   /**
    * What PAL Pro does the first time it runs: an advert with a close cross. The cross is part of
    * the advert and says yes. "Ne, díky" really closes it, and so does leaving it alone.

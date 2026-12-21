@@ -7,6 +7,7 @@ import { pastGame, remember } from './core/remember.ts';
 import { memoryFrom } from './core/memory.ts';
 import { REMEMBER } from './content/remember.ts';
 import { Witness } from './core/witness.ts';
+import { guardOff } from './core/guard.ts';
 import type { GameContext, GameScene, Profile, Theme } from './game.ts';
 import { BIG_SCENES, JOURNEY_GOAL, SCENES } from './scenes/order.ts';
 import { Dialogue } from './ui/dialogue.ts';
@@ -24,6 +25,7 @@ import { keepInView } from './ui/keep-in-view.ts';
 import { createThread, threaded } from './ui/thread.ts';
 import { sleepScenes } from './pixel/stage.ts';
 import { createWindow } from './ui/window.ts';
+import { trustBadges } from './ui/trust-badges.ts';
 
 const THEME_COLOURS: Record<Theme, string> = { harmless: '#FBEAF0', revealed: '#060806' };
 
@@ -95,10 +97,7 @@ function boot(): void {
   win.el.addEventListener('animationend', (event) => {
     if (event.target === win.el && win.el.classList.contains('win--nope')) win.el.classList.remove('win--nope');
   });
-  win.setBadges([
-    { icon: 'lock', label: '100% bezpečné' },
-    { icon: 'shield', label: 'Ověřeno' },
-  ]);
+  win.setBadges(trustBadges(false));
 
   const pal = new Dialogue();
   // PAL starts out behind bars, as a plain smiley. The look and the name the player
@@ -301,11 +300,18 @@ function boot(): void {
     fillDebugProfile(profile);
     setPlayerFeminine(profile.feminine === true);
     debugBond(director.sceneIds, jump, profile, pal);
+    // `?bezochrany` opens the scene as if the player had switched the protection off at "Nesahat".
+    if (params.has('bezochrany')) {
+      witness.record({ scene: 'dontclick', kind: 'guard-off', trick: 'us-vs-them', data: { presses: 4 } });
+      win.setBadges(trustBadges(true));
+    }
     director.jumpTo(jump);
   } else if (saved && resumeAt > 0) {
     Object.assign(profile, saved.profile);
     setPlayerFeminine(profile.feminine === true);
     witness.restore(saved.events, saved.tallies, saved.elapsed);
+    // Protection switched off before the reload stays off.
+    win.setBadges(trustBadges(guardOff(witness.events)));
     met = SCENES.slice(0, resumeAt).some((s) => s.greets);
     if (profile.bonded && profile.assistantLook) {
       pal.setAvatar(profile.assistantLook);
@@ -366,13 +372,11 @@ function makeJumper(director: Director<GameContext, GameScene>, profile: Profile
   const body = [...win.body.childNodes];
   const titleEl = win.el.querySelector('.win__title');
   const title = titleEl?.textContent ?? '';
-  const foot = win.el.querySelector('.win__foot');
-  const badges = foot ? [...foot.childNodes] : [];
   const restoreShell = (): void => {
     if (body.some((node) => node.parentNode !== win.body) || win.body.childNodes.length !== body.length) {
       win.body.replaceChildren(...body);
     }
-    if (foot && badges.some((node) => node.parentNode !== foot)) foot.replaceChildren(...badges);
+    win.setBadges(trustBadges(guardOff(ctx.witness.events)));
     win.setTitle(title);
     win.el.classList.remove('win--crash', 'win--nope');
     win.el.hidden = false;

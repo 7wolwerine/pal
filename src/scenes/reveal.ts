@@ -682,9 +682,9 @@ function demoWitness(variant: string): Witness {
     rec('plea', 'otp-shared', 'otp-scam', { ms: 8200, item: 'klíč', price: 1 });
   } else rec('plea', 'walked-away', 'romance-scam', { refusals: 3 });
   rec('download', 'download-started', 'fake-download', { ms: 2600 });
-  rec('download', 'uac-declined', undefined, { asked: 0 });
   if (all) {
-    rec('download', 'ran-download', 'fake-download', { declined: 1 });
+    // The protection went off at "Nesahat", so nothing asked before the install.
+    rec('download', 'ran-download', 'fake-download', { declined: 0, unguarded: true });
     rec('download', 'toolbar-accepted', 'fake-close', { closes: 2 });
   } else {
     rec('download', 'walked-away', 'reward-to-install', { refusals: 3 });

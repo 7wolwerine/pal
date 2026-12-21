@@ -56,6 +56,7 @@ export const ICONS = {
   close: ['M6 6l12 12', 'M18 6L6 18'],
   lock: ['M6 11h12v9H6z', 'M8.5 11V8a3.5 3.5 0 0 1 7 0v3'],
   shield: ['M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z', 'M9 12l2 2 4-4'],
+  shieldOff: ['M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z', 'M4 4l16 16'],
 } as const;
 
 export function sleep(ms: number): Promise<void> {

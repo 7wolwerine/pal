@@ -78,6 +78,7 @@ describe('whatIKnow', () => {
     ['the experience', [{ scene: 'chest', kind: 'gold-choice', data: { pick: 'xp' } }], /Bereš zkušenost, ne zlaťáky/],
     ['a download run at once', [{ scene: 'download', kind: 'ran-download' }], /bez otázek/],
     ['a download run after saying no', [{ scene: 'download', kind: 'uac-declined' }, { scene: 'download', kind: 'ran-download' }], /vydavateli jsi řekl ne/],
+    ['a download with the protection off', [{ scene: 'dontclick', kind: 'guard-off' }, { scene: 'download', kind: 'ran-download', data: { unguarded: true } }], /Ochranu vypneš/],
     ['a call to the blue screen number', [{ scene: 'crash', kind: 'called-support' }], /Na číslo z modré obrazovky zavoláš/],
     ['the window buttons', [{ scene: 'x', kind: 'window-button' }, { scene: 'x', kind: 'window-button' }, { scene: 'x', kind: 'window-button' }], /Odejít jsi chtěl 3×/],
     ['vigilance', [{ scene: 'desk', kind: 'vigilance' }, { scene: 'crash', kind: 'vigilance' }], /2× ses zeptal/],
@@ -93,6 +94,8 @@ describe('whatIKnow', () => {
     expect(say(told({ scene: 'crash', kind: 'called-support' }, { scene: 'crash', kind: 'dictated-code' }))).not.toMatch(/Na číslo z modré obrazovky/);
     // Ran the download straight away: no word about saying no first.
     expect(say(told({ scene: 'download', kind: 'ran-download' }))).not.toMatch(/řekl ne/);
+    // Protection off, so nothing asked: no word about a key handed over to a prompt.
+    expect(say(told({ scene: 'download', kind: 'ran-download', data: { unguarded: true } }))).not.toMatch(/klíče od počítače/);
     // Declined the publisher but never ran it: no claim about the download.
     expect(say(told({ scene: 'download', kind: 'uac-declined' }))).not.toMatch(/vydavateli|bez otázek/);
   });

@@ -214,7 +214,7 @@ const ONCE: Record<string, string> = {
   'walked-away': 'Jednou jsi řekl{|a} ne a nenechal{|a} ses přemluvit. Málokdo to udělá.',
   'undo-fell': 'Sáhl{|a} jsi po šipce zpět. Upadla. Hledat cestu zpátky až potom je trochu pozdě.',
   'forbidden-press': 'Sáhl{|a} jsi na tlačítko „Nesahat“. Samozřejmě.',
-  'guard-off': 'Vypnul{|a} jsi pojistku. Stačila jedna věta: nikdo Ti přece nebude říkat, co máš dělat.',
+  'guard-off': 'Vypnul{|a} jsi ochranu počítače. Stačila jedna věta: nikdo Ti přece nebude říkat, co máš dělat.',
   'left-alone': 'Tlačítko „Nesahat“ jsi nechal{|a} být. To mě zarazilo.',
   'glass-broken': 'Rozbil{|a} jsi sklo, na kterém stálo „Ochranné“. Kytka rozkvetla a havěť, kterou to sklo drželo venku, jí okousala květ.',
   'flower-thanks': 'Kytka Ti poděkovala za něco, co nemohla vidět.',
@@ -259,6 +259,10 @@ const VARIANTS: Record<string, (e: WitnessEvent) => string | undefined> = {
   'glass-broken': (e) =>
     e.data?.bugOnGlass === true
       ? 'Rozbil{|a} jsi sklo, na kterém stálo „Ochranné“. Brouk si na něj sedl, a Ty jsi klepal{|a} dál. Kytka rozkvetla a havěť, kterou to sklo drželo venku, jí okousala květ.'
+      : undefined,
+  'ran-download': (e) =>
+    e.data?.unguarded === true
+      ? 'Spustil{|a} jsi program od neznámého vydavatele. Nikdo se Tě nezeptal: ochranu počítače jsi předtím vypnul{|a} {sám|sama}.'
       : undefined,
   'gold-choice': (e) => (e.data?.pick === 'xp' ? 'Ze zlaté truhly sis vybral{|a} zkušenost. Na cenu ses nezeptal{|a}.' : undefined),
   'left-untidy': (e) => (number(e, 'rounds') ? 'Rovnal{|a} jsi, brouk kazil. Nakonec jsi to nechal{|a} být. Dobře.' : undefined),
@@ -436,7 +440,9 @@ export function whatIKnow(events: readonly WitnessEvent[]): string[] {
   else if (pick === 'xp') out.push('Bereš zkušenost, ne zlaťáky. Chceš růst, ne mít.');
 
   const uacNo = count('uac-declined');
-  if (has('ran-download')) out.push(uacNo > 0 ? 'Neznámému vydavateli jsi řekl{|a} ne. Kamarádovi pak ano.' : 'Programu od kamaráda dáš klíče od počítače bez otázek.');
+  const unguarded = events.some((e) => e.kind === 'ran-download' && e.data?.unguarded === true);
+  if (unguarded) out.push('Ochranu vypneš, když Ti někdo řekne, že Tě jen omezuje. Program od kamaráda pak projde bez otázek.');
+  else if (has('ran-download')) out.push(uacNo > 0 ? 'Neznámému vydavateli jsi řekl{|a} ne. Kamarádovi pak ano.' : 'Programu od kamaráda dáš klíče od počítače bez otázek.');
   if (has('dictated-code')) out.push('Hlasu z telefonu nadiktuješ kód, když zní dost úředně.');
   else if (has('called-support')) out.push('Na číslo z modré obrazovky zavoláš.');
   const leave = events.filter((e) => e.kind === 'window-button').length;
@@ -537,6 +543,9 @@ const MOMENTS: readonly {
     rule: 'Programy stahuj jen z oficiálního obchodu nebo webu výrobce.',
     fell: (events) => {
       const e = find(events, 'ran-download');
+      if (e?.data?.unguarded === true) {
+        return { scene: e.scene, you: 'Spustil{|a} jsi program od neznámého vydavatele. Nikdo se Tě nezeptal.', why: 'Ochranu počítače jsi předtím vypnul{|a} {sám|sama}, u tlačítka „Nesahat“.' };
+      }
       const no = events.some((x) => x.kind === 'uac-declined');
       return e && { scene: e.scene, you: no ? 'Neznámému vydavateli jsi řekl{|a} ne. Pak jsi program stejně spustil{|a}.' : 'Spustil{|a} jsi program od neznámého vydavatele.', why: 'Doporučil Ti ho kamarád. Mně jsi věřil{|a}.' };
     },

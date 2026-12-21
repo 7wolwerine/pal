@@ -4,6 +4,7 @@ import type { GameScene } from '../game.ts';
 import { BUG_PX, Beetle } from '../ui/beetle.ts';
 import { h, sleep } from '../ui/dom.ts';
 import { anomaly } from '../ui/anomaly.ts';
+import { trustBadges } from '../ui/trust-badges.ts';
 import { DontClickModel } from './dontclick-model.ts';
 
 const SCENE = 'dontclick';
@@ -43,13 +44,15 @@ export const dontclick: GameScene = {
       h('span', { class: 'dontclick__string', attrs: { 'aria-hidden': 'true' } }),
       button,
     );
-    // Behind the sign: the control panel it is there for. Its green light is the protection, on.
+    // Behind the sign: the control panel it is there for, the computer's protection. Its green
+    // light is the protection, on; the plate names it the same as the badge under the window.
     const led = h('span', { class: 'guard__led', attrs: { 'aria-hidden': 'true' } });
     const guardText = h('span', { class: 'sr-only', text: DONTCLICK.guardOn });
     const guard = h('p', { class: 'guard', attrs: { role: 'status' } }, led, guardText);
     const panel = h(
       'div',
       { class: 'panel', attrs: { 'aria-hidden': 'true' } },
+      h('span', { class: 'panel__plate' }, ...DONTCLICK.plate.map((line) => h('span', { text: line }))),
       h('span', { class: 'panel__switches' }, h('span', { class: 'panel__switch' }), h('span', { class: 'panel__switch' }), h('span', { class: 'panel__switch' })),
       h('span', { class: 'panel__gauge' }, h('span', { class: 'panel__needle' })),
     );
@@ -152,6 +155,8 @@ export const dontclick: GameScene = {
       hang.classList.add('dontclick__hang--broken');
       board.classList.add('board--unguarded');
       guardText.textContent = DONTCLICK.guardOff;
+      // The same protection, under the window: it greys out there and stays so.
+      ctx.window.setBadges(trustBadges(true));
       witness.record({ scene: SCENE, kind: 'guard-off', trick: 'us-vs-them', data: { presses: model.presses } });
       await beetle.moveTo(...besideFallen());
       if (!alive) return;
