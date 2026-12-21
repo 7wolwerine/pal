@@ -31,6 +31,16 @@ export function hasMarker(text: string): boolean {
   return /\{[^{}|]*\|[^{}|]*\}/.test(text);
 }
 
+let plainTextNode = (data: string): Text => document.createTextNode(data);
+
+/**
+ * Text exactly as written, markers and all: for the text editor, which shows the source of a
+ * line, not how the player reads it. Everything else on the page goes through toPlayer.
+ */
+export function rawText(data: string): Text {
+  return plainTextNode(data);
+}
+
 const TEXT_ATTRIBUTES = new Set(['aria-label', 'title', 'alt', 'placeholder', 'aria-description']);
 
 /**
@@ -66,6 +76,7 @@ export function installPlayerText(): void {
   }
 
   const createTextNode = Document.prototype.createTextNode;
+  plainTextNode = (data) => createTextNode.call(document, data);
   Document.prototype.createTextNode = function (this: Document, data: string) {
     return createTextNode.call(this, toPlayer(data));
   };

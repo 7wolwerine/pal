@@ -1,0 +1,244 @@
+/* The text editor: its own quiet look, apart from the game's, so it never reads as part of it. */
+.ted {
+  --ted-bg: #ffffff;
+  --ted-panel: #f6f4f8;
+  --ted-ink: #241f2b;
+  --ted-mute: #6f6679;
+  --ted-line: #e2dbe8;
+  --ted-acc: #b0457c;
+  --ted-bad: #b42318;
+  --ted-changed: #fff6db;
+
+  position: fixed;
+  z-index: 2147483001;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--ted-bg);
+  color: var(--ted-ink);
+  font: 15px/1.45 ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  text-align: left;
+  cursor: auto;
+}
+
+.ted[hidden] {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .ted {
+    left: auto;
+    width: 440px;
+    border-left: 1px solid var(--ted-line);
+    box-shadow: -8px 0 30px rgba(0, 0, 0, 0.18);
+  }
+}
+
+.ted *,
+.ted *::before,
+.ted *::after {
+  box-sizing: border-box;
+  cursor: auto;
+}
+
+.ted button,
+.ted select {
+  cursor: pointer;
+}
+
+.ted__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: max(10px, env(safe-area-inset-top)) 16px 8px;
+  border-bottom: 1px solid var(--ted-line);
+}
+
+.ted__title {
+  margin: 0;
+  font-size: 18px;
+}
+
+.ted__count {
+  color: var(--ted-mute);
+  font-size: 13px;
+}
+
+.ted__tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--ted-line);
+  background: var(--ted-panel);
+}
+
+.ted__select {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.ted__search {
+  flex: 1 1 100%;
+}
+
+.ted__select,
+.ted__search,
+.ted__text {
+  padding: 7px 9px;
+  border: 1px solid var(--ted-line);
+  border-radius: 8px;
+  background: var(--ted-bg);
+  color: var(--ted-ink);
+  font: inherit;
+  font-size: 16px;
+}
+
+.ted__btn {
+  padding: 7px 12px;
+  border: 1px solid var(--ted-line);
+  border-radius: 8px;
+  background: var(--ted-bg);
+  color: var(--ted-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.ted__btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.ted__btn--go {
+  border-color: var(--ted-acc);
+  background: var(--ted-acc);
+  color: #fff;
+}
+
+.ted__btn--icon {
+  margin-left: auto;
+  padding: 2px 10px;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.ted__status:empty {
+  display: none;
+}
+
+.ted__status {
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--ted-line);
+  background: #eef6ff;
+  font-size: 14px;
+}
+
+.ted__status p {
+  margin: 4px 0;
+}
+
+.ted__list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 16px 24px;
+  overscroll-behavior: contain;
+}
+
+.ted__item {
+  padding: 10px 0 12px;
+  border-bottom: 1px solid var(--ted-line);
+}
+
+.ted__item--changed .ted__text {
+  border-color: #e0b54a;
+  background: var(--ted-changed);
+}
+
+.ted__item--bad .ted__text {
+  border-color: var(--ted-bad);
+}
+
+.ted__where {
+  margin: 0 0 4px;
+  font: 600 12px/1.3 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--ted-mute);
+  overflow-wrap: anywhere;
+}
+
+.ted__line {
+  font-weight: 400;
+}
+
+.ted__note {
+  margin: 0 0 6px;
+  color: var(--ted-mute);
+  font-size: 13px;
+}
+
+.ted__text {
+  display: block;
+  width: 100%;
+  min-height: 2.4em;
+  resize: vertical;
+  overflow: hidden;
+  line-height: 1.4;
+}
+
+.ted__copy {
+  min-height: 8em;
+  max-height: 30vh;
+  overflow: auto;
+  font-size: 12px;
+}
+
+.ted__extra p {
+  margin: 6px 0 0;
+  font-size: 13px;
+}
+
+.ted__problem {
+  color: var(--ted-bad);
+}
+
+.ted__forms,
+.ted__was {
+  color: var(--ted-mute);
+}
+
+.ted__row .ted__btn {
+  padding: 4px 10px;
+  font-size: 13px;
+}
+
+.ted__more {
+  color: var(--ted-mute);
+  font-size: 14px;
+}
+
+.ted__foot {
+  display: flex;
+  gap: 8px;
+  padding: 10px 16px max(10px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--ted-line);
+  background: var(--ted-panel);
+}
+
+/* The way back to the editor while it is away: small, in a corner, out of the game's way. */
+.ted__pill {
+  position: fixed;
+  z-index: 2147483001;
+  left: 8px;
+  bottom: 8px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font: 600 13px/1.2 ui-sans-serif, system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.ted__pill[hidden] {
+  display: none;
+}

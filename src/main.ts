@@ -25,6 +25,7 @@ import { keepInView } from './ui/keep-in-view.ts';
 import { createThread, threaded } from './ui/thread.ts';
 import { sleepScenes } from './pixel/stage.ts';
 import { createWindow } from './ui/window.ts';
+import { hasTextDrafts } from './editor/key.ts';
 import { trustBadges } from './ui/trust-badges.ts';
 
 const THEME_COLOURS: Record<Theme, string> = { harmless: '#FBEAF0', revealed: '#060806' };
@@ -284,7 +285,7 @@ function boot(): void {
   const debug = import.meta.env.DEV || params.has('debug');
   const jump = debug ? params.get('scene') : null;
   const jumper = makeJumper(director, profile, pal, ctx);
-  if (debug) showScene = addDebugArrows(director, jumper);
+  if (debug) showScene = addDebugArrows(director, jumper, params.has('texty'));
   // The cheat console: a semicolon opens it, in the real game too.
   // The cheat console opens with a semicolon, so a phone has no way in and no business with
   // one. Where there is no hardware keyboard it is never built, not merely hidden.
@@ -395,8 +396,14 @@ function makeJumper(director: Director<GameContext, GameScene>, profile: Profile
 }
 
 /** Shows the arrows and returns what labels them with the scene just entered. */
-function addDebugArrows(director: Director<GameContext, GameScene>, jump: (id: string) => void): (id: string) => void {
+function addDebugArrows(director: Director<GameContext, GameScene>, jump: (id: string) => void, openTexts: boolean): (id: string) => void {
   const ids = director.sceneIds;
+  // The text editor: loaded only when asked for, so the game itself never carries it.
+  const host = { sceneIds: ids, current: () => director.currentId, jump };
+  const texts = (): void => {
+    void import('./editor/index.ts').then((m) => m.toggleEditor(host));
+  };
+  if (openTexts) void import('./editor/index.ts').then((m) => m.openEditor(host));
   const go = (step: number): void => {
     const current = director.currentId ?? ids[0] ?? '';
     const at = Math.max(0, ids.indexOf(current));
@@ -410,6 +417,7 @@ function addDebugArrows(director: Director<GameContext, GameScene>, jump: (id: s
     h('button', { class: 'debug__btn', text: '◀', attrs: { type: 'button', 'aria-label': 'Předchozí scéna' }, on: { click: () => go(-1) } }),
     label,
     h('button', { class: 'debug__btn', text: '▶', attrs: { type: 'button', 'aria-label': 'Další scéna' }, on: { click: () => go(1) } }),
+    h('button', { class: 'debug__btn debug__btn--texts', text: 'Texty', attrs: { type: 'button', 'aria-label': 'Editor textů' }, on: { click: texts } }),
   );
   label.textContent = director.currentId ?? '';
   document.body.append(bar);
@@ -418,4 +426,11 @@ function addDebugArrows(director: Director<GameContext, GameScene>, jump: (id: s
   };
 }
 
-boot();
+// Texts changed in the text editor wait in this browser. In debug they are put in place before the
+// first scene reads them; players never load the editor.
+if ((import.meta.env.DEV || new URLSearchParams(location.search).has('debug')) && hasTextDrafts()) {
+  void import('./editor/index.ts')
+    .then((m) => m.applyDrafts())
+    .catch(() => undefined)
+    .finally(boot);
+} else boot();

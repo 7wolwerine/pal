@@ -2115,6 +2115,12 @@ body {
   cursor: var(--cursor-hand);
 }
 
+.debug__btn--texts {
+  width: auto;
+  padding: 0 12px;
+  font-weight: 700;
+}
+
 .debug__label {
   min-width: 70px;
   text-align: center;
