@@ -4,13 +4,16 @@ import { prefersReducedMotion } from './dom.ts';
  * PAL's own face, drawn at 16x16 so it can be genuinely cute: a round head,
  * big sparkly eyes and a soft smile. A separate, higher-resolution renderer
  * from the 12x12 cast sprites. It blinks on its own and can switch between a
- * neutral mood, a happy one, and the true face kept for the end: the same
- * round head with the sweetness gone. One eye bulges, the other is a slit,
- * the grin is too wide, crooked and full of teeth, and the picture itself
- * twitches and tears, as if the mask no longer held.
+ * neutral mood, a happy one, and the true face kept for the end.
+ *
+ * The true face is an angler fish in PAL's skin: the same round head, pink gone
+ * dead, a maw full of teeth wall to wall, two small red eyes, and on a stalk
+ * from its crown the bait it has dangled all game, a little beating heart. It
+ * never holds still: the bait bobs, and now and then the maw snaps to the old
+ * sweet smile, the eyes go out, or the picture tears.
  */
-/** 'evil' is PAL turned bad but still PAL: the pink head, angry brows, red eyes, a sly grin. 'dark' is the true face. */
-export type PalMood = 'neutral' | 'happy' | 'sad' | 'evil' | 'dark';
+/** 'dark' is the true face, from the crash on: the one dark PAL in the game. */
+export type PalMood = 'neutral' | 'happy' | 'sad' | 'dark';
 
 const SIZE = 16;
 
@@ -34,27 +37,6 @@ const SWEET: Palette = {
   blush: '#ff9ab5',
 };
 
-const SOUR: Palette = {
-  body: '#7a68b4',
-  hi: '#9585cc',
-  rim: '#2b2052',
-  eye: '#140c24',
-  glint: '#ece6b4',
-  mouth: '#140c24',
-  blush: null,
-};
-
-/** PAL gone bad: still pink, a shade hotter, with red eyes. */
-const EVIL: Palette = {
-  body: '#ee7fb0',
-  hi: '#ffc0dc',
-  rim: '#a8366a',
-  eye: '#d0142c',
-  glint: '#ffe36a',
-  mouth: '#5a1030',
-  blush: null,
-};
-
 /** The sweet face as the true one wears it: every colour a little dead. */
 const MASK: Palette = {
   body: '#b99ac0',
@@ -66,95 +48,65 @@ const MASK: Palette = {
   blush: '#8c1838',
 };
 
-/** What the true face is doing this instant, besides staring. */
-type Quirk = 'none' | 'wide' | 'lid' | 'dart' | 'jaw' | 'mask';
+/** What the true face is doing this instant, besides dangling its bait. */
+type Quirk = 'none' | 'shut' | 'dim' | 'mask';
+
+/** The angler's colours: PAL's pink, dead; a black maw and yellowed teeth; the bait's red. */
+const ANGLER = {
+  body: '#b99ac0',
+  hi: '#d8c2dc',
+  rim: '#2b2052',
+  blush: '#8c1838',
+  maw: '#000000',
+  tooth: '#f2ead0',
+  eye: '#d0142c',
+  stalk: '#7a5a86',
+  heart: '#ff4d7a',
+  heartHi: '#ff8fa3',
+  glow: 'rgba(255, 120, 150, 0.45)',
+} as const;
 
 /**
- * The true face, the whole head, one character per pixel:
- * o outline, b skin gone grey, h what is left of the shine, n sunken shadow,
- * w yellowed white (eyeball), t teeth, v a burst vein, r the red of a pupil,
- * k pitch black, d the dark of the throat, g gums, y a rotten tooth, l drool.
- * The same round head as the sweet one, but crooked: the left eye bulges out
- * of its socket with a pinprick pupil, the right one is a red slit under a
- * brow pulled down hard, a crack runs from the crown, and the grin is too
- * wide, higher on one side, with jagged teeth, a missing one and a drip.
+ * The true face at time `t` (ms): the head low on the canvas so the stalk has room, the maw,
+ * the eyes, and the bait bobbing on its line, its heart beating once a second.
  */
-const DARK_FACE = [
-  '.....oooooo.....',
-  '...oohhbbbboo...',
-  '..ohhbbbbobbno..',
-  '.ohboooobobbbno.',
-  'obowwvwobbbbkkko',
-  'owwvwwwwobkkkbno',
-  'owwwwrkwobkrrkno',
-  'owvwwkwwobbkkbno',
-  'obowwwwobbbbbbno',
-  'obnoooonbbbbbbgo',
-  'obkggggggggggtko',
-  'okgtttdttydtttko',
-  '.oktdtdddddtdko.',
-  '..okddtdtdtdko..',
-  '...okttgttgko...',
-  '.....olooo......',
-] as const;
-
-/** Rows a tic swaps in for an instant, by row number. */
-const TICS: Record<Exclude<Quirk, 'none' | 'mask'>, Readonly<Record<number, string>>> = {
-  // The slit tears wide open: a second bloodshot eye, looking somewhere else.
-  wide: {
-    4: 'obowwvwobokkkkko',
-    5: 'owwvwwwwobkwwwko',
-    6: 'owwwwrkwobwwwrko',
-    7: 'owvwwkwwobkvwwko',
-    8: 'obowwwwobbbkkkno',
-  },
-  // The bulging eye's lid drops halfway; the pupil stays on you.
-  lid: {
-    4: 'obooooooobbbkkko',
-    5: 'oookkkkkobkkkbno',
-    6: 'owwwwrkwobkrrkno',
-  },
-  // The pupil jumps to the corner of the eye.
-  dart: {
-    5: 'owwvwwrkobkkkbno',
-    6: 'owwwwwkwobkrrkno',
-    7: 'owvwwwwwobbkkbno',
-  },
-  // The jaw drops open on nothing but throat, and the drip runs longer.
-  jaw: {
-    12: '.oktddddddddtko.',
-    13: '..okddddddddko..',
-    14: '...okdtddtko....',
-    15: '.....olooo......',
-  },
-};
-
-const DARK_INK: Record<string, string> = {
-  o: '#1b1024',
-  b: '#977597',
-  h: '#b597b0',
-  n: '#634a70',
-  w: '#efe8cc',
-  t: '#e2d394',
-  v: '#c0304a',
-  r: '#ff2a4d',
-  k: '#0e0814',
-  d: '#3d0818',
-  g: '#a3244a',
-  y: '#9c8f45',
-  l: '#a8dcb4',
-};
-
-function paintTrueFace(g: CanvasRenderingContext2D, quirk: Quirk): void {
+function paintTrueFace(g: CanvasRenderingContext2D, quirk: Quirk, t: number): void {
   g.clearRect(0, 0, SIZE, SIZE);
-  const tic = quirk === 'none' || quirk === 'mask' ? undefined : TICS[quirk];
-  DARK_FACE.forEach((base, y) => {
-    const row = tic?.[y] ?? base;
-    for (let x = 0; x < row.length; x++) {
-      const ink = DARK_INK[row[x] ?? '.'];
-      if (ink) dot(g, ink, x, y);
+  const a = ANGLER;
+  const cx = 8;
+  const cy = 10.4;
+  const r = 6.6;
+  for (let y = 0; y < SIZE; y++) {
+    for (let x = 0; x < SIZE; x++) {
+      const d = Math.hypot(x - cx, y - cy);
+      if (d <= r - 1.1) dot(g, x - cx + (y - cy) < -4.5 ? a.hi : a.body, x, y);
+      else if (d <= r) dot(g, a.rim, x, y);
     }
-  });
+  }
+  if (quirk === 'shut') {
+    // For an instant the maw closes into the old smile.
+    for (const [x, y] of [[5, 12], [6, 13], [7, 13], [8, 13], [9, 13], [10, 12]] as const) dot(g, a.maw, x, y);
+  } else {
+    g.fillStyle = a.maw;
+    g.fillRect(3, 11, 10, 3);
+    for (let x = 3; x <= 12; x += 2) dot(g, a.tooth, x, 11);
+    for (let x = 4; x <= 12; x += 2) dot(g, a.tooth, x, 13);
+  }
+  dot(g, a.blush, 3, 10);
+  dot(g, a.blush, 12, 10);
+  if (quirk !== 'dim') {
+    dot(g, a.eye, 5, 8);
+    dot(g, a.eye, 11, 8);
+  }
+  // The stalk from the crown, over to the left and down to the bait.
+  const bob = Math.round((Math.sin(t / 420) + 1) / 2);
+  const ly = 2 + bob;
+  for (const [x, y] of [[8, 4], [8, 3], [8, 2], [7, 1], [6, 1], [5, 1], [4, 1], [3, 1]] as const) dot(g, a.stalk, x, y);
+  for (let y = 2; y < ly; y++) dot(g, a.stalk, 3, y);
+  const beat = t % 1000 < 140;
+  for (const [x, y] of [[2, ly], [4, ly], [2, ly + 1], [3, ly + 1], [4, ly + 1], [3, ly + 2]] as const) dot(g, a.heart, x, y);
+  dot(g, a.heartHi, 3, ly + 1);
+  if (beat) for (const [x, y] of [[1, ly], [5, ly], [3, ly + 3]] as const) dot(g, a.glow, x, y);
 }
 
 const TEAR_INKS = ['#3dff8b', '#ff2a4d', '#ece6b4', '#140c24'] as const;
@@ -170,7 +122,7 @@ function tear(g: CanvasRenderingContext2D): void {
     g.clearRect(0, y, SIZE, rows);
     g.putImageData(strip, dx, y);
   }
-  for (let i = 2 + pick(3); i > 0; i--) dot(g, TEAR_INKS[pick(TEAR_INKS.length)] ?? SOUR.eye, 2 + pick(12), 2 + pick(12));
+  for (let i = 2 + pick(3); i > 0; i--) dot(g, TEAR_INKS[pick(TEAR_INKS.length)] ?? '#140c24', 2 + pick(12), 2 + pick(12));
 }
 
 /** A 3-wide, 4-tall rounded eye with a highlight, its top-left at (x, y). */
@@ -195,14 +147,14 @@ function paintEye(g: CanvasRenderingContext2D, p: Palette, x: number, y: number)
   dot(g, p.glint, x, y + 1);
 }
 
-function paint(g: CanvasRenderingContext2D, mood: PalMood, blink: boolean, quirk: Quirk = 'none'): void {
+function paint(g: CanvasRenderingContext2D, mood: PalMood, blink: boolean, quirk: Quirk = 'none', t = 0): void {
   // For one frame the old sweet smile is back, in the wrong colours: the mask, held up again.
-  if (mood === 'dark' && quirk === 'mask') return paintFace(g, 'happy', false, 'none', MASK);
-  paintFace(g, mood, blink, quirk, mood === 'dark' ? SOUR : mood === 'evil' ? EVIL : SWEET);
+  if (mood === 'dark' && quirk === 'mask') return paintFace(g, 'happy', false, MASK);
+  if (mood === 'dark') return paintTrueFace(g, quirk, t);
+  paintFace(g, mood, blink, SWEET);
 }
 
-function paintFace(g: CanvasRenderingContext2D, mood: PalMood, blink: boolean, quirk: Quirk, p: Palette): void {
-  if (mood === 'dark') return paintTrueFace(g, quirk);
+function paintFace(g: CanvasRenderingContext2D, mood: PalMood, blink: boolean, p: Palette): void {
   g.clearRect(0, 0, SIZE, SIZE);
 
   // Round head: a filled pixel circle with a soft rim and a top-left highlight.
@@ -237,13 +189,7 @@ function paintFace(g: CanvasRenderingContext2D, mood: PalMood, blink: boolean, q
 
   // Mouth.
   g.fillStyle = p.mouth;
-  if (mood === 'evil') {
-    // Brows pulled down hard towards the middle.
-    for (const [x, y] of [[3, 4], [4, 4], [5, 5], [6, 5], [9, 5], [10, 5], [11, 4], [12, 4]] as const) dot(g, p.mouth, x, y);
-    // A wide, lopsided grin with one fang.
-    for (const [x, y] of [[4, 10], [5, 11], [6, 11], [7, 12], [8, 12], [9, 12], [10, 11], [11, 10], [12, 9]] as const) g.fillRect(x, y, 1, 1);
-    dot(g, '#ffffff', 9, 11);
-  } else if (mood === 'sad') {
+  if (mood === 'sad') {
     // A wobbly frown and a fat tear.
     for (const [x, y] of [
       [6, 12],
@@ -319,18 +265,17 @@ export function createPalFace(initial: PalMood = 'neutral'): PalFace {
     }, 1800 + Math.random() * 2800);
   };
 
-  /** The true face cannot hold still: short tics, and the picture tearing. */
+  /** The true face cannot hold still: the bait bobs and beats, and now and then a tic or a tear. */
   const twitch = (): void => {
     window.clearTimeout(twitchTimer);
     if (mood !== 'dark' || !motion) return;
     const roll = Math.random();
-    const quirk: Quirk =
-      roll < 0.09 ? 'wide' : roll < 0.16 ? 'lid' : roll < 0.26 ? 'dart' : roll < 0.35 ? 'jaw' : roll < 0.39 ? 'mask' : 'none';
+    const quirk: Quirk = roll < 0.04 ? 'shut' : roll < 0.08 ? 'dim' : roll < 0.1 ? 'mask' : 'none';
     if (g) {
-      paint(g, 'dark', false, quirk);
-      if (Math.random() < 0.2) tear(g);
+      paint(g, 'dark', false, quirk, performance.now());
+      if (Math.random() < 0.05) tear(g);
     }
-    twitchTimer = window.setTimeout(twitch, quirk === 'none' ? 120 + Math.random() * 700 : 70 + Math.random() * 110);
+    twitchTimer = window.setTimeout(twitch, quirk === 'none' ? 90 : 110 + Math.random() * 90);
   };
 
   const motion = !prefersReducedMotion();

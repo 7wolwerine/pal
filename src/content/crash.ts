@@ -1,9 +1,10 @@
 /**
  * The end of the act and the blue screen. The assistant the player made goes
  * flat like a balloon: it was only a costume, and PAL climbs out of it, pink
- * as ever, then turns bad. BUG, without a word, tries to pull the window shut
- * for the player and dissolves into green glyphs spelled from the player's own
- * actions; the window crashes, the whole screen falls apart, and a fake blue
+ * as ever, then shows its true face: an angler with the heart on a stalk.
+ * BUG, without a word, tries to pull the window shut for the player and
+ * dissolves into green glyphs spelled from the player's own actions; the window
+ * crashes, the whole screen falls apart, and a fake blue
  * screen offers a "support" number — the tech-support scam. Calling it brings up
  * a call screen: it rings, the "support" picks up and speaks (subtitled, and
  * voiced where the browser has a Czech voice). Nothing is dialled.

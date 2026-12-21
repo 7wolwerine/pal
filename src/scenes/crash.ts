@@ -10,7 +10,8 @@ const SCENE = 'crash';
 
 /**
  * The end of the act and the blue screen. The assistant goes flat like a
- * balloon and PAL climbs out of the costume, pink as ever, then turns bad. BUG
+ * balloon and PAL climbs out of the costume, pink as ever, then shows its true
+ * face: an angler in PAL's skin, the heart it baited the player with on a stalk. BUG
  * tries to pull the window shut and dissolves into green glyphs spelled from
  * the player's own actions; the window crashes, the screen falls apart into
  * pieces and artefacts, and a fake blue screen offers a "support" number.
@@ -60,7 +61,7 @@ export const crash: GameScene = {
     async function run(): Promise<void> {
       await deflate();
       if (!alive) return;
-      pal.setMood('evil');
+      pal.setMood('dark');
       await pal.say(CRASH.palDark);
       if (!alive) return;
       // The window clips whatever is in it, and BUG stands on top of it: he goes on the computer instead.
