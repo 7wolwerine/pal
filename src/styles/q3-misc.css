@@ -658,11 +658,6 @@
 
 /* ---------- the blue screen: buttons on their own line, aligned with the text ---------- */
 
-.bsod__line {
-  margin-top: 18px;
-}
-
-.bsod__line + .bsod__actions,
 .bsod__code + .bsod__actions {
   margin-top: 20px;
 }
@@ -717,6 +712,172 @@
 @media (prefers-reduced-motion: reduce) {
   .bsod--garbled {
     animation: none;
+  }
+}
+
+/* ---------- the call to the "support": a phone's call screen over the blue screen ---------- */
+
+/* With the call on it the screen can be taller than a phone: it scrolls, and never cuts its top. */
+.bsod {
+  overflow-y: auto;
+  justify-content: safe center;
+}
+
+.call {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(100%, 440px);
+  margin-top: 14px;
+  padding: 16px 18px;
+  border-radius: 18px;
+  background: #0b1a2e;
+  color: #fff;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+
+.call__who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.call__avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #24456f;
+}
+
+.call__avatar svg {
+  width: 24px;
+  height: 24px;
+}
+
+.call__name,
+.call__number {
+  display: block;
+}
+
+.call__number {
+  opacity: 0.75;
+  font-size: 0.9em;
+  letter-spacing: 0.03em;
+}
+
+.call__time {
+  margin-left: auto;
+  font: 600 0.95em ui-monospace, Consolas, monospace;
+  opacity: 0.85;
+}
+
+.bsod .call__status {
+  margin: 0;
+  font-size: 0.85em;
+  opacity: 0.8;
+}
+
+.bsod .call__said {
+  min-height: 3em;
+  margin: 0;
+  font-style: italic;
+}
+
+.call__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.call__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: 2px solid rgba(255, 255, 255, 0.6);
+  border-radius: 999px;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: var(--cursor-hand);
+}
+
+.call__btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.call__btn[aria-pressed='true'] {
+  background: #fff;
+  color: #0b1a2e;
+}
+
+.call__btn--end {
+  margin-left: auto;
+  border-color: #e5484d;
+  background: #e5484d;
+}
+
+.call__btn:disabled {
+  opacity: 0.5;
+  cursor: var(--cursor);
+}
+
+.call .bsod__btn {
+  border-radius: 999px;
+}
+
+/* The code to read out: a step of its own, above the call's own buttons. */
+.call > .bsod__btn {
+  align-self: flex-start;
+}
+
+/* On a short screen the sad face makes room for the call. */
+@media (max-height: 720px) {
+  .bsod--calling .bsod__sad {
+    display: none;
+  }
+}
+
+/* Wide enough, or a phone on its side: the blue screen on the left, the call beside it,
+   the way a call pops up over whatever is on the screen. */
+@media (min-width: 900px), (max-height: 500px) and (orientation: landscape) {
+  .bsod--calling {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 400px);
+    align-content: center;
+    column-gap: 48px;
+  }
+
+  .bsod--calling .call {
+    grid-column: 2;
+    grid-row: 1 / span 7;
+    align-self: center;
+    margin: 0;
+  }
+}
+
+.bsod__phone {
+  white-space: nowrap;
+}
+
+/* A phone on its side has no room for the small print once the call is on. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .bsod--calling {
+    column-gap: 24px;
+  }
+
+  .bsod--calling .bsod__body {
+    display: none;
+  }
+
+  .bsod--calling .bsod__phone {
+    font-size: 28px;
   }
 }
 

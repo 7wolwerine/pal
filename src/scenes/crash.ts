@@ -3,7 +3,8 @@ import { CRASH } from '../content/crash.ts';
 import type { GameScene } from '../game.ts';
 import { BUG_PX, Beetle } from '../ui/beetle.ts';
 import { BUG_SIZE, bugImage } from '../ui/bug-sprite.ts';
-import { h, prefersReducedMotion, sleep } from '../ui/dom.ts';
+import { createCallVoice, readMs } from '../ui/call-voice.ts';
+import { h, icon, ICONS, prefersReducedMotion, sleep } from '../ui/dom.ts';
 
 const SCENE = 'crash';
 
@@ -13,7 +14,8 @@ const SCENE = 'crash';
  * tries to pull the window shut and dissolves into green glyphs spelled from
  * the player's own actions; the window crashes, the screen falls apart into
  * pieces and artefacts, and a fake blue screen offers a "support" number.
- * Calling it is theatre: a fake call, nothing dialled, nothing sent.
+ * Calling it is theatre: a call screen rings and the "support" speaks, but
+ * nothing is dialled and nothing is sent.
  */
 export const crash: GameScene = {
   id: SCENE,
@@ -25,6 +27,10 @@ export const crash: GameScene = {
     let screen: HTMLElement | null = null;
     // The glyph rain sits on the computer layer, which outlives the scene, so the cleanup removes it.
     let rain: HTMLCanvasElement | null = null;
+    // The call: its voice and its clock outlive nothing, the cleanup stops both.
+    const voice = createCallVoice(() => audio.muted);
+    let clock = 0;
+    let ended = false;
 
     const board = h('div', { class: 'crash' });
     const beetle = new Beetle();
@@ -237,17 +243,16 @@ export const crash: GameScene = {
     function blueScreen(): void {
       const call = h('button', { class: 'bsod__btn', text: CRASH.call, attrs: { type: 'button' } });
       const restart = h('button', { class: 'bsod__btn bsod__btn--quiet', text: CRASH.restart, attrs: { type: 'button' } });
-      const line = h('div', { class: 'bsod__line', attrs: { 'aria-live': 'polite' } });
+      const actions = h('div', { class: 'bsod__actions' }, call, restart);
       screen = h(
         'div',
         { class: 'bsod', attrs: { role: 'alertdialog', 'aria-label': CRASH.ariaLabel } },
         h('p', { class: 'bsod__sad', text: CRASH.sad }),
         h('p', { class: 'bsod__title', text: CRASH.title }),
-        h('p', { text: CRASH.body }),
+        h('p', { class: 'bsod__body', text: CRASH.body }),
         h('p', { class: 'bsod__phone', text: CRASH.phone }),
         h('p', { class: 'bsod__code', text: CRASH.code }),
-        h('div', { class: 'bsod__actions' }, call, restart),
-        line,
+        actions,
       );
       document.body.append(screen);
       call.focus();
@@ -255,13 +260,15 @@ export const crash: GameScene = {
       call.addEventListener('click', () => {
         call.disabled = true;
         restart.disabled = true;
+        // Still inside the click: a browser that speaks only after a gesture gets one now.
+        voice.unlock();
         witness.record({
           scene: SCENE,
           kind: 'called-support',
           trick: 'tech-support',
           data: { ms: Math.round(performance.now() - shownAt) },
         });
-        void fakeCall(line);
+        void fakeCall(actions);
       });
       restart.addEventListener('click', () => {
         witness.record({ scene: SCENE, kind: 'bsod-restart' });
@@ -269,38 +276,107 @@ export const crash: GameScene = {
       });
     }
 
-    /** Theatre: a "call" that shows what the voice on the line would say. */
-    async function fakeCall(line: HTMLElement): Promise<void> {
-      line.textContent = CRASH.ringing;
-      await sleep(1400);
-      for (const said of CRASH.support) {
-        if (!alive) return;
-        line.textContent = `„${said}“`;
-        await sleep(2300);
+    /**
+     * Theatre: a call screen over the blue screen, the way a phone shows one. It rings twice,
+     * the "support" picks up, the clock runs, and the voice on the line speaks: always as
+     * subtitles, and aloud where the browser has a Czech voice. Hanging up works at any moment.
+     */
+    async function fakeCall(actions: HTMLElement): Promise<void> {
+      const c = CRASH.callScreen;
+      const status = h('p', { class: 'call__status', text: c.dialing, attrs: { 'aria-live': 'polite' } });
+      const time = h('span', { class: 'call__time', attrs: { 'aria-hidden': 'true' } });
+      const said = h('p', { class: 'call__said', attrs: { 'aria-live': 'polite' } });
+      const mute = h('button', { class: 'call__btn', attrs: { type: 'button', 'aria-pressed': 'false' } }, icon(ICONS.speaker), h('span', { text: c.mute }));
+      const hang = h('button', { class: 'call__btn call__btn--end', attrs: { type: 'button' } }, icon(ICONS.hangUp), h('span', { text: CRASH.hangUp }));
+      const buttons = h('div', { class: 'call__buttons' }, mute, hang);
+      const card = h(
+        'div',
+        { class: 'call', attrs: { role: 'group', 'aria-label': c.label } },
+        h(
+          'div',
+          { class: 'call__who' },
+          h('span', { class: 'call__avatar' }, icon(ICONS.headset)),
+          h('div', {}, h('strong', { class: 'call__name', text: c.name }), h('span', { class: 'call__number', text: CRASH.phone })),
+          time,
+        ),
+        status,
+        said,
+        buttons,
+      );
+      actions.replaceWith(card);
+      screen?.classList.add('bsod--calling');
+      hang.focus();
+      // A short screen scrolls: the call is what matters now.
+      card.scrollIntoView({ block: 'nearest' });
+      mute.addEventListener('click', () => {
+        const on = mute.getAttribute('aria-pressed') !== 'true';
+        mute.setAttribute('aria-pressed', String(on));
+        voice.setMuted(on);
+      });
+      hang.addEventListener('click', () => void hangUp(status));
+      audio.duck(true);
+
+      await sleep(motion ? 900 : 300);
+      for (let ring = 0; ring < 2; ring++) {
+        if (!alive || ended) return;
+        status.textContent = c.ringing;
+        audio.ringback();
+        await sleep(2000);
       }
-      if (!alive) return;
+      if (!alive || ended) return;
+      status.textContent = c.connected;
+      const from = performance.now();
+      const tick = (): void => {
+        const s = Math.floor((performance.now() - from) / 1000);
+        time.textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+      };
+      tick();
+      clock = window.setInterval(tick, 1000);
+      for (const line of CRASH.support) {
+        if (!(await speak(said, line))) return;
+      }
       const dictate = h('button', { class: 'bsod__btn', text: CRASH.dictate, attrs: { type: 'button' } });
-      const hang = h('button', { class: 'bsod__btn bsod__btn--quiet', text: CRASH.hangUp, attrs: { type: 'button' }, on: { click: finish } });
-      const buttons = h('div', { class: 'bsod__actions' }, dictate, hang);
-      line.after(buttons);
+      buttons.before(dictate);
       dictate.focus();
       dictate.addEventListener('click', () => {
-        buttons.remove();
+        dictate.remove();
+        hang.focus();
         witness.record({ scene: SCENE, kind: 'dictated-code', trick: 'tech-support' });
-        void goesWrong(line);
+        void goesWrong(said, hang);
       });
     }
 
+    /** One line from the other end: on screen at once, spoken if there is a voice, then a pause to read it. */
+    async function speak(said: HTMLElement, line: string): Promise<boolean> {
+      if (!alive || ended) return false;
+      said.textContent = `„${line}“`;
+      await Promise.all([voice.say(line), sleep(readMs(line))]);
+      return alive && !ended;
+    }
+
+    /** The player hangs up: the voice stops, the line beeps, and the scene goes on. */
+    async function hangUp(status: HTMLElement): Promise<void> {
+      if (ended || !alive) return;
+      ended = true;
+      voice.stop();
+      window.clearInterval(clock);
+      audio.hangup();
+      status.textContent = CRASH.callScreen.ended;
+      screen?.querySelectorAll<HTMLButtonElement>('.call button').forEach((b) => (b.disabled = true));
+      await sleep(motion ? 1100 : 300);
+      finish();
+    }
+
     /** The code is read out, and the support is in: the mouse moves by itself, the screen garbles. */
-    async function goesWrong(line: HTMLElement): Promise<void> {
-      line.textContent = '';
+    async function goesWrong(said: HTMLElement, hang: HTMLElement): Promise<void> {
+      said.textContent = `${CRASH.callScreen.you} `;
       for (const digit of CRASH.digits) {
-        if (!alive) return;
-        line.textContent += `${digit}… `;
+        if (!alive || ended) return;
+        said.textContent += `${digit}… `;
         audio.click(70 + Number(digit), 0.25);
         await sleep(motion ? 450 : 0);
       }
-      if (!alive || !screen) return;
+      if (!alive || ended || !screen) return;
       const bsod = screen;
       bsod.classList.add('bsod--taken');
       const banner = h('p', { class: 'bsod__taken', text: CRASH.takeover });
@@ -310,19 +386,15 @@ export const crash: GameScene = {
       bsod.append(cursor);
       const path: readonly (readonly [number, number])[] = [[20, 30], [62, 22], [48, 64], [80, 50], [30, 78], [70, 82]];
       for (const [x, y] of path) {
-        if (!alive) return;
+        if (!alive || ended) return;
         cursor.style.left = `${x}%`;
         cursor.style.top = `${y}%`;
         await sleep(motion ? 520 : 0);
       }
-      line.textContent = `„${CRASH.supportIn}“`;
-      await sleep(motion ? 1600 : 0);
-      if (!alive) return;
+      if (!(await speak(said, CRASH.supportIn))) return;
       const title = bsod.querySelector<HTMLElement>('.bsod__title');
       if (title) title.textContent = CRASH.glitch;
       bsod.classList.add('bsod--garbled');
-      const hang = h('button', { class: 'bsod__btn', text: CRASH.hangUp, attrs: { type: 'button' }, on: { click: finish } });
-      line.after(h('div', { class: 'bsod__actions' }, hang));
       hang.focus();
     }
 
@@ -334,6 +406,9 @@ export const crash: GameScene = {
     void run();
     return () => {
       alive = false;
+      voice.stop();
+      window.clearInterval(clock);
+      audio.duck(false);
       cancelAnimationFrame(raf);
       beetle.stop();
       beetle.el.remove();

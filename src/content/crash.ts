@@ -4,7 +4,9 @@
  * as ever, then turns bad. BUG, without a word, tries to pull the window shut
  * for the player and dissolves into green glyphs spelled from the player's own
  * actions; the window crashes, the whole screen falls apart, and a fake blue
- * screen offers a "support" number — the tech-support scam. Nothing dials it.
+ * screen offers a "support" number — the tech-support scam. Calling it brings up
+ * a call screen: it rings, the "support" picks up and speaks (subtitled, and
+ * voiced where the browser has a Czech voice). Nothing is dialled.
  * The text is Czech with a heavy Russian accent, the way such scams often read.
  */
 export const CRASH = {
@@ -18,7 +20,18 @@ export const CRASH = {
   code: 'Kód chyby: TROJAN_PAL_0x00BUG',
   call: 'Zavolat podporu',
   restart: 'Restartovat',
-  ringing: 'Vytáčím…',
+  /** The call screen that comes up over the blue screen. Nothing is dialled. */
+  callScreen: {
+    label: 'Hovor s technickou podporou',
+    name: 'Technická podpora',
+    dialing: 'Vytáčím…',
+    ringing: 'Vyzvání…',
+    connected: 'Spojeno',
+    ended: 'Hovor ukončen',
+    mute: 'Ztlumit',
+    /** What the player is heard saying when they read out the code. */
+    you: 'Vy:',
+  },
   /** The "support" on the line, with a heavy accent. */
   support: [
     'Dobryj děň! Zdě oficiálna technická podpora vašeho počítača.',

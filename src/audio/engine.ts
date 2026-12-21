@@ -33,6 +33,8 @@ const TICK_MS = 30;
 const FADE_OUT_S = 0.9;
 const FADE_IN_S = 1.6;
 const MASTER = 0.16;
+/** How loud the music stays under a phone call. */
+const DUCKED = 0.25;
 /** The recordings are mastered loud; this sits them under the game at about the synth's weight. */
 const TRACK_LEVEL = 1.2;
 
@@ -61,6 +63,9 @@ interface Voice {
 class AudioEngine {
   #ctx: AudioContext | null = null;
   #master: GainNode | null = null;
+  /** The music alone, between the themes and the master: a phone call turns it down. */
+  #music: GainNode | null = null;
+  #ducked = false;
   #voices: Voice[] = [];
   #wanted: Cue | null = null;
   /**
@@ -99,6 +104,9 @@ class AudioEngine {
     this.#master = this.#ctx.createGain();
     this.#master.gain.value = this.#muted ? 0 : MASTER;
     this.#master.connect(this.#ctx.destination);
+    this.#music = this.#ctx.createGain();
+    this.#music.gain.value = this.#ducked ? DUCKED : 1;
+    this.#music.connect(this.#master);
     // The listener below lives as long as the page: the engine is never torn down. The scheduler
     // runs only while a voice needs it (see #wake), so a scene playing a recording costs nothing.
     this.#wake();
@@ -115,6 +123,29 @@ class AudioEngine {
     if (this.#ctx && this.#master) {
       this.#master.gain.setTargetAtTime(muted ? 0 : MASTER, this.#ctx.currentTime, 0.08);
     }
+  }
+
+  /** Turns the music down under a voice (a phone call) and back up. Sounds stay as they are. */
+  duck(on: boolean): void {
+    this.#ducked = on;
+    if (this.#ctx && this.#music) this.#music.gain.setTargetAtTime(on ? DUCKED : 1, this.#ctx.currentTime, 0.25);
+  }
+
+  /** One ring heard down the line: the 425 Hz tone of a European telephone, a second long. */
+  ringback(): void {
+    const ctx = this.#ctx;
+    const out = this.#master;
+    if (!ctx || !out) return;
+    this.#tone(out, 425, ctx.currentTime + 0.02, 1, 0.35);
+  }
+
+  /** The other side has hung up: three short beeps. */
+  hangup(): void {
+    const ctx = this.#ctx;
+    const out = this.#master;
+    if (!ctx || !out) return;
+    const t0 = ctx.currentTime + 0.02;
+    for (let i = 0; i < 3; i++) this.#tone(out, 425, t0 + i * 0.3, 0.15, 0.35);
   }
 
   /** Crossfades to a theme or a recording. Before unlock, just remembers it (and starts fetching the file). */
@@ -346,7 +377,7 @@ class AudioEngine {
     }
     const bus = ctx.createGain();
     bus.gain.setValueAtTime(0, now);
-    bus.connect(master);
+    bus.connect(this.#music ?? master);
     const voice: Voice = { id, bus, step: 0, nextAt: now + 0.05 };
     this.#voices.push(voice);
     this.#wake();
@@ -472,6 +503,23 @@ class AudioEngine {
     env.gain.setValueAtTime(0, at);
     env.gain.linearRampToValueAtTime(level * 0.3, at + 0.008);
     env.gain.exponentialRampToValueAtTime(0.0001, at + len);
+    osc.connect(env).connect(out);
+    osc.start(at);
+    osc.stop(at + len + 0.05);
+  }
+
+  /** A steady tone with soft edges, as a telephone line plays it. */
+  #tone(out: AudioNode, hz: number, at: number, len: number, level: number): void {
+    const ctx = this.#ctx;
+    if (!ctx) return;
+    const osc = ctx.createOscillator();
+    const env = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(hz, at);
+    env.gain.setValueAtTime(0, at);
+    env.gain.linearRampToValueAtTime(level, at + 0.02);
+    env.gain.setValueAtTime(level, at + len - 0.02);
+    env.gain.linearRampToValueAtTime(0, at + len);
     osc.connect(env).connect(out);
     osc.start(at);
     osc.stop(at + len + 0.05);

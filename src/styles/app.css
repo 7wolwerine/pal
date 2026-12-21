@@ -1789,17 +1789,6 @@ body {
   cursor: var(--cursor);
 }
 
-.bsod__line {
-  min-height: 2.5em;
-  margin-top: 14px;
-  font-style: italic;
-}
-
-.bsod__line .bsod__btn {
-  margin-left: 12px;
-  font-style: normal;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .win--crash {
     animation: none;
