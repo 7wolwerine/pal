@@ -26,11 +26,12 @@ function holder(entry: TextEntry): { parent: Record<string | number, unknown>; l
 
 /** False for a text the game cannot be shown live (a constant on its own): it changes once it is in the files. */
 export function canPreview(entry: TextEntry): boolean {
-  return holder(entry) !== undefined;
+  return entry.live && holder(entry) !== undefined;
 }
 
 /** Puts the text in the game; `undefined` puts the original back. */
 export function setLive(entry: TextEntry, text: string | undefined): void {
+  if (!entry.live) return;
   const h = holder(entry);
   if (!h) return;
   const key = textKey(entry);

@@ -43,6 +43,15 @@ function contentSecurityPolicy(): Plugin {
   };
 }
 
+/** The game's own source files, content first: everything under src but the editor and type files. */
+export function gameSources(src: string): string[] {
+  const files = readdirSync(src, { recursive: true, encoding: 'utf8' })
+    .map((f) => f.replaceAll('\\', '/'))
+    .filter((f) => f.endsWith('.ts') && !f.endsWith('.d.ts') && !f.startsWith('editor/'));
+  const content = files.filter((f) => f.startsWith('content/')).sort();
+  return [...content, ...files.filter((f) => !f.startsWith('content/')).sort()];
+}
+
 /**
  * The text editor's catalogue (virtual:pal-texts): every text in src/content/*.ts, read from the
  * source with tools/texts.ts, and which scenes import each file. Only the editor imports it, and
@@ -52,7 +61,6 @@ function palTexts(): Plugin {
   const id = 'virtual:pal-texts';
   const resolved = `\0${id}`;
   let root = process.cwd();
-  const contentDir = (): string => join(root, 'src', 'content');
   return {
     name: 'pal-texts',
     configResolved(config) {
@@ -63,14 +71,14 @@ function palTexts(): Plugin {
     },
     load(loaded) {
       if (loaded !== resolved) return undefined;
-      const texts = readdirSync(contentDir())
-        .filter((n) => n.endsWith('.ts'))
-        .sort()
-        .flatMap((n) => {
-          const path = join(contentDir(), n);
-          this.addWatchFile(path);
-          return textsOf(`src/content/${n}`, readFileSync(path, 'utf8'));
-        });
+      // Content first, in file order, then the rest of the game's code.
+      const src = join(root, 'src');
+      const files = gameSources(src);
+      const texts = files.flatMap((f) => {
+        const path = join(src, f);
+        this.addWatchFile(path);
+        return textsOf(`src/${f}`, readFileSync(path, 'utf8'));
+      });
       // Which scene imports which content file: src/scenes/<id>.ts, <id>-model.ts or <id>/….
       const usedBy: Record<string, string[]> = {};
       const scenes = join(root, 'src', 'scenes');
@@ -87,7 +95,7 @@ function palTexts(): Plugin {
       return `export const TEXTS = ${JSON.stringify(texts)};\nexport const USED_BY = ${JSON.stringify(usedBy)};\n`;
     },
     handleHotUpdate({ file, server }) {
-      if (!relative(contentDir(), file).startsWith('..')) {
+      if (!relative(join(root, 'src'), file).startsWith('..')) {
         const mod = server.moduleGraph.getModuleById(resolved);
         if (mod) server.moduleGraph.invalidateModule(mod);
       }

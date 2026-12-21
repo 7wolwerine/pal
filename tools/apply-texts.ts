@@ -26,6 +26,7 @@ if (edits.length === 0) {
 }
 
 let applied = 0;
+let already = 0;
 const problems: string[] = [];
 for (const file of [...new Set(edits.map((e) => e.file))]) {
   if (!existsSync(file)) {
@@ -35,10 +36,11 @@ for (const file of [...new Set(edits.map((e) => e.file))]) {
   const result = applyEdits(file, readFileSync(file, 'utf8'), edits);
   if (result.applied > 0) writeFileSync(file, result.code);
   applied += result.applied;
+  already += result.already;
   problems.push(...result.problems);
-  console.log(`${file}: ${result.applied} úprav`);
+  console.log(`${file}: zapracováno ${result.applied}${result.already ? `, už v souboru ${result.already}` : ''}`);
 }
-console.log(`Zapracováno ${applied} z ${edits.length}.`);
+console.log(`Celkem zapracováno ${applied} z ${edits.length}${already ? `, ${already} už bylo v souborech` : ''}.`);
 if (problems.length > 0) {
   console.log('\nNezapracováno:');
   for (const p of problems) console.log(`- ${p}`);

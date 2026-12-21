@@ -1,15 +1,14 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { applyEdits, editsFromIssue, textKey, textsOf } from '../tools/texts.ts';
 import { groupsOf, issueFor, issueUrl, problemsOf, reconcile, templateFn } from '../src/editor/model.ts';
 import { DOWNLOAD } from '../src/content/download.ts';
 import { SCENES } from '../src/scenes/order.ts';
+import { gameSources } from '../vite.config.ts';
 
 const FILE = 'src/content/download.ts';
 const code = readFileSync(FILE, 'utf8');
-const all = readdirSync('src/content')
-  .filter((n) => n.endsWith('.ts'))
-  .flatMap((n) => textsOf(`src/content/${n}`, readFileSync(`src/content/${n}`, 'utf8')));
+const all = gameSources('src').flatMap((f) => textsOf(`src/${f}`, readFileSync(`src/${f}`, 'utf8')));
 const find = (path: (string | number)[]) => textsOf(FILE, code).find((t) => t.exportName === 'DOWNLOAD' && t.path.join('.') === path.join('.'));
 
 describe('the texts, read from the source', () => {
@@ -23,12 +22,14 @@ describe('the texts, read from the source', () => {
     expect(find(['unguardedStep'])?.note).toMatch(/protection was switched off/);
   });
 
-  it('reads every content file, with one key per text, and agrees with what the game holds', async () => {
-    expect(all.length).toBeGreaterThan(800);
+  it('reads every source file, with one key per text, and agrees with what the game holds', async () => {
+    expect(all.length).toBeGreaterThan(1300);
     const keys = all.map((t) => textKey(t));
     expect(new Set(keys).size).toBe(keys.length);
-    // Each plain text is exactly what the running module has at that path.
-    for (const t of all.filter((x) => x.kind === 'text' && x.path.length > 0)) {
+    // The reveal is in the editor too, not only the content files.
+    expect(all.some((t) => t.file === 'src/scenes/reveal-model.ts' && t.value.startsWith('Vypnul{|a} jsi ochranu počítače'))).toBe(true);
+    // Each text the editor can show live is exactly what the running module has at that path.
+    for (const t of all.filter((x) => x.live && x.kind === 'text' && x.path.length > 0)) {
       const mod = (await import(/* @vite-ignore */ `../${t.file}`)) as Record<string, unknown>;
       let v: unknown = mod[t.exportName];
       for (const step of t.path) v = (v as Record<string | number, unknown>)[step];
@@ -36,9 +37,21 @@ describe('the texts, read from the source', () => {
     }
   });
 
-  it('leaves out what is not words: moods, file names, addresses', () => {
+  it('leaves out what is not words: moods, ids, comparisons, file names, addresses', () => {
     expect(all.some((t) => t.path.at(-1) === 'mood')).toBe(false);
     expect(all.some((t) => /^https?:/.test(t.value))).toBe(false);
+    expect(all.some((t) => t.path.includes('plan'))).toBe(false);
+    expect(all.some((t) => t.value === 'NFD' || t.value === 'walked-away' || t.value === 'LOVE YOU' && t.file.includes('content'))).toBe(false);
+    const sample = `export function f(e) { if (e.kind === 'Zachránce') return 'Zachránil{|a} jsi mě.'; return el.querySelector('.a b'); }`;
+    expect(textsOf('src/ui/x.ts', sample).map((t) => [t.path.join('.'), t.value])).toEqual([['#1', 'Zachránil{|a} jsi mě.']]);
+  });
+
+  it('numbers the texts inside code so that an edit cannot renumber the ones after it', () => {
+    const before = "export function f(n) { const a = 'Ahoj, světe.'; const b = `${n} otázek.`; return 'Konec hry.'; }";
+    const after = "export function f(n) { const a = 'x'; const b = `${n} otázek.`; return 'Konec hry.'; }";
+    const keys = (code: string) => Object.fromEntries(textsOf('src/ui/x.ts', code).map((t) => [t.value, t.path.join('.')]));
+    expect(keys(before)).toEqual({ 'Ahoj, světe.': '#1', '${1} otázek.': '#2', 'Konec hry.': '#3' });
+    expect(keys(after)).toEqual({ '${1} otázek.': '#2', 'Konec hry.': '#3' });
   });
 });
 
@@ -50,7 +63,7 @@ describe('an edit, written back', () => {
   };
 
   it('changes only the words, in the same quotes, and reads back as written', () => {
-    const tricky = 'Tak ' + "'tohle'" + ' je \\ zpětné lomítko,\nnový řádek a `backtick` i ${nic}.';
+    const tricky = 'Tak ' + "'tohle'" + ' je \\ zpětné lomítko,\nnový řádek, `backtick` a $ i {.';
     const r = applyEdits(FILE, code, [edit(['palRan'], tricky), edit(['uac', 'coax', 1], 'Jiná prosba.'), edit(['palIntro'], 'Máš ${points} bodů a {kamaráda|kamarádku}!')]);
     expect(r.problems).toEqual([]);
     expect(r.applied).toBe(3);
@@ -63,21 +76,56 @@ describe('an edit, written back', () => {
     expect(r.code.replace(/palRan: [^\n]*/, '').replace(/'Jiná prosba\.'/, '').replace(/palIntro: [^\n]*/, '')).toBe(
       code.replace(/palRan: [^\n]*/, '').replace(/'Neznámý vydavatel jsem přece já\. Ty mě neznáš\? Ano, prosím\.'/, '').replace(/palIntro: [^\n]*/, ''),
     );
-    expect(r.code).toContain("palRan: 'Tak \\'tohle\\' je \\\\ zpětné lomítko,\\nnový řádek a `backtick` i ${nic}.',");
+    expect(r.code).toContain("palRan: 'Tak \\'tohle\\' je \\\\ zpětné lomítko,\\nnový řádek, `backtick` a $ i {.',");
   });
 
-  it('a template whose placeholders are gone becomes a plain text; an unknown one is refused', () => {
-    const plain = applyEdits(FILE, code, [edit(['palIntro'], 'Bez čísla.')]);
-    expect(plain.code).toContain("palIntro: (points: string) => 'Bez čísla.',");
-    const bad = applyEdits(FILE, code, [edit(['palIntro'], 'Máš ${body} bodů.')]);
+  it('refuses a template that loses its value or asks for one it does not have', () => {
+    const gone = applyEdits(FILE, code, [edit(['palIntro'], 'Bez čísla.')]);
+    expect(gone.applied).toBe(0);
+    expect(gone.problems[0]).toMatch(/Chybí \$\{points\}/);
+    const bad = applyEdits(FILE, code, [edit(['palIntro'], 'Máš ${points} a ${body}.')]);
     expect(bad.applied).toBe(0);
-    expect(bad.problems[0]).toMatch(/neznámý zástupný text/);
+    expect(bad.problems[0]).toMatch(/\$\{body\} sem doplnit nejde/);
+    const text = applyEdits(FILE, code, [edit(['palRan'], 'Máš ${points}.')]);
+    expect(text.applied).toBe(0);
+  });
+
+  it('writes the words of a template inside code, and a text inside its code, without touching the code', () => {
+    const src = 'src/scenes/reveal-model.ts';
+    const rcode = readFileSync(src, 'utf8');
+    const texts = textsOf(src, rcode);
+    const outer = texts.find((t) => t.kind === 'code' && t.value === '${1} za Tebe. ${2}.');
+    const inner = texts.find((t) => t.value === 'Přepsal{|a} jsi to po mně');
+    if (!outer || !inner) throw new Error('missing');
+    expect(outer.params?.[1]).toMatch(/^kept > 0 \?/);
+    const r = applyEdits(src, rcode, [
+      { file: src, exportName: outer.exportName, path: outer.path, old: outer.value, new: 'Za Tebe: ${1}. A ještě ${2}!' },
+      { file: src, exportName: inner.exportName, path: inner.path, old: inner.value, new: 'Všechno jsi přepsal{|a}' },
+    ]);
+    expect(r.problems).toEqual([]);
+    expect(r.code).toContain("return `Za Tebe: ${many}. A ještě ${kept > 0 ? `${kept}× jsi to nechal{|a} být` : 'Všechno jsi přepsal{|a}'}!`;");
+    const moved = applyEdits(src, rcode, [{ file: src, exportName: outer.exportName, path: outer.path, old: outer.value, new: '${2} a ${1}' }]);
+    expect(moved.problems[0]).toMatch(/každý jednou a v tomhle pořadí/);
+  });
+
+  it('writes every text of the game at once, and each reads back exactly', () => {
+    for (const f of gameSources('src')) {
+      const file = `src/${f}`;
+      const src = readFileSync(file, 'utf8');
+      const texts = textsOf(file, src);
+      const next = (v: string) => `${v} ✓ 'a' "b" \`c\` \\ $`;
+      const r = applyEdits(file, src, texts.map((t) => ({ file, exportName: t.exportName, path: t.path, old: t.value, new: next(t.value) })));
+      expect(r.problems, file).toEqual([]);
+      expect(r.applied, file).toBe(texts.length);
+      const back = new Map(textsOf(file, r.code).map((t) => [textKey(t), t.value]));
+      for (const t of texts) expect(back.get(textKey(t)), textKey(t)).toBe(next(t.value));
+    }
   });
 
   it('applied twice, changes nothing the second time and reports nothing', () => {
     const once = applyEdits(FILE, code, [edit(['palRan'], 'Nové.')]);
     const twice = applyEdits(FILE, once.code, [edit(['palRan'], 'Nové.')]);
-    expect(twice).toEqual({ code: once.code, applied: 0, problems: [] });
+    expect(twice).toEqual({ code: once.code, applied: 0, already: 1, problems: [] });
   });
 
   it('never writes over words that changed in the meantime', () => {
@@ -147,7 +195,9 @@ describe('the editor', () => {
   });
 
   it('refuses issue data aimed anywhere but the game texts', () => {
-    const body = '```json\n[{"file":"src/main.ts","exportName":"X","path":[],"old":"a","new":"b"}]\n```';
-    expect(() => editsFromIssue(body)).toThrow(/mimo texty hry/);
+    for (const file of ['src/editor/index.ts', '../etc/passwd.ts', 'vite.config.ts', 'src/../x.ts']) {
+      const body = `\`\`\`json\n[{"file":"${file}","exportName":"X","path":[],"old":"a","new":"b"}]\n\`\`\``;
+      expect(() => editsFromIssue(body), file).toThrow(/mimo texty hry/);
+    }
   });
 });

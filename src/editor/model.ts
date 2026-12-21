@@ -1,4 +1,4 @@
-import type { TextEdit, TextEntry, TextPath } from '../../tools/texts.ts';
+import type { TextEdit, TextEntry, TextKind, TextPath } from '../../tools/texts.ts';
 
 /**
  * The parts of the text editor that need no page: drafts against the catalogue, the template
@@ -43,16 +43,40 @@ export function templateFn(text: string, params: readonly string[]): (...args: u
   return (...args) => text.replace(/\$\{(\w+)\}/g, (whole, name: string) => (params.includes(name) ? String(args[params.indexOf(name)]) : whole));
 }
 
-/** What is wrong with an edited text, if anything: a placeholder the text cannot fill, a broken marker. */
-export function problemsOf(text: string, entry: Pick<TextEntry, 'kind' | 'params'>): string[] {
-  const out: string[] = [];
+/** The words between the pieces of code, in order; undefined unless every ${n} is there once, in order. */
+export function codePieces(text: string, count: number): string[] | undefined {
+  const parts = text.split(/\$\{(\d+)\}/);
+  if (parts.length !== count * 2 + 1) return undefined;
+  for (let i = 1; i < parts.length; i += 2) if (parts[i] !== String((i + 1) / 2)) return undefined;
+  const words = parts.filter((_, i) => i % 2 === 0);
+  return words.some((w) => w.includes('${')) ? undefined : words;
+}
+
+/** What is wrong with an edited text for its kind, if anything (empty when it can be written). */
+export function placeholderProblems(text: string, entry: { readonly kind: TextKind; readonly params?: readonly string[] }): string[] {
   const params = entry.params ?? [];
-  for (const m of text.matchAll(/\$\{(\w*)\}/g)) {
-    const name = m[1] ?? '';
-    if (entry.kind !== 'template' || !params.includes(name)) out.push(`\${${name}} sem doplnit nejde${params.length ? `, jen ${params.map((p) => `\${${p}}`).join(', ')}` : ''}.`);
+  const used = [...text.matchAll(/\$\{([^{}]*)\}/g)].map((m) => m[1] ?? '');
+  if (entry.kind === 'code') {
+    if (codePieces(text, params.length)) return [];
+    const want = params.map((_, i) => `\${${i + 1}}`).join(', ');
+    return [params.length ? `Kousky kódu musí zůstat, každý jednou a v tomhle pořadí: ${want}.` : 'Tady se nic doplnit nedá: ${…} sem nepatří.'];
   }
+  if (entry.kind === 'template') {
+    const out: string[] = [];
+    const unknown = used.filter((u) => !params.includes(u));
+    if (unknown.length) out.push(`${unknown.map((u) => `\${${u}}`).join(', ')} sem doplnit nejde, jen ${params.map((p) => `\${${p}}`).join(', ')}.`);
+    const missing = params.filter((p) => !used.includes(p));
+    if (missing.length) out.push(`Chybí ${missing.map((p) => `\${${p}}`).join(', ')}: to doplní hra sama a musí v textu zůstat.`);
+    return out;
+  }
+  return used.length ? [`${used.map((u) => `\${${u}}`).join(', ')} sem doplnit nejde.`] : [];
+}
+
+/** What is wrong with an edited text, if anything: a placeholder it cannot keep, a broken marker. */
+export function problemsOf(text: string, entry: { readonly kind: TextKind; readonly params?: readonly string[] }): string[] {
+  const out = placeholderProblems(text, entry);
   // Gender markers: {m|f}, nothing else between braces, no brace left alone.
-  const left = text.replace(/\$\{\w*\}/g, '').replace(/\{[^{}|]*\|[^{}|]*\}/g, '');
+  const left = text.replace(/\$\{[^{}]*\}/g, '').replace(/\{[^{}|]*\|[^{}|]*\}/g, '');
   if (/[{}]/.test(left)) out.push('Závorka { } bez páru. Rod se píše {mužský|ženský}, třeba zachránil{|a}.');
   if (!text.trim()) out.push('Prázdný text.');
   return out;
@@ -89,6 +113,15 @@ const FILE_NAMES: Readonly<Record<string, string>> = {
   keygen: 'Keygen v odhalení',
   nightmare: 'Noční záznam',
   intro: 'Schránka a stůl',
+  'ui/nightmare': 'Noční záznam: obraz',
+  'ui/share-result': 'Sdílení výsledku',
+  'ui/minimize': 'Minimalizované okno',
+  'ui/portfolio': 'Návrat do portfolia',
+  'ui/journey': 'Cesta k výhře',
+  'ui/trust-badges': 'Odznaky pod oknem',
+  'core/device': 'Co hra ví o zařízení',
+  'core/kindly': 'Zdvořilá fráze',
+  main: 'Ladění a start',
 };
 
 export function sceneName(id: string): string {
@@ -96,6 +129,13 @@ export function sceneName(id: string): string {
 }
 
 const baseName = (file: string): string => file.replace(/^.*\//, '').replace(/\.ts$/, '');
+/** A file's short name: download for content, ui/nightmare for the rest. */
+const shortName = (file: string): string => (/^src\/content\//.test(file) ? baseName(file) : file.replace(/^src\//, '').replace(/\.ts$/, ''));
+
+/** The scene a file under src/scenes belongs to: scenes/plea.ts, plea-model.ts, scenes/shelter/…. */
+export function sceneOfFile(file: string): string | undefined {
+  return /^src\/scenes\/([a-z]+)/.exec(file)?.[1];
+}
 
 export interface Group {
   readonly id: string;
@@ -119,6 +159,8 @@ export function groupsOf(texts: readonly TextEntry[], usedBy: Readonly<Record<st
   for (const id of sceneIds) {
     const keys = texts
       .filter((t) => {
+        if (sceneOfFile(t.file) === id) return true;
+        if (!/^src\/content\//.test(t.file)) return false;
         const users = usedBy[t.file] ?? [];
         const own = users.includes(id) && users.length < SHARED_FROM;
         return own || t.path.includes(id) || baseName(t.file) === id;
@@ -131,8 +173,9 @@ export function groupsOf(texts: readonly TextEntry[], usedBy: Readonly<Record<st
   for (const file of files) {
     const keys = texts.filter((t) => t.file === file).map((t) => textKey(t));
     if (keys.every((k) => placed.has(k))) continue;
-    const name = baseName(file);
-    groups.push({ id: `file:${file}`, label: `${FILE_NAMES[name] ?? name} (vše)`, keys });
+    const name = shortName(file);
+    const some = keys.some((k) => placed.has(k));
+    groups.push({ id: `file:${file}`, label: `${FILE_NAMES[name] ?? name}${some ? ' (vše)' : ''}`, keys });
   }
   return groups;
 }
@@ -154,8 +197,8 @@ export function issueFor(edits: readonly TextEdit[], texts: readonly TextEntry[]
   const parts = edits.map((e) => {
     const t = byKey.get(textKey(e));
     const where = `\`${e.file}\` · \`${[e.exportName, ...e.path].join(' › ')}\`${t ? ` · ř. ${t.line}` : ''}`;
-    const base = baseName(e.file);
-    if (SCENE_NAMES[base]) scenes.add(SCENE_NAMES[base]);
+    const scene = sceneOfFile(e.file) ?? baseName(e.file);
+    if (SCENE_NAMES[scene]) scenes.add(SCENE_NAMES[scene]);
     return `**${where}**\n\npřed:\n${quote(e.old)}\n\npo:\n${quote(e.new)}`;
   });
   const title = `Texty: ${edits.length} ${edits.length === 1 ? 'úprava' : edits.length < 5 ? 'úpravy' : 'úprav'}${scenes.size ? ` (${[...scenes].slice(0, 4).join(', ')}${scenes.size > 4 ? '…' : ''})` : ''}`;

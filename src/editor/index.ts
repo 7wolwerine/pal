@@ -77,6 +77,8 @@ const fold = (s: string): string =>
     .toLowerCase();
 
 const GROUP_KEY = 'pal.texts.group';
+/** GitHub takes an issue body of at most 65 536 characters. */
+const ISSUE_MAX = 60000;
 const SEARCH_LIMIT = 150;
 
 let panel: { show(): void; toggle(): void } | undefined;
@@ -104,6 +106,9 @@ function build(host: EditorHost): { show(): void; toggle(): void } {
   const head = el('header', 'ted__head', {}, el('h2', 'ted__title', {}, 'Texty'), count, hide);
 
   const select = el('select', 'ted__select', { 'aria-label': 'Scéna' });
+  const DRAFTS_GROUP = 'drafts';
+  const draftsOption = el('option', '', { value: DRAFTS_GROUP });
+  select.append(draftsOption);
   for (const g of groups) select.append(el('option', '', { value: g.id }, `${g.label} (${g.keys.length})`));
   const search = el('input', 'ted__search', { type: 'search', placeholder: 'Hledat ve všech textech', 'aria-label': 'Hledat ve všech textech' });
   const show = button('ted__btn--ghost', 'Ukázat ve hře', () => {
@@ -138,16 +143,14 @@ function build(host: EditorHost): { show(): void; toggle(): void } {
     if (e.key === 'Escape') setOpen(false);
   });
 
-  // Shown while the panel is away: the way back, with the number of edits on it.
-  const pill = button('ted__pill', 'Texty', () => setOpen(true));
-  pill.hidden = true;
-  document.body.append(root, pill);
+  document.body.append(root);
+  // The way back while the panel is away is the Texty button on the debug bar, with the count on it.
+  const debugButton = (): HTMLElement | null => document.querySelector('.debug__btn--texts');
 
   const narrow = (): boolean => matchMedia('(max-width: 899px)').matches;
 
   function setOpen(open: boolean): void {
     root.hidden = !open;
-    pill.hidden = open;
     document.body.classList.toggle('ted-open', open);
     if (open) {
       pickCurrent();
@@ -189,7 +192,8 @@ function build(host: EditorHost): { show(): void; toggle(): void } {
     count.replaceChildren(rawText(n === 0 ? 'beze změn' : `${n} ${n === 1 ? 'úprava' : n < 5 ? 'úpravy' : 'úprav'}`));
     send.disabled = n === 0;
     discard.disabled = n === 0;
-    pill.replaceChildren(rawText(n === 0 ? 'Texty' : `Texty · ${n}`));
+    debugButton()?.replaceChildren(rawText(n === 0 ? 'Texty' : `Texty · ${n}`));
+    draftsOption.replaceChildren(rawText(`Moje úpravy (${n})`));
   }
 
   function render(): void {
@@ -197,9 +201,11 @@ function build(host: EditorHost): { show(): void; toggle(): void } {
     let keys: string[];
     if (q) {
       keys = TEXTS.filter((t) => fold(`${drafts[textKey(t)]?.new ?? t.value} ${[t.exportName, ...t.path].join(' ')}`).includes(q)).map((t) => textKey(t));
-    } else keys = [...(groups.find((g) => g.id === select.value)?.keys ?? [])];
+    } else if (select.value === DRAFTS_GROUP) keys = Object.keys(drafts);
+    else keys = [...(groups.find((g) => g.id === select.value)?.keys ?? [])];
     show.hidden = !!q || !groups.find((g) => g.id === select.value)?.scene;
-    const shown = keys.slice(0, SEARCH_LIMIT);
+    // A scene shows all its texts; only a search is cut short.
+    const shown = q ? keys.slice(0, SEARCH_LIMIT) : keys;
     // A comment over a whole list is said once, over its first line, not again over every line.
     let lastNote: string | undefined;
     list.replaceChildren(
@@ -213,13 +219,13 @@ function build(host: EditorHost): { show(): void; toggle(): void } {
         .filter((x): x is HTMLElement => !!x),
     );
     if (keys.length > shown.length) list.append(el('p', 'ted__more', {}, `…a dalších ${keys.length - shown.length}. Upřesni hledání.`));
-    if (keys.length === 0) list.append(el('p', 'ted__more', {}, q ? 'Nic takového.' : 'Tahle scéna nemá vlastní texty.'));
+    if (keys.length === 0) list.append(el('p', 'ted__more', {}, q ? 'Nic takového.' : select.value === DRAFTS_GROUP ? 'Zatím žádné úpravy.' : 'Tahle scéna nemá vlastní texty.'));
     updateCount();
   }
 
   function item(key: string, withNote: boolean): HTMLElement | undefined {
     const entry = BY_KEY.get(key);
-    if (!entry) return undefined;
+    if (!entry) return orphan(key);
     const box = el('article', 'ted__item');
     const where = el('p', 'ted__where', {}, [entry.exportName, ...entry.path].join(' › '), el('span', 'ted__line', {}, ` · ${entry.file.replace('src/content/', '')}:${entry.line}`));
     const text = el('textarea', 'ted__text', { 'aria-label': `Text ${[entry.exportName, ...entry.path].join(' ')}`, rows: '1', spellcheck: 'true', lang: 'cs' });
@@ -228,7 +234,12 @@ function build(host: EditorHost): { show(): void; toggle(): void } {
     box.append(where);
     if (entry.note && withNote) box.append(el('p', 'ted__note', {}, entry.note));
     if (entry.kind === 'template' && entry.params?.length) {
-      box.append(el('p', 'ted__note', {}, `Doplní se samo: ${entry.params.map((p) => `\${${p}}`).join(', ')}`));
+      box.append(el('p', 'ted__note', {}, `Doplní hra sama, musí zůstat: ${entry.params.map((p) => `\${${p}}`).join(', ')}`));
+    }
+    if (entry.kind === 'code' && entry.params?.length) {
+      const legend = el('div', 'ted__legend', {}, el('p', 'ted__note', {}, 'Doplní hra sama. Každé ${číslo} musí zůstat, jednou a v tomhle pořadí:'));
+      entry.params.forEach((src, i) => legend.append(el('p', 'ted__code', {}, el('b', '', {}, `\${${i + 1}} `), src.length > 90 ? `${src.slice(0, 90)}…` : src)));
+      box.append(legend);
     }
     box.append(text, extra);
 
@@ -253,7 +264,7 @@ function build(host: EditorHost): { show(): void; toggle(): void } {
       } else if (changed) {
         parts.push(el('p', 'ted__was', {}, el('b', '', {}, 'Původně: '), entry.value), el('p', 'ted__row', {}, button('', 'Vrátit', () => revert())));
       }
-      if (changed && !canPreview(entry)) parts.push(el('p', 'ted__note', {}, 'Ve hře se ukáže, až úpravu zapracuju.'));
+      if (changed && !canPreview(entry)) parts.push(el('p', 'ted__note', {}, 'Tenhle text je v kódu: ve hře se ukáže, až úpravu zapracuju.'));
       extra.replaceChildren(...parts);
       box.classList.toggle('ted__item--changed', changed);
       box.classList.toggle('ted__item--bad', problems.length > 0);
@@ -269,31 +280,64 @@ function build(host: EditorHost): { show(): void; toggle(): void } {
       updateCount();
     };
     let timer = 0;
+    const commit = (): void => {
+      window.clearTimeout(timer);
+      const value = text.value;
+      if (value === entry.value) {
+        if (drafts[key] || stale.has(key)) revert();
+        else describe();
+        return;
+      }
+      if (problemsOf(value, entry).length === 0 && drafts[key]?.new !== value) {
+        drafts[key] = { file: entry.file, exportName: entry.exportName, path: entry.path, old: entry.value, new: value };
+        stale.delete(key);
+        saveDrafts(drafts);
+        setLive(entry, value);
+      }
+      describe();
+      updateCount();
+    };
     text.addEventListener('input', () => {
       grow();
       window.clearTimeout(timer);
-      timer = window.setTimeout(() => {
-        const value = text.value;
-        if (value === entry.value) {
-          revert();
-          return;
-        }
-        if (problemsOf(value, entry).length === 0) {
-          drafts[key] = { file: entry.file, exportName: entry.exportName, path: entry.path, old: entry.value, new: value };
-          stale.delete(key);
-          saveDrafts(drafts);
-          setLive(entry, value);
-        }
-        describe();
-        updateCount();
-      }, 250);
+      timer = window.setTimeout(commit, 250);
     });
+    // Leaving the field (for "Ukázat ve hře", "Odeslat") keeps what was typed, however quickly.
+    text.addEventListener('blur', commit);
     describe();
     requestAnimationFrame(grow);
     return box;
   }
 
+  /** An edit whose text the game no longer has (renamed, moved, removed): shown so it can be let go. */
+  function orphan(key: string): HTMLElement | undefined {
+    const d = drafts[key];
+    if (!d) return undefined;
+    return el(
+      'article',
+      'ted__item ted__item--bad',
+      {},
+      el('p', 'ted__where', {}, [d.exportName, ...d.path].join(' › '), el('span', 'ted__line', {}, ` · ${d.file.replace('src/', '')}`)),
+      el('p', 'ted__problem', {}, 'Tenhle text ve hře už není (přesunul se nebo zmizel). Úprava se neodešle.'),
+      el('p', 'ted__was', {}, el('b', '', {}, 'Tvoje úprava: '), d.new),
+      el(
+        'p',
+        'ted__row',
+        {},
+        button('', 'Zahodit', () => {
+          delete drafts[key];
+          stale.delete(key);
+          saveDrafts(drafts);
+          render();
+        }),
+      ),
+    );
+  }
+
   async function sendIssue(): Promise<void> {
+    // Whatever is still being typed counts: leaving the field saves it.
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    send.focus();
     const edits: TextEdit[] = Object.entries(drafts)
       .filter(([key]) => !stale.has(key))
       .map(([, d]) => d);
@@ -302,6 +346,10 @@ function build(host: EditorHost): { show(): void; toggle(): void } {
       return;
     }
     const { title, body } = issueFor(edits, TEXTS);
+    if (body.length > ISSUE_MAX) {
+      say(`Úprav je na jedno issue moc (${edits.length}). Pošli nejdřív část: zbytek vrať tlačítkem Vrátit a pošli ho potom.`);
+      return;
+    }
     const url = issueUrl(title, body);
     const skipped = Object.keys(drafts).length - edits.length;
     const after = `Až issue odešleš a já úpravy zapracuju, tady se samy smažou.${skipped ? ` Úpravy textů, které se mezitím ve hře změnily (${skipped}), jsem neposlala.` : ''}`;
@@ -335,7 +383,7 @@ function build(host: EditorHost): { show(): void; toggle(): void } {
 
   if (start.landed > 0) {
     const n = start.landed;
-    say(`${n} ${n === 1 ? 'úprava už je' : n < 5 ? 'úpravy už jsou' : 'úprav už je'} ve hře, z rozpracovaných jsem je smazala.`);
+    say(n === 1 ? 'Jedna úprava už je ve hře, z rozpracovaných jsem ji smazala.' : `${n} ${n < 5 ? 'úpravy už jsou' : 'úprav už je'} ve hře, z rozpracovaných jsem je smazala.`);
   }
 
   return {
