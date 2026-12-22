@@ -14,7 +14,7 @@
  * nor a second screen, so there the surprise is just a picture.
  */
 
-export type SurpriseState = 'ask' | 'sad' | 'printing' | 'check' | 'push' | 'screen' | 'picture' | 'done';
+type SurpriseState = 'ask' | 'sad' | 'printing' | 'check' | 'push' | 'screen' | 'picture' | 'done';
 
 export type SurpriseAction =
   | 'ok'

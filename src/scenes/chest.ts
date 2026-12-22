@@ -508,7 +508,7 @@ export const chest: GameScene = {
     let shown = 0;
     let shimmer = 0;
 
-    // No coin and no running total any more: how far the player has got is the bar, and nothing else.
+    // How far the player has got is the bar and nothing else: no coin, no running total.
     const level = h('span', { class: 'points__level', attrs: { hidden: '' } });
     const points = h('p', { class: 'points', attrs: { 'aria-live': 'polite' } }, level);
     const meterFill = h('span', { class: 'meter__fill' });

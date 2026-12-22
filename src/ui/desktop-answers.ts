@@ -3,7 +3,7 @@ import { DESK } from '../content/intro.ts';
 import type { WallpaperHit } from '../pixel/wallpaper.ts';
 
 /** A place for a thought, in the picture's own pixels. */
-export interface Spot {
+interface Spot {
   readonly x: number;
   readonly y: number;
   readonly w: number;

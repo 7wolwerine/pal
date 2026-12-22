@@ -103,7 +103,7 @@
 /* ---------- a visit to a scene: he walks in, gets in the way, walks out ---------- */
 
 .bug--visit {
-  /* Over the computer's own frame: walking the desk he used to be half under its edge. */
+  /* Over the computer's own frame, so its edge does not cut him in half on his way along the desk. */
   z-index: 24;
   transition: opacity 250ms;
 }

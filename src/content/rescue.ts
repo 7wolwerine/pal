@@ -1,5 +1,5 @@
 /**
- * The drowning rescue. The assistant is genuinely stressed and can "die"; each
+ * The drowning rescue. The assistant is stressed and can "die"; each
  * death hardens its tone, and just before the third death it threatens — mild,
  * and in character for a manipulative assistant, nothing graphic. It is always
  * winnable: death only restarts the puzzle. Lines that speak of the assistant

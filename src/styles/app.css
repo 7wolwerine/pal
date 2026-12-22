@@ -409,7 +409,7 @@ body {
 /* Replayed whenever the window appears after a full-screen scene: an old CRT
    powering on — a bright line snaps open into the full window. */
 .win--boot {
-  /* Slow and calm: twice the old 560 ms, eased without a springy overshoot. */
+  /* Slow and calm, eased without a springy overshoot. */
   animation: win-boot 1120ms cubic-bezier(0.25, 0.8, 0.35, 1) both;
   transform-origin: center;
 }
@@ -495,7 +495,7 @@ body {
   position: relative;
 }
 
-/* Not caged any more: a heavier, cold metal frame around the smiley. The smiley itself sits in
+/* Still locked in: a heavier, cold metal frame around the smiley. The smiley itself sits in
    the frame the same way every assistant does, so the two read as the same face in two moods. */
 .pal__avatar--caged {
   border-width: 5px;

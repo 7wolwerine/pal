@@ -2,8 +2,8 @@
 
 /* ---------- a text field next to a button: one height, one line ---------- */
 
-/* The button's 4px "key" shadow used to hang below the field. Now the button's face plus its
-   shadow is exactly as tall as the field, so both start and end on the same line. */
+/* The button's face plus its 4px "key" shadow is exactly as tall as the field, so both start and
+   end on the same line. */
 .row > .field {
   height: 48px;
 }
@@ -22,8 +22,8 @@
   transform: translateY(3px);
 }
 
-/* The focus ring used to stand outside the field and make it look taller than the button.
-   The field now shows focus inside its own border. */
+/* A focus ring outside the field would make it look taller than the button, so the field shows
+   focus inside its own border. */
 .field:focus-visible {
   outline: none;
   border-color: var(--btn);

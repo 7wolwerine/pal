@@ -51,8 +51,6 @@ export const INVITE_COLOURS: FramedColours = {
   code: [204, 28, 108],
 };
 
-export const FRAMED_COLOURS = PRINT_COLOURS;
-
 /**
  * The bear's head as pixel art, in the colours of the 3D model that appears
  * above the code. A dot is a transparent pixel: the head has no background,
@@ -114,7 +112,7 @@ export function spriteWithGaps(rows: readonly string[], colours: Readonly<Record
   return { size, data };
 }
 
-export interface FramedOptions {
+interface FramedOptions {
   readonly pixelsPerModule: number;
   /** Width inside the frame divided by the frame's width. The AR page has to use the same number. */
   readonly patternRatio?: number;
@@ -129,7 +127,7 @@ export interface FramedOptions {
   readonly colours?: FramedColours;
 }
 
-export interface FramedLayout {
+interface FramedLayout {
   /** Side of the whole image in pixels. */
   readonly size: number;
   readonly frameAt: number;
@@ -285,7 +283,7 @@ function paintAlignment(target: Raster, cx: number, cy: number, module: number, 
  */
 export function frameQr(modules: QrModules, options: FramedOptions, picture?: Raster): Raster {
   const layout = framedLayout(modules.size, { ...options, pictureSize: picture?.size ?? 0 });
-  const colours = options.colours ?? FRAMED_COLOURS;
+  const colours = options.colours ?? PRINT_COLOURS;
   const ppm = options.pixelsPerModule;
   const n = modules.size;
   const out = blank(layout.size, colours.paper);
@@ -371,7 +369,7 @@ export function seenAsMarker(square: Raster, patternRatio = 0.75): Raster {
 }
 
 /** One of the QR's corner squares on its own, to check the tracker cannot take it for the marker. */
-export function finderSquare(colours: FramedColours = FRAMED_COLOURS): Raster {
+export function finderSquare(colours: FramedColours = PRINT_COLOURS): Raster {
   const module = 32;
   const size = FINDER * module;
   const out = blank(size, colours.paper);

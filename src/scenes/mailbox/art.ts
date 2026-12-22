@@ -1,4 +1,4 @@
-import { INK } from '../../pixel/cast.ts';
+import { INK } from '../../pixel/ink.ts';
 import type { View } from '../../pixel/frame.ts';
 import { px } from '../../pixel/stage.ts';
 
@@ -29,7 +29,7 @@ export let FEET_MIN_Y = 81;
 export let FEET_MAX_Y = 99;
 export let TREE_RECT = { x: 132, y: 8, w: 28, h: 30 };
 /** The foot of the trunk: anyone standing above this line is behind the tree. */
-export let TREE_FOOT = 64;
+let TREE_FOOT = 64;
 export let BUSH_RECT = { x: 138, y: 83, w: 20, h: 13 };
 export let POT_RECT = { x: 7, y: 75, w: 14, h: 18 };
 export let CHIMNEY_RECT = { x: 64, y: 0, w: 12, h: 14 };
@@ -109,7 +109,7 @@ function group(g: G, by: readonly number[], draw: (ctx: G) => void, piece = ''):
 }
 
 /** Where the middle of the winding path is at this height, upright. */
-export function pathAt(y: number): number {
+function pathAt(y: number): number {
   const u = (y - PATH_TOP) / (STAGE_HEIGHT - PATH_TOP);
   return Math.round(PAD + 46 + Math.sin(u * Math.PI * 1.15) * 11);
 }
@@ -727,7 +727,7 @@ export function paintSparkles(g: G, rect: { x: number; y: number; w: number; h: 
 }
 
 /** A four-pointed twinkle, for "this is worth a look". */
-export function paintTwinkle(g: G, x: number, y: number, size: number, colour: string = C.yellow): void {
+function paintTwinkle(g: G, x: number, y: number, size: number, colour: string = C.yellow): void {
   px(g, colour, x, y - size, 1, size * 2 + 1);
   px(g, colour, x - size, y, size * 2 + 1, 1);
   px(g, C.white, x, y, 1, 1);
@@ -970,7 +970,7 @@ const DRIVE_BIG = {
   light: '#f8bfd1',
   dark: '#d4537e',
 } as const;
-export const DRIVE_BIG_W = 18;
+const DRIVE_BIG_W = 18;
 
 const DRIVE_HEART = ['.ww..ww.', 'wwwwwwww', 'wwwwwwww', '.wwwwww.', '..wwww..', '...ww...'];
 

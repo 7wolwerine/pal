@@ -5,7 +5,7 @@ import { px } from '../pixel/stage.ts';
 import { h, prefersReducedMotion } from './dom.ts';
 import type { Journey } from './journey.ts';
 
-export interface ConsoleOptions {
+interface ConsoleOptions {
   /** PAL's window: the coins pour from its top edge (or from the top of the screen while it is not shown). */
   readonly window: HTMLElement;
   readonly profile: Profile;

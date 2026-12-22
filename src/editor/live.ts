@@ -1,4 +1,4 @@
-import type { TextEntry, TextPath } from '../../tools/texts.ts';
+import type { TextEntry, TextPath } from './model.ts';
 import { templateFn, textKey } from './model.ts';
 
 /**

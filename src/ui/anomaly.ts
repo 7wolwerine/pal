@@ -2,7 +2,7 @@ import { ANOMALY_TEXT } from '../content/anomalies.ts';
 import type { Witness } from '../core/witness.ts';
 import { h } from './dom.ts';
 
-export interface AnomalySpec {
+interface AnomalySpec {
   /** Id from ANOMALIES, recorded when the player catches it. */
   readonly what: string;
   readonly scene: string;

@@ -137,7 +137,7 @@ export const HERO_HEIGHT = 26;
 /** 'side' stands still in profile, facing `facing`, arms hanging. */
 export type HeroPose = 'stand' | 'walk' | 'happy' | 'hold' | 'side' | 'toast';
 
-export interface HeroLook {
+interface HeroLook {
   readonly pose: HeroPose;
   /** -1 facing left, 1 facing right; ignored while standing still. */
   readonly facing: -1 | 0 | 1;

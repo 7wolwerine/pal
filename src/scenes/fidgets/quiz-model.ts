@@ -1,7 +1,7 @@
 import { QUIZ, isRightAnswer, type QuizQuestion } from '../../content/fidgets.ts';
 
 /** What sending the quiz leads to. */
-export type QuizVerdict =
+type QuizVerdict =
   | { readonly kind: 'incomplete'; readonly id: string }
   /** A wrong answer, the first time: PAL gives a hint. */
   | { readonly kind: 'hint'; readonly id: string }

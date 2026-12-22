@@ -2,8 +2,9 @@ import { PRIZE } from '../content/prize.ts';
 import { h } from './dom.ts';
 import { sprite, type SpriteId } from './sprites.ts';
 
-const CERT_W = 640;
-const CERT_H = 400;
+/** The picture's size in pixels; the mail server takes no other (PICTURE in api/certificate.ts). */
+export const drawnSize = { width: 640, height: 400 } as const;
+const { width: CERT_W, height: CERT_H } = drawnSize;
 
 export interface CertificateFacts {
   readonly name: string;

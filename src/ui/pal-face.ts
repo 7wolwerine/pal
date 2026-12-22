@@ -1,7 +1,7 @@
 import { prefersReducedMotion } from './dom.ts';
 
 /**
- * PAL's own face, drawn at 16x16 so it can be genuinely cute: a round head,
+ * PAL's own face, drawn at 16x16 so there is room to make it cute: a round head,
  * big sparkly eyes and a soft smile. A separate, higher-resolution renderer
  * from the 12x12 cast sprites. It blinks on its own and can switch between a
  * neutral mood, a happy one, and the true face kept for the end.

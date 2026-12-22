@@ -16,7 +16,7 @@ const BUBBLE_MAX = 190;
 const MONTHS = ['LED', 'ÚNO', 'BŘE', 'DUB', 'KVĚ', 'ČVN', 'ČVC', 'SRP', 'ZÁŘ', 'ŘÍJ', 'LIS', 'PRO'];
 const STAND_ORDER = ['book', 'chain', 'screw', 'calendar', 'mail', 'tilt'];
 /** This long with nothing put right (or never touched at all) and PAL lets the panel be. */
-export const GIVE_UP_MS = 60_000;
+const GIVE_UP_MS = 60_000;
 
 interface Cell {
   readonly el: HTMLElement;

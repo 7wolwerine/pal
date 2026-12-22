@@ -47,7 +47,7 @@ export const BEAR: readonly string[] = [
  * corner squares of a QR code are a dark blob on white. A dark bear on white
  * matched them well enough (about 0.7 confidence, the cut-off is 0.6) for the
  * model to jump onto the corners. Light on dark is the opposite of a corner
- * square, so they can no longer be confused.
+ * square, so the two cannot be confused.
  */
 export const BEAR_COLOURS: Readonly<Record<string, Rgb>> = {
   '.': [70, 30, 84],
@@ -129,7 +129,7 @@ export function scaleNearest(source: Raster, size: number): Raster {
   return { size, data };
 }
 
-export interface NestedOptions {
+interface NestedOptions {
   readonly pixelsPerModule: number;
   /** White modules around the QR code. Scanners expect four. */
   readonly quietModules?: number;
@@ -142,7 +142,7 @@ export interface NestedOptions {
 }
 
 /** Where everything lands, in pixels. `*At` is the distance from the top-left corner. */
-export interface NestedLayout {
+interface NestedLayout {
   readonly size: number;
   readonly holeAt: number;
   readonly holeSize: number;

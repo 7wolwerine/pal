@@ -1,8 +1,8 @@
 /** Knocks on the glass before it gives way. */
 export const KNOCKS_TO_BREAK = 4;
 
-export type FlowerState = 'domed' | 'broken' | 'blooming';
-export type KnockResult = 'crack' | 'shatter' | 'none';
+type FlowerState = 'domed' | 'broken' | 'blooming';
+type KnockResult = 'crack' | 'shatter' | 'none';
 
 /** The flower under glass, as a tiny state machine. Pure, so it can be tested. */
 export class FlowerModel {
@@ -84,7 +84,7 @@ export function pestArrives(i: number): number {
 /** When the last crawler has settled. */
 export const PESTS_MS = pestArrives(PEST_COUNT - 1);
 
-export interface PestPose {
+interface PestPose {
   readonly x: number;
   readonly y: number;
   /** Still on its way in (walking), or already on the bloom (nibbling). */

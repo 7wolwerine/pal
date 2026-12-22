@@ -13,40 +13,10 @@
 // - `code`: a template inside code, `Prosil jsem Tě${…}. Neustoupil{|a} jsi.`, shown with its
 //   pieces of code as ${1}, ${2}…; only the words between them are written back.
 import { parseAst } from 'vite';
-import { codePieces, placeholderProblems, textKey } from '../src/editor/model.ts';
-
-export type TextPath = readonly (string | number)[];
-export type TextKind = 'text' | 'template' | 'code';
-
-export interface TextEntry {
-  /** Repository-relative file, e.g. src/content/download.ts. */
-  readonly file: string;
-  /** The top-level constant, function or class the text sits in, e.g. DOWNLOAD. */
-  readonly exportName: string;
-  /** Keys and indices from there down to the text; #n for the n-th text inside code. */
-  readonly path: TextPath;
-  readonly kind: TextKind;
-  /** The words; a template shows its parameters as ${name}, code its pieces as ${1}, ${2}… */
-  readonly value: string;
-  /** A template's parameter names, or the source of each piece of code, in order. */
-  readonly params?: readonly string[];
-  /** True when the running game can be shown the edit at once: a text in a content constant. */
-  readonly live: boolean;
-  /** The comment written above it in the source, if any. */
-  readonly note?: string;
-  readonly line: number;
-}
-
-export interface TextEdit {
-  readonly file: string;
-  readonly exportName: string;
-  readonly path: TextPath;
-  readonly old: string;
-  readonly new: string;
-}
+import { codePieces, placeholderProblems, textKey, type TextEdit, type TextEntry, type TextKind } from '../src/editor/model.ts';
 
 /** One key for one text, the same in the editor, in its drafts and in the issue it sends. */
-export { codePieces, placeholderProblems, textKey };
+export { codePieces, placeholderProblems, textKey, type TextEdit, type TextEntry };
 
 /** Strings under these keys are names the code matches on (a mood, an id), not words anyone reads. */
 const NOT_TEXT_KEYS: ReadonlySet<string> = new Set([

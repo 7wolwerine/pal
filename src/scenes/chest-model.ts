@@ -20,7 +20,7 @@ export const XP_PRIZE = 1000;
 export const XP_PER_LEVEL = 250;
 
 /** What opened the golden chest. The code from the card is the only key. */
-export type GoldKey = 'card';
+type GoldKey = 'card';
 /** What the player takes from the golden chest. */
 export type Pick = 'gold' | 'xp';
 

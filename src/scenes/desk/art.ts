@@ -1,4 +1,4 @@
-import { INK } from '../../pixel/cast.ts';
+import { INK } from '../../pixel/ink.ts';
 import { paintWallpaper, type WallpaperLive } from '../../pixel/wallpaper.ts';
 import { paintGrid, px } from '../../pixel/stage.ts';
 
@@ -45,7 +45,7 @@ let NOTE_AT: Spot = { x: 100, y: 2 };
 export let CASE_AT: Spot = { x: 123, y: 19 };
 export const CASE_SIZE = { w: 30, h: 64 };
 /** The same case lying down, which is what the monitor stands on upright. */
-export const CASE_FLAT = { w: 66, h: 30 };
+const CASE_FLAT = { w: 66, h: 30 };
 /** Which way the room is laid out; the case and everything on it follow from this. */
 let UPRIGHT = false;
 /**
@@ -289,7 +289,7 @@ const DRIVE_END_W = DRIVE_END[0]?.length ?? 0;
 const DRIVE_END_H = DRIVE_END.length;
 
 /** The drive seen end on, sitting in the port. */
-export function paintDriveEnd(g: G, x: number, y: number): void {
+function paintDriveEnd(g: G, x: number, y: number): void {
   paintGrid(g, DRIVE_END, DRIVE_COLOURS, x, y);
 }
 
@@ -310,7 +310,7 @@ export function paintDriveSide(g: G, x: number, y: number, hideFrom?: number): v
   g.restore();
 }
 
-export interface DriveCursor {
+interface DriveCursor {
   readonly url: string;
   /** The hot spot: the tip of the plug, where the drive points. */
   readonly hotX: number;
@@ -500,7 +500,7 @@ export function paintFan(g: G, x: number, y: number, t: number, spinning: boolea
   }
 }
 
-export interface CaseLook {
+interface CaseLook {
   readonly off?: boolean;
   /** The power lamp's bright half of its blink. */
   readonly blink?: boolean;
@@ -516,7 +516,7 @@ export interface CaseLook {
  * the tower's face is here too, turned a quarter and laid in a row: the disc tray and the vents
  * on the left, the power button in the middle, the two ports on the right where the drive goes.
  */
-export function paintCaseFlat(g: G, x: number, y: number, look: CaseLook = {}): void {
+function paintCaseFlat(g: G, x: number, y: number, look: CaseLook = {}): void {
   const { w, h } = CASE_FLAT;
   px(g, C.beigeShade, x, y, w, h);
   px(g, C.beige, x + 1, y + 1, w - 2, h - 2);
@@ -616,7 +616,7 @@ export function paintCase(g: G, x: number, y: number, look: CaseLook = {}): void
 /** What the hamster is doing. */
 export type HamsterMood = 'run' | 'look' | 'cheeks' | 'fast';
 
-export interface HamsterLook {
+interface HamsterLook {
   /** The wheel's angle, in radians. */
   readonly angle: number;
   readonly mood: HamsterMood;
@@ -713,7 +713,7 @@ export function paintHamsterCage(g: G, x: number, y: number, look: HamsterLook):
 
 /* ---------- the whole picture ---------- */
 
-export interface DeskLook {
+interface DeskLook {
   /** 0 = the drive has not gone anywhere yet, 1 = it is in the port. */
   readonly plug: number;
   /** Where the drive started its way into the port from (the hand that let go of it). */

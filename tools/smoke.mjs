@@ -59,6 +59,9 @@ async function everyScene(address, screen, name) {
     const id = await label(run.page);
     if (id === seen.at(-1)) break;
     seen.push(id);
+    // Gender markers ({ý|á}) are resolved wherever text reaches the page (core/player.ts).
+    const raw = await run.page.evaluate(() => document.body.innerText.match(/\{[^{}|]*\|[^{}|]*\}/)?.[0]);
+    if (raw) failures.push(`${run.name}: scéna ${id} ukazuje značku rodu ${raw}`);
     if (await run.page.locator('.stuck').count()) failures.push(`${run.name}: scéna ${id} se zasekla`);
     await run.page.locator('.debug__btn').nth(1).click();
   }

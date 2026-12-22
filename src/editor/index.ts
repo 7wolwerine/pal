@@ -1,5 +1,5 @@
 import { TEXTS, USED_BY } from 'virtual:pal-texts';
-import type { TextEdit, TextEntry } from '../../tools/texts.ts';
+import type { TextEdit, TextEntry } from './model.ts';
 import { rawText, toPlayer } from '../core/player.ts';
 import { DRAFTS_KEY } from './key.ts';
 import { canPreview, setLive } from './live.ts';
@@ -12,7 +12,7 @@ import './editor.css';
  * browser, and goes out as a GitHub issue that tools/apply-texts.ts writes into the source.
  * Debug only (`?debug`): players never load it.
  */
-export interface EditorHost {
+interface EditorHost {
   readonly sceneIds: readonly string[];
   current(): string | undefined;
   jump(id: string): void;

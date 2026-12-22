@@ -47,7 +47,7 @@ describe('layoutPc', () => {
       const L = layoutPc(w, h);
       const glassW = L.glass.w * L.s;
       const glassH = L.glass.h * L.s;
-      // It used to be pushed clear of the desktop icons; now it is centred, so it is nearer in.
+      // Centred, with a little of the desktop showing at its side.
       expect(L.win.left, `${w}x${h}`).toBeGreaterThanOrEqual(8);
       expect(L.win.left, `${w}x${h}`).toBeLessThan(glassW / 2);
       // Down the screen: inside the glass, with the room left over above it rather than below.

@@ -8,7 +8,7 @@ export interface Shift {
 }
 
 /** Where the assistant stands: its left edge, and the line its feet are on. */
-export interface Spot {
+interface Spot {
   readonly x: number;
   readonly ground: number;
 }

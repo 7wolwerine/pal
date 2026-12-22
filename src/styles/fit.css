@@ -712,9 +712,7 @@
   width: 100%;
 }
 
-/* The window used to be too short for this scene by about forty pixels and everything here was
-   squeezed to fit. It is taller now, so the treasure is drawn at a size worth wanting: the gold
-   chest stays half again the size of the small ones, which is what says which one matters. */
+/* The treasure is drawn at a size worth wanting: the gold chest stays half again the size of the small ones, which is what says which one matters. */
 .loot {
   gap: 8px;
 }

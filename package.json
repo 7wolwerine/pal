@@ -18,7 +18,9 @@
     "windows": "node tools/windows.mjs",
     "check": "npm run typecheck && npm test && vite build && npm run single",
     "marker": "node tools/make-framed-marker.ts",
-    "single": "node tools/single-file.mjs dist"
+    "single": "node tools/single-file.mjs dist",
+    "smoke": "node tools/smoke.mjs dist",
+    "unused": "npx --yes knip@6.57.0"
   },
   "devDependencies": {
     "@types/node": "^24.19.2",
@@ -33,5 +35,17 @@
   },
   "dependencies": {
     "nodemailer": "^10.5.0"
+  },
+  "knip": {
+    "entry": [
+      "tools/*.{ts,mjs}",
+      "api/*.ts"
+    ],
+    "project": [
+      "src/**/*.ts",
+      "tools/**",
+      "api/**",
+      "tests/**/*.ts"
+    ]
   }
 }

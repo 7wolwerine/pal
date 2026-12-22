@@ -24,7 +24,7 @@ const FLY_MS = 460;
 /** How far (px) a press has to travel before it counts as a drag rather than a click. */
 const DRAG_START = 5;
 
-export interface GearBoard {
+interface GearBoard {
   readonly el: SVGSVGElement;
   /** True once every cog is on its peg. */
   readonly complete: boolean;

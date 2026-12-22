@@ -78,7 +78,7 @@ export function layoutFlower(upright: boolean, ratio?: number): void {
 export const WATER_MS = 1300;
 export const GROW_MS = 800;
 
-export interface FlowerArt {
+interface FlowerArt {
   readonly cracks: number;
   readonly shatterAt: number | undefined;
   readonly waterAt: number | undefined;

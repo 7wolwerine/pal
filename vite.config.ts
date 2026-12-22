@@ -6,7 +6,8 @@ import { textsOf } from './tools/texts.ts';
 
 /**
  * The shipped build may talk to nobody but itself (to load its own music) and
- * PAL's mail server, and only to send the certificate the player asked for.
+ * neotvir.at, and there only when the player asks: for the certificate by e-mail
+ * (content/prize.ts) and to add the result to their trail (content/share.ts).
  * `connect-src` makes that a browser-enforced fact instead of a promise:
  * fetch, XHR, WebSocket and sendBeacon to anywhere else are refused.
  * Applied to the build only, because the dev server needs its HMR socket.
@@ -17,7 +18,6 @@ const CONTENT_SECURITY_POLICY = [
   "style-src 'self'",
   "img-src 'self' data:",
   "font-src 'self'",
-  // The game's own files (the music loops), and one exception: PAL's mail server, for the certificate the player asks for.
   "connect-src 'self' https://neotvir.at",
   "object-src 'none'",
   "base-uri 'none'",

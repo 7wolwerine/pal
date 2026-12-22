@@ -57,7 +57,8 @@ let bad = 0;
 const widths = new Map();
 
 for (const screen of SCREENS) {
-  const context = await browser.newContext({ viewport: { width: screen.w, height: screen.h }, deviceScaleFactor: 1 });
+  // bypassCSP: the built site's Content-Security-Policy would refuse the styles this adds.
+  const context = await browser.newContext({ bypassCSP: true, viewport: { width: screen.w, height: screen.h }, deviceScaleFactor: 1 });
   const page = await context.newPage();
   const label = `${screen.name} ${screen.w}x${screen.h}`;
 

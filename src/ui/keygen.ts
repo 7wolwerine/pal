@@ -22,7 +22,7 @@ export function serialFor(events: readonly WitnessEvent[], name: string): string
   return `PAL-${parts.join('-')}`;
 }
 
-export interface KeygenOptions {
+interface KeygenOptions {
   readonly name: string;
   readonly events: readonly WitnessEvent[];
   /** Eggs the game saw the player find. */

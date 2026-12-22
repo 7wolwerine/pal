@@ -9,7 +9,7 @@ import { sleep } from './dom.ts';
  * alone. Nothing here ever throws or waits for long: speech engines differ a lot between devices,
  * so every wait has a ceiling.
  */
-export interface CallVoice {
+interface CallVoice {
   /** Call from the click that starts the call: some browsers (iOS) only speak after a gesture. */
   unlock(): void;
   /** Speaks the line; resolves when it is over, or at once when there is no voice or it is muted. */

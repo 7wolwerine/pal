@@ -42,14 +42,14 @@ export function bugWarns(ctx: GameContext, host: HTMLElement, where: WarningScen
 }
 
 /** A line he walks along instead of the host's bottom edge, in the host's own pixels. */
-export interface Track {
+interface Track {
   readonly left: number;
   readonly width: number;
   /** Where his top edge is while he walks. */
   readonly y: number;
 }
 
-export interface CameoOptions {
+interface CameoOptions {
   /** The side he walks in from. He leaves by the other one. */
   readonly side?: 'left' | 'right';
   /** The face he pulls while he talks. */

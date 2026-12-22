@@ -30,7 +30,7 @@ export interface Flop {
   readonly at: number;
 }
 
-export interface InsideLook {
+interface InsideLook {
   readonly path: ShelterPath;
   readonly model: ShelterModel;
   /** Shown warmth, eased towards the model's. */
@@ -302,8 +302,8 @@ function paintCaveRoof(g: G, v: View, floor: number): void {
 
 /** The dry clothes on the assistant once found: a red sweater in the hut, a fur in the cave. */
 export function paintWorn(g: G, path: ShelterPath, x: number, y: number, size: number): void {
-  // Over the clothes the sprite already wears, not over its chin: the band used to start a third
-  // of the way up the face, which read as a hat rather than as something to keep warm in.
+  // Over the clothes the sprite already wears, well below its chin: any higher and it reads as a
+  // hat rather than as something to keep warm in.
   const shirt = Math.round(size * 0.7);
   if (path === 'hut') {
     // a red jumper: sleeves out to the edges, a collar, and a ribbed hem

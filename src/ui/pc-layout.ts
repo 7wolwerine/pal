@@ -18,7 +18,7 @@ export interface Box {
   readonly h: number;
 }
 
-export interface Spot {
+interface Spot {
   readonly x: number;
   readonly y: number;
 }
@@ -125,8 +125,8 @@ const ART_W = 480;
 const ART_H = 474;
 
 /**
- * How much larger to show it. Not the width's ratio: the window grew much more across than down,
- * and a scene scaled by its width alone would not fit any more — and no window may scroll. So the
+ * How much larger to show it. Not the width's ratio: the window is much wider than it is tall,
+ * a scene scaled by its width alone would not fit, and no window may scroll. So the
  * smaller of the two ratios wins, which is what makes the picture as large as it can be and still
  * whole. Below the drawn size nothing shrinks (the scenes have their own rules for small screens),
  * and twice over is as far as it goes, where the art stops being art and becomes a poster.
@@ -139,7 +139,7 @@ const quarter = (n: number): number => Math.floor(n * 4) / 4;
 const clamp = (n: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, n));
 
 /** A page lower than this and wider than tall gets only the glass: every pixel of height goes to the window. */
-export const SHORT_H = 560;
+const SHORT_H = 560;
 /** On a low page the picture sits at the bottom: above it only the path of hearts, under it the gutter. */
 const SHORT_TOP = 40;
 const SHORT_BOTTOM = 16;
@@ -280,10 +280,6 @@ function desktop(gw: number, gh: number, s: number): Desktop {
  * icons on the left (two columns of them) so they can still be clicked.
  */
 /** The tallest PAL's window gets on a big screen; more would only be empty space. */
-/**
- * The tallest the window gets. PAL no longer floats a bubble above it (it speaks from a slim row
- * inside the window), so the band once kept for that is the window's own height now.
- */
 const WIN_MAX_H = 640;
 
 function windowPlace(gw: number, gh: number, s: number, desk: Desktop, roomy: boolean): PcLayout['win'] {

@@ -1,7 +1,7 @@
 import { MAX_REFUSALS } from '../content/plea.ts';
 
 export type PleaChoice = 'expert' | 'yes' | 'no' | 'leave';
-export type HowHelped = 'expert' | 'yes' | 'gave-in';
+type HowHelped = 'expert' | 'yes' | 'gave-in';
 
 /**
  * Three answers, one outcome. "Expert" and "yes" help at once; "no" is not

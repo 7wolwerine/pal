@@ -11,7 +11,7 @@ export const STAGE_H = 112;
 export const ZOOM = 2;
 const FLOOR_Y = 98;
 /** How long the picture comes apart for, in milliseconds. */
-export const GLITCH_MS = 330;
+const GLITCH_MS = 330;
 
 /** Where the painting sits on the stage. */
 export const PAINTING_RECT: Rect = { x: 18, y: 8, w: PAINTING_W * ZOOM, h: PAINTING_H * ZOOM };
@@ -48,7 +48,7 @@ const PAINT_COLOURS: Readonly<Record<string, string>> = {
 
 export type Held = 'brush' | 'quill' | null;
 
-export interface PaintLook {
+interface PaintLook {
   readonly painting: Painting;
   readonly held: Held;
   /** 0 = no frame yet, 1 = frame on. */

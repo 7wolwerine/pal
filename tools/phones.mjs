@@ -15,7 +15,7 @@
  */
 import { launch, playwright } from './browser.mjs';
 
-const BASE = process.env.PAL_URL || 'http://localhost:5179/';
+const BASE = process.env.PAL_URL || 'http://localhost:5173/';
 
 /** The shapes people actually hold, from the smallest still in use to the largest. */
 const PHONES = [
@@ -98,6 +98,8 @@ for (const phone of PHONES) {
   for (const bar of BARS) {
     const visible = Math.round(phone.h * (1 - bar));
     const context = await browser.newContext({
+      // The built site's Content-Security-Policy would refuse the styles this adds.
+      bypassCSP: true,
       ...devices['iPhone 13'],
       viewport: { width: phone.w, height: phone.h },
       hasTouch: true,

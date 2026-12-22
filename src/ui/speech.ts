@@ -1,9 +1,9 @@
 import { toPlayer } from '../core/player.ts';
 import { h, prefersReducedMotion, sleep } from './dom.ts';
 
-export type Speaker = 'hero' | 'pal' | 'bug';
+type Speaker = 'hero' | 'pal' | 'bug';
 
-export interface SayOptions {
+interface SayOptions {
   /** Who is talking; sets the bubble's look. */
   readonly who?: Speaker;
   /** Wait for a click on the bubble (or the picture) before resolving. */
@@ -22,7 +22,7 @@ export interface SayOptions {
 }
 
 /** Where a speaker's head is, in picture pixels; may move every frame. */
-export type Anchor = () => { x: number; y: number };
+type Anchor = () => { x: number; y: number };
 
 /** Room kept between a bubble and the edge of its part of the picture, in page pixels. */
 const MARGIN = 6;
@@ -41,7 +41,7 @@ export function readMs(text: string): number {
 }
 
 /** A part of the picture, in picture pixels. */
-export interface Area {
+interface Area {
   readonly x: number;
   readonly y: number;
   readonly w: number;
@@ -122,10 +122,9 @@ export class Speech {
   }
 
   /**
-   * Keeps the bubble over its speaker while one is shown. It used to run for the whole life of the
-   * scene, measuring the host and the bubble on every frame even with nothing to say; now it runs
-   * only while a bubble is up, works from sizes measured when they can have changed, and touches
-   * the page only when the bubble has actually moved.
+   * Keeps the bubble over its speaker while one is shown. It runs only while a
+   * bubble is up, works from sizes measured when they can have changed, and touches the page only
+   * when the bubble has actually moved.
    */
   #follow = (): void => {
     if (this.#bubble.hidden) {

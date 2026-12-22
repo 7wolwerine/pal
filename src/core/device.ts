@@ -3,7 +3,7 @@
  * Collected locally, shown only to the player at the end, never sent anywhere.
  */
 
-export interface DeviceFact {
+interface DeviceFact {
   readonly label: string;
   readonly value: string;
 }

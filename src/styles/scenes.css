@@ -360,7 +360,7 @@
   }
 }
 
-/* No "go on" button any more: the empty button row under the board takes no room. */
+/* Until there is a way out to offer, the empty button row under the board takes no room. */
 .board ~ .scene__actions:empty {
   min-height: 0;
   margin: 0;

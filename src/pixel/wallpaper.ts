@@ -12,7 +12,7 @@ type G = CanvasRenderingContext2D;
  * changes is kept in a `WallpaperLive`. Drawn at any size; nothing is ever
  * drawn outside its own rectangle.
  */
-export interface WallpaperLook {
+interface WallpaperLook {
   /** The sun slides behind a cloud while the player is refusing. */
   readonly gloomy?: boolean;
   /** Shows the new drive's icon on the desktop. */
@@ -34,7 +34,7 @@ export interface WallpaperLook {
 }
 
 /** The three old programs on the desktop that no longer start. */
-export type RetroIcon = 'retro-vlak' | 'retro-bat' | 'retro-disk';
+type RetroIcon = 'retro-vlak' | 'retro-bat' | 'retro-disk';
 
 export type WallpaperHit =
   | 'sun'

@@ -9,10 +9,10 @@ import { isUpright } from './upright.ts';
  * screen; when it is over it folds back into the thread as a record.
  *
  * The scene itself never moves and is never torn down. It lives in the layer
- * the whole time, which is `display: contents` on a wide screen — there the
- * thread does not exist at all and everything works as it did before.
+ * the whole time, which is `display: contents` on a wide screen: there the
+ * thread is not there at all, and the scene sits straight in the page.
  */
-export interface Thread {
+interface Thread {
   /** The list of messages. */
   readonly feed: HTMLElement;
   /** Holds the scene. Hidden until the player opens the attachment. */
@@ -45,7 +45,7 @@ export interface Thread {
 const SHARED = 'pal-scene';
 
 /** Somewhere PAL's lines can go other than its own bubble. */
-export interface Speaker {
+interface Speaker {
   say(text: string): Promise<void>;
   tap(): Promise<void>;
 }

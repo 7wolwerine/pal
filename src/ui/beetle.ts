@@ -10,7 +10,7 @@ import { h, prefersReducedMotion } from './dom.ts';
 /**
  * BUG's size on screen, in whole multiples of his 32-pixel drawing (two, two and a half or three
  * pixels to one), picked by how wide the pictures come out on this screen: about a sixth of a
- * picture, so on a small phone he no longer hides the character and half the house.
+ * picture, so on a small phone he does not hide the character and half the house.
  */
 export const BUG_PX = typeof window !== 'undefined' ? bugPx(window.innerWidth, window.innerHeight) : 96;
 
@@ -18,9 +18,8 @@ export const BUG_PX = typeof window !== 'undefined' ? bugPx(window.innerWidth, w
  * How wide a pixel scene comes out (see .scenery > .scene in the styles), and BUG's size for it.
  *
  * Held upright the scene is a tall picture the width of the phone, not a wide one limited by the
- * height, so the old reckoning gave him a size for a picture that is not there: he came out at
- * two screen pixels to his own, against four in the scene around him, and sat in it like a
- * sticker from a finer-grained game. Upright he is measured against the tall picture instead.
+ * height, so there he is measured against the tall picture: his pixels have to come out near the
+ * size of the scene's, or he sits in it like a sticker from another game.
  */
 export function bugPx(viewW: number, viewH: number): number {
   if (viewH > viewW * 1.2) {
@@ -39,7 +38,7 @@ const FLIGHT_MS = 650;
 
 /** The little turns he does to annoy whoever is watching. */
 export const ANTICS = ['tongue', 'raspberry', 'turnBack', 'yawn', 'polish', 'flex', 'ignore'] as const;
-export type Antic = (typeof ANTICS)[number];
+type Antic = (typeof ANTICS)[number];
 
 /**
  * BUG as a little actor on the panel. He scurries between spots in hopping

@@ -2,7 +2,7 @@ import { SCENE_THEME, THEMES, degreeToMidi, midiToHz, type Theme, type ThemeId }
 import { TRACKS, isTrack, type Track, type TrackId } from './tracks.ts';
 
 /** What can play underneath a scene: a synth theme, or one of the recorded loops. */
-export type Cue = ThemeId | TrackId;
+type Cue = ThemeId | TrackId;
 
 /** The browser's own word on the connection, where it has one. */
 interface SlowLink {

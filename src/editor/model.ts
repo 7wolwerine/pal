@@ -1,9 +1,38 @@
-import type { TextEdit, TextEntry, TextKind, TextPath } from '../../tools/texts.ts';
 
 /**
  * The parts of the text editor that need no page: drafts against the catalogue, the template
  * functions a preview needs, and the issue the edits go out as. Tested on their own.
  */
+
+export type TextPath = readonly (string | number)[];
+export type TextKind = 'text' | 'template' | 'code';
+
+export interface TextEntry {
+  /** Repository-relative file, e.g. src/content/download.ts. */
+  readonly file: string;
+  /** The top-level constant, function or class the text sits in, e.g. DOWNLOAD. */
+  readonly exportName: string;
+  /** Keys and indices from there down to the text; #n for the n-th text inside code. */
+  readonly path: TextPath;
+  readonly kind: TextKind;
+  /** The words; a template shows its parameters as ${name}, code its pieces as ${1}, ${2}… */
+  readonly value: string;
+  /** A template's parameter names, or the source of each piece of code, in order. */
+  readonly params?: readonly string[];
+  /** True when the running game can be shown the edit at once: a text in a content constant. */
+  readonly live: boolean;
+  /** The comment written above it in the source, if any. */
+  readonly note?: string;
+  readonly line: number;
+}
+
+export interface TextEdit {
+  readonly file: string;
+  readonly exportName: string;
+  readonly path: TextPath;
+  readonly old: string;
+  readonly new: string;
+}
 
 export function textKey(e: { file: string; exportName: string; path: TextPath }): string {
   return `${e.file}#${[e.exportName, ...e.path].join('.')}`;
@@ -11,7 +40,7 @@ export function textKey(e: { file: string; exportName: string; path: TextPath })
 
 export type Drafts = Record<string, TextEdit>;
 
-export interface Reconciled {
+interface Reconciled {
   /** Edits still waiting to go in. */
   readonly drafts: Drafts;
   /** Drafts whose words are in the game by now: they went in, and are dropped. */
@@ -110,12 +139,12 @@ const FILE_NAMES: Readonly<Record<string, string>> = {
   anomalies: 'Divné maličkosti',
   console: 'Konzole',
   stuck: 'Když se hra pokazí',
+  share: 'Sdílení výsledku',
   tricks: 'Triky v odhalení',
   keygen: 'Keygen v odhalení',
   nightmare: 'Noční záznam',
   intro: 'Schránka a stůl',
   'ui/nightmare': 'Noční záznam: obraz',
-  'ui/share-result': 'Sdílení výsledku',
   'ui/minimize': 'Minimalizované okno',
   'ui/portfolio': 'Návrat do portfolia',
   'ui/journey': 'Cesta k výhře',
@@ -125,7 +154,7 @@ const FILE_NAMES: Readonly<Record<string, string>> = {
   main: 'Ladění a start',
 };
 
-export function sceneName(id: string): string {
+function sceneName(id: string): string {
   return SCENE_NAMES[id] ?? id;
 }
 
@@ -134,7 +163,7 @@ const baseName = (file: string): string => file.replace(/^.*\//, '').replace(/\.
 const shortName = (file: string): string => (/^src\/content\//.test(file) ? baseName(file) : file.replace(/^src\//, '').replace(/\.ts$/, ''));
 
 /** The scene a file under src/scenes belongs to: scenes/plea.ts, plea-model.ts, scenes/shelter/…. */
-export function sceneOfFile(file: string): string | undefined {
+function sceneOfFile(file: string): string | undefined {
   return /^src\/scenes\/([a-z]+)/.exec(file)?.[1];
 }
 
@@ -181,7 +210,7 @@ export function groupsOf(texts: readonly TextEntry[], usedBy: Readonly<Record<st
   return groups;
 }
 
-export const REPO = '7wolwerine/pal';
+const REPO = '7wolwerine/pal';
 /** A new-issue link longer than this is cut by GitHub or the browser: the text goes via the clipboard. */
 const URL_MAX = 7000;
 

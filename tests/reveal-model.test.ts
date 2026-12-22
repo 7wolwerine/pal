@@ -111,6 +111,8 @@ describe('buildTimeline', () => {
       'flower-exposed', 'paid-with-data', 'mail-sent', 'perch',
       'tilt', 'screw', 'chain', 'book', 'calendar', 'mail', 'incomplete', 'hint', 'fill', 'done',
       'table', 'held', 'raised', 'falling', 'mirror',
+      // The result sent to the player's trail (ui/share-result.ts), not an event.
+      'result',
     ]);
     const once = new Set(ONCE_KINDS);
     for (const kind of recorded) expect(once.has(kind) || toldOtherwise.has(kind), `"${kind}" has no line on the timeline`).toBe(true);

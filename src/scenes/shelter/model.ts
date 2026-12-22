@@ -5,7 +5,7 @@ import type { ShelterPath, TaskId } from '../../content/shelter.ts';
  * how much real work each still needs, and how often the silly way was
  * tried. The jobs can be done in any order. No DOM, so it is testable.
  */
-export interface Job {
+interface Job {
   readonly id: TaskId;
   readonly knocks: number;
   /** True once the right way was picked; then every click is work. */

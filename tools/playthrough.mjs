@@ -20,7 +20,7 @@
  */
 import { launch, playwright } from './browser.mjs';
 
-const BASE = process.env.PAL_URL || 'http://localhost:5179/';
+const BASE = process.env.PAL_URL || 'http://localhost:5173/';
 const phone = process.argv.includes('--phone');
 const woman = process.argv.includes('--zena');
 const W = phone ? 390 : 1366;
@@ -131,6 +131,8 @@ const { devices } = await playwright();
 
 const browser = await launch();
 const context = await browser.newContext({
+  // The built site's Content-Security-Policy would refuse the styles this adds.
+  bypassCSP: true,
   ...(phone ? devices['iPhone 13'] : {}),
   viewport: { width: W, height: H },
   hasTouch: phone,

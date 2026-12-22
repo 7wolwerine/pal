@@ -23,7 +23,7 @@ interface Spot {
   readonly face: 'left' | 'right';
 }
 
-export interface PcBug {
+interface PcBug {
   /** Tells him which scene is on, so that he knows whether the computer is his to haunt. */
   setScene(id: string): void;
 }

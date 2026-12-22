@@ -3,7 +3,7 @@ import { KINDLY, kindlyCount } from '../core/kindly.ts';
 import { ANOMALIES } from '../content/anomalies.ts';
 import { TRICKS, type Trick, type TrickId } from '../content/tricks.ts';
 
-export interface RevealedTrick extends Trick {
+interface RevealedTrick extends Trick {
   readonly id: TrickId;
   /** Number of recorded events that prove the trick worked. */
   readonly evidence: number;
@@ -11,7 +11,7 @@ export interface RevealedTrick extends Trick {
   readonly detail?: string;
 }
 
-export interface RevealModel {
+interface RevealModel {
   /** What the player handed over, labelled for display. */
   readonly disclosed: readonly { label: string; value: string }[];
   /** The tricks that worked, in the order they first worked. */
@@ -164,7 +164,7 @@ function isTrickId(id: string): id is TrickId {
   return Object.hasOwn(TRICKS, id);
 }
 
-export interface TimelineLine {
+interface TimelineLine {
   /** mm:ss since the game started. */
   readonly time: string;
   readonly text: string;
@@ -467,7 +467,7 @@ export interface Moment {
   readonly rule: string;
 }
 
-export interface Moments {
+interface Moments {
   /** Where the player really fell, at most three, one per scene, most serious first. */
   readonly fell: readonly Moment[];
   /** Where the player saw through it, most serious first. */

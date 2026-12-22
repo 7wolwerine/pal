@@ -4,7 +4,7 @@ import { DONTCLICK } from '../content/dontclick.ts';
 export const REHANGS = DONTCLICK.bugRehang.length;
 
 /** What a press does: BUG hangs the button back up, or the safeguard breaks. */
-export type PressResult = 'rehang' | 'break';
+type PressResult = 'rehang' | 'break';
 
 /** Counts the presses on the "do not click me" button. Pure, so it can be tested. */
 export class DontClickModel {

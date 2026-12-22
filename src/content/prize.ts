@@ -1,7 +1,7 @@
 import type { RoleId } from './roles.ts';
 import { KINDLY } from '../core/kindly.ts';
 
-/** PAL's mail server: the one place the game ever sends anything, and only the certificate the player asked for. */
+/** PAL's mail server. Gets the certificate, and only when the player asks for it by e-mail. */
 export const MAIL_URL = 'https://neotvir.at/api/pal/certificate';
 
 export const PRIZE = {

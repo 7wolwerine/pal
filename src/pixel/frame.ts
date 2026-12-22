@@ -5,14 +5,14 @@ import { isUpright } from '../ui/upright.ts';
  * How big a picture scene is on a computer.
  *
  * It takes the same frame as the computer itself, so stepping between the two is not a change of
- * size. It is not the old picture blown up to fill it: every picture scene is drawn at one pixel
+ * size. The picture is not blown up to fill it: every picture scene is drawn at one pixel
  * size (`k` page pixels to a picture pixel), so the boy, the kitten and BUG are the same size in
  * every scene, and the scene is drawn wider and taller (`w` × `h` picture pixels) to reach the
  * frame's edges — more sky, more wall, more floor around what it was drawn with.
  *
  * Undefined on a phone held upright, where each scene has its own tall layout.
  */
-export interface SceneBox {
+interface SceneBox {
   /** Picture pixels across and down. */
   readonly w: number;
   readonly h: number;
@@ -61,7 +61,7 @@ export interface View {
   readonly h: number;
 }
 
-export interface Framed {
+interface Framed {
   readonly w: number;
   readonly h: number;
   readonly k?: number;

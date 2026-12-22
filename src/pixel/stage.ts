@@ -9,7 +9,7 @@ export interface Rect {
   readonly h: number;
 }
 
-export type Draw = (g: CanvasRenderingContext2D, t: number) => void;
+type Draw = (g: CanvasRenderingContext2D, t: number) => void;
 
 /** How often a pixel scene is repainted, in milliseconds: about thirty times a second. */
 const FRAME_MS = 32;

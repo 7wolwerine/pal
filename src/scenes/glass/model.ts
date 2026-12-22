@@ -26,7 +26,7 @@ const SQUASH_MS = 90;
 const FALL_DRIFT = 7;
 const BOUNCE_DRIFT = 7;
 
-export interface GlassPose {
+interface GlassPose {
   /** Centre of the glass, in picture pixels. */
   readonly x: number;
   /** Top of the glass when upright. */
@@ -37,7 +37,7 @@ export interface GlassPose {
   readonly sy: number;
 }
 
-export interface DropTimes {
+interface DropTimes {
   /** When the glass first hits the floor. */
   readonly impact: number;
   /** When it comes to rest for good. */
