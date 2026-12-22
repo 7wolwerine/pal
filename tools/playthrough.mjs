@@ -18,6 +18,8 @@
  * (`npm i -D playwright && npx playwright install chromium`), or run it somewhere
  * that already has one.
  */
+import { launch, playwright } from './browser.mjs';
+
 const BASE = process.env.PAL_URL || 'http://localhost:5179/';
 const phone = process.argv.includes('--phone');
 const woman = process.argv.includes('--zena');
@@ -125,24 +127,9 @@ function findPressables({ NOT_THE_GAME, DECLINES, avoid }) {
   return out;
 }
 
+const { devices } = await playwright();
 
-/** Playwright is not a dependency of this project; find it wherever this machine keeps it. */
-async function playwright() {
-  for (const where of ['playwright', '/opt/node-tools/node_modules/playwright/index.js']) {
-    try {
-      const mod = await import(where);
-      // Imported by path it is the CommonJS build, whose exports sit on `default`.
-      return mod.chromium ? mod : mod.default;
-    } catch {
-      /* try the next place */
-    }
-  }
-  throw new Error('Playwright not found. Install it here (npm i -D playwright) or run this where one is.');
-}
-
-const { chromium, devices } = await playwright();
-
-const browser = await chromium.launch();
+const browser = await launch();
 const context = await browser.newContext({
   ...(phone ? devices['iPhone 13'] : {}),
   viewport: { width: W, height: H },

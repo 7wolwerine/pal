@@ -1,4 +1,4 @@
-/* reveal: styles added with the third feedback round. Loaded after app.css, so rules here win. */
+/* The reveal: the record, the first screen, the file and its tabs. After app.css, which it refines. */
 
 /* The dark window sits at the top of the page from its first frame, so it only ever grows downwards. */
 :root[data-theme='revealed'] #app {

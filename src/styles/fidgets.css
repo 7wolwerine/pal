@@ -1,4 +1,4 @@
-/* fidgets: styles added with the third feedback round. Loaded after app.css, so rules here win. */
+/* The panel of little things, the quiz, the lights and the calendar. After app.css, which it refines. */
 
 /* ---------- the panel: six little things in two rows, the cogs below them ----------
    Every widget is drawn in an 84 x 68 box (.fx__art) that is scaled to fit its cell, so the panel

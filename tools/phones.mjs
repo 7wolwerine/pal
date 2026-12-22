@@ -13,6 +13,8 @@
  * PAL_URL overrides the address. Playwright is not a dependency of this project: install it
  * where you run this, or run it somewhere that has one.
  */
+import { launch, playwright } from './browser.mjs';
+
 const BASE = process.env.PAL_URL || 'http://localhost:5179/';
 
 /** The shapes people actually hold, from the smallest still in use to the largest. */
@@ -87,23 +89,8 @@ function look({ TAP_MIN, TEXT_MIN }) {
   };
 }
 
-
-/** Playwright is not a dependency of this project; find it wherever this machine keeps it. */
-async function playwright() {
-  for (const where of ['playwright', '/opt/node-tools/node_modules/playwright/index.js']) {
-    try {
-      const mod = await import(where);
-      // Imported by path it is the CommonJS build, whose exports sit on `default`.
-      return mod.chromium ? mod : mod.default;
-    } catch {
-      /* try the next place */
-    }
-  }
-  throw new Error('Playwright not found. Install it here (npm i -D playwright) or run this where one is.');
-}
-
-const { chromium, devices } = await playwright();
-const browser = await chromium.launch();
+const { devices } = await playwright();
+const browser = await launch();
 let bad = 0;
 const rows = [];
 

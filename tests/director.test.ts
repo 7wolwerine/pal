@@ -145,4 +145,49 @@ describe('Director', () => {
     expect(entered).toEqual(['a', 'reveal']);
     expect(() => director.jumpTo('nope')).toThrow(/Unknown scene/);
   });
+
+  it('goes on when a scene breaks while it is built or taken down, and says so', () => {
+    const log: Log = [];
+    const errors: unknown[] = [];
+    const [a, b, end] = [scene('a'), scene('b'), scene('reveal', true)];
+    b.mount = () => {
+      throw new Error('b broke');
+    };
+    const director = new Director([a, b, end], log, () => {}, (e) => errors.push((e as Error).message));
+    director.start();
+    a.finish();
+    expect(director.currentId).toBe('b');
+    director.skip();
+    expect(director.currentId).toBe('reveal');
+    // Nothing comes after the reveal.
+    director.skip();
+    expect(director.currentId).toBe('reveal');
+    expect(errors).toEqual(['b broke']);
+    expect(log).toEqual(['mount a', 'cleanup a', 'mount reveal']);
+  });
+
+  it('starts the next scene even when the last one cannot clean up', () => {
+    const errors: unknown[] = [];
+    const [a, end] = [scene('a'), scene('reveal', true)];
+    const mount = a.mount;
+    a.mount = (log, done) => {
+      mount(log, done);
+      return () => {
+        throw new Error('stuck');
+      };
+    };
+    const director = new Director([a, end], [], () => {}, (e) => errors.push(e));
+    director.start();
+    a.finish();
+    expect(director.currentId).toBe('reveal');
+    expect(errors).toHaveLength(1);
+  });
+
+  it('throws the error on when nobody listens for it', () => {
+    const [a, end] = [scene('a'), scene('reveal', true)];
+    a.mount = () => {
+      throw new Error('a broke');
+    };
+    expect(() => new Director([a, end], []).start()).toThrow('a broke');
+  });
 });

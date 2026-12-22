@@ -1,4 +1,4 @@
-import { h, icon, ICONS } from './dom.ts';
+import { h, icon, ICONS, prefersReducedMotion } from './dom.ts';
 
 export type WindowButton = 'minimize' | 'maximize' | 'close';
 
@@ -9,6 +9,10 @@ export interface FakeWindow {
   setTitle(title: string): void;
   /** Replaces the trust badges under the content. */
   setBadges(badges: readonly Badge[]): void;
+  /** A frustrated shake: what the window does instead of what a refusing button was asked for. */
+  shake(): void;
+  /** Comes up on the screen like an old monitor, with a star flashing in the middle. */
+  powerOn(): void;
 }
 
 export interface Badge {
@@ -82,10 +86,9 @@ export function createWindow(title: string, onButton: (button: WindowButton) => 
       maxX: Math.max(0, room.right - mine.right + offset.x),
       maxY: Math.max(0, room.bottom - mine.bottom + offset.y),
     };
-    // How far it may go the other way: its own left and top edges against the screen's.
-    drag.x -= 0;
     bar.setPointerCapture(event.pointerId);
     bar.classList.add('win__bar--held');
+    // How far it may go the other way: its own left and top edges against the screen's.
     const minX = room.left - mine.left + offset.x;
     const minY = room.top - mine.top + offset.y;
     const move = (e: PointerEvent): void => {
@@ -106,9 +109,29 @@ export function createWindow(title: string, onButton: (button: WindowButton) => 
     bar.addEventListener('pointercancel', drop);
   });
 
+  // Both animations are classes that come off when they end, so neither fights a later one
+  // (minimise, crash). One listener for good: an animation cut short never reports its end.
+  el.addEventListener('animationend', (event) => {
+    if (event.target === el) el.classList.remove('win--nope', 'win--boot');
+  });
+  const play = (animation: 'win--nope' | 'win--boot'): void => {
+    el.classList.remove('win--nope', 'win--boot');
+    // Reading a layout property restarts the animation when the class comes back.
+    void el.offsetWidth;
+    el.classList.add(animation);
+  };
+  const star = h('span', { class: 'boot-star', attrs: { 'aria-hidden': 'true' } });
+  star.addEventListener('animationend', () => star.remove());
+
   return {
     el,
     body,
+    shake: () => play('win--nope'),
+    powerOn: () => {
+      play('win--boot');
+      star.remove();
+      if (!prefersReducedMotion()) el.append(star);
+    },
     setTitle: (next) => {
       titleEl.textContent = next;
     },

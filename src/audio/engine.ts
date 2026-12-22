@@ -95,7 +95,7 @@ class AudioEngine {
   /** Call from a user gesture. Safe to call many times. */
   unlock(): void {
     if (this.#ctx) {
-      void this.#ctx.resume();
+      this.#wakeUp(this.#ctx);
       return;
     }
     const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -112,10 +112,15 @@ class AudioEngine {
     this.#wake();
     document.addEventListener('visibilitychange', () => {
       if (!this.#ctx) return;
-      if (document.hidden) void this.#ctx.suspend();
-      else void this.#ctx.resume();
+      if (document.hidden) this.#ctx.suspend().catch(() => undefined);
+      else this.#wakeUp(this.#ctx);
     });
     if (this.#wanted) this.#start(this.#wanted);
+  }
+
+  /** A browser may refuse to start sound (no gesture yet, a call in progress); the next press tries again. */
+  #wakeUp(ctx: AudioContext): void {
+    ctx.resume().catch(() => undefined);
   }
 
   setMuted(muted: boolean): void {

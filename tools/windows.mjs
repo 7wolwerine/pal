@@ -14,6 +14,8 @@
  * PAL_URL overrides the address. Playwright is not a dependency of this project: install it
  * where you run this, or run it somewhere that has one.
  */
+import { launch } from './browser.mjs';
+
 const BASE = process.env.PAL_URL || 'http://localhost:5173/';
 
 /** The screens to answer for: the small laptop still in offices, the common one, and a big one. */
@@ -49,20 +51,8 @@ function measure() {
   };
 }
 
-async function playwright() {
-  for (const where of ['playwright', '/opt/node-tools/node_modules/playwright/index.js']) {
-    try {
-      const mod = await import(where);
-      return mod.chromium ? mod : mod.default;
-    } catch {
-      /* try the next place */
-    }
-  }
-  throw new Error('Playwright not found. Install it here (npm i -D playwright) or run this where one is.');
-}
 
-const { chromium } = await playwright();
-const browser = await chromium.launch();
+const browser = await launch();
 let bad = 0;
 const widths = new Map();
 

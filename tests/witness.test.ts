@@ -61,4 +61,16 @@ describe('Witness', () => {
     expect(witness.count('nothing')).toBe(0);
     expect(witness.events).toHaveLength(0);
   });
+
+  it('forgets what came after a point, so a scene played again is not told twice', () => {
+    const witness = new Witness(() => 0);
+    witness.record({ scene: 'a', kind: 'step' });
+    const mark = witness.events.length;
+    witness.record({ scene: 'b', kind: 'step' });
+    witness.rewind(mark);
+    witness.record({ scene: 'b', kind: 'again' });
+    expect(witness.events.map((e) => [e.seq, e.kind])).toEqual([[0, 'step'], [1, 'again']]);
+    witness.rewind(99);
+    expect(witness.events).toHaveLength(2);
+  });
 });

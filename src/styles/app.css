@@ -1061,7 +1061,7 @@ body {
   margin: 0 0 6px;
 }
 
-/* The bear's picture, the code filling the scene (.desk--viewer) and the printed sheet: see q3-desk.css. */
+/* The bear's picture, the code filling the scene (.desk--viewer) and the printed sheet: see desk.css. */
 
 /* ---------- PAL's name tag ---------- */
 
@@ -1323,7 +1323,7 @@ body {
   }
 }
 
-/* BUG's visits to a scene are in q3-bug.css. */
+/* BUG's visits to a scene are in bug.css. */
 
 /* ---------- role casting ---------- */
 
@@ -1651,7 +1651,7 @@ body {
   }
 }
 
-/* ---------- the download: a plain progress box (the UAC dialog and the label are in q3-misc.css) ---------- */
+/* ---------- the download: a plain progress box (the UAC dialog and the label are in scenes.css) ---------- */
 
 .dl__file {
   display: grid;
@@ -2244,7 +2244,7 @@ body {
   }
 }
 
-/* ---------- the computer PAL's window lives on: see q3-pc.css ---------- */
+/* ---------- the computer PAL's window lives on: see pc.css ---------- */
 
 .pc[hidden] {
   display: none;
@@ -2333,7 +2333,7 @@ body {
     linear-gradient(to bottom, #a6dcef 0 58%, #7cc66b 58% 100%);
 }
 
-/* Screws, the chain lamp, the books and the cogs: see q3-fidgets.css. */
+/* Screws, the chain lamp, the books and the cogs: see fidgets.css. */
 
 /* Unread mail, a proper big icon with a red badge. */
 .fx-mail__env {
@@ -2588,7 +2588,7 @@ body {
   width: min(100%, 220px);
 }
 
-/* ---------- the painting: names and signature (the brush cursor is in q3-misc.css) ---------- */
+/* ---------- the painting: names and signature (the brush cursor is in scenes.css) ---------- */
 
 .paint__names {
   position: absolute;
@@ -2709,19 +2709,6 @@ body {
 
 /* ---------- treasure: counter, goal, chests, flying coins ---------- */
 
-.points__value {
-  font-size: 28px;
-  font-variant-numeric: tabular-nums;
-}
-
-.points__coin {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #fff1a8, #ffd23f 45%, #c98f2e);
-  box-shadow: 0 0 0 2px #a8741c;
-}
-
 .loot__goal {
   display: grid;
   justify-items: center;
@@ -2819,10 +2806,6 @@ body {
   font-size: 18px;
   font-weight: 900;
   animation: pop 300ms ease-out both;
-}
-
-.chest__alts {
-  justify-content: center;
 }
 
 .flycoin {

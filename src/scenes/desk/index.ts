@@ -5,8 +5,9 @@ import { BUG_PX, Beetle } from '../../ui/beetle.ts';
 import type { GameScene } from '../../game.ts';
 import { sceneBox } from '../../pixel/frame.ts';
 import { PixelStage, progress, type Rect } from '../../pixel/stage.ts';
-import { desktop, pokeWallpaper, wallClock, type WallpaperHit } from '../../pixel/wallpaper.ts';
+import { desktop, pokeWallpaper, wallClock } from '../../pixel/wallpaper.ts';
 import { h, isHandheld, prefersReducedMotion, sleep } from '../../ui/dom.ts';
+import { desktopAnswers, takeTurns } from '../../ui/desktop-answers.ts';
 import { bearCanvas, bearPicture, printSurprise, surprise } from '../../ui/print.ts';
 import { audio } from '../../audio/engine.ts';
 import { Speech } from '../../ui/speech.ts';
@@ -171,13 +172,7 @@ export const desk: GameScene = {
       if (!text) return;
       void speech.say(text, () => ({ x: rect.x + rect.w / 2, y: rect.y }), { who: 'hero' });
     };
-    const counters = new Map<string, number>();
-    const count = (key: string): number => {
-      const n = counters.get(key) ?? 0;
-      counters.set(key, n + 1);
-      return n;
-    };
-    const next = (key: string, lines: readonly string[]): string => lines[count(key) % lines.length] ?? '';
+    const { count, next } = takeTurns();
 
     function systemError(text: string): void {
       const toast = h('p', { class: 'desk__error', attrs: { role: 'status' } }, h('span', { class: 'desk__error-x', text: '×', attrs: { 'aria-hidden': 'true' } }), h('span', { text }));
@@ -187,75 +182,13 @@ export const desk: GameScene = {
       }, ERROR_MS);
     }
 
-    /** The sound for what was hit on the desktop, and now and then a thought about it. */
-    function answer(hit: WallpaperHit, wasNight: boolean, at: { x: number; y: number; w: number }): void {
-      if (!hit) return;
-      const lines = DESK.thoughts.desktop;
-      // The first click on a thing gets a thought, and then every fourth; the picture answers every time.
-      const muse = (key: string, pool: readonly string[]): void => {
-        const n = count(`desktop:${key}`);
-        if (n % 4 === 0) think(pool[(n / 4) % pool.length] ?? '', at);
-      };
-      // A thought must not hide what it is about: over the taskbar for the taskbar, over the crown for the tree.
-      if (hit === 'clock' || hit === 'start') at = { x: at.x, y: SCREEN_RECT.y + SCREEN_RECT.h - 8, w: 0 };
-      if (hit === 'tree') at = { x: at.x, y: SCREEN_RECT.y + 14, w: 0 };
-      switch (hit) {
-        case 'sun':
-        case 'moon':
-          audio.click(84, 0.3);
-          later(() => audio.click(88, 0.3), 110);
-          // the thought sits over the top of the screen, so it does not hide the smile
-          at = { x: at.x, y: SCREEN_RECT.y + 3, w: 0 };
-          return muse(hit, lines[hit]);
-        case 'water':
-          audio.click(62, 0.25);
-          later(() => audio.click(69, 0.15), 70);
-          return;
-        case 'fish':
-          audio.boing(0.3);
-          return think(next('desktop:fish', lines.fish), at);
-        case 'sky':
-          audio.click(wasNight ? 96 : 76, 0.25);
-          return wasNight ? muse('star', lines.star) : muse('sky', lines.sky);
-        case 'mountain':
-          audio.click(57, 0.35);
-          later(() => audio.click(57, 0.18), 260);
-          later(() => audio.click(57, 0.08), 520);
-          return muse('mountain', lines.mountain);
-        case 'tree':
-          audio.click(50, 0.25);
-          return wasNight ? muse('owl', lines.owl) : muse('tree', lines.tree);
-        case 'meadow':
-          audio.click(88, 0.22);
-          return muse('meadow', lines.meadow);
-        case 'folder':
-          audio.click(72, 0.35);
-          return muse('folder', lines.folder);
-        case 'bin':
-          audio.crunch();
-          return muse('bin', lines.bin);
-        case 'drive':
-          audio.click(91, 0.3);
-          return muse('drive', lines.drive);
-        case 'pal':
-          audio.click(84, 0.3);
-          return muse('pal', lines.pal);
-        case 'switch':
-          audio.click(live.night ? 67 : 79, 0.35);
-          return think(DESK.thoughts.night[live.night ? 0 : 1], at);
-        case 'start':
-          audio.click(64, 0.35);
-          return muse('start', lines.start);
-        case 'clock':
-          audio.click(96, 0.2);
-          return muse('clock', lines.clock);
-        default:
-          // one of the old programs: it only complains
-          audio.click(40, 0.5);
-          later(() => audio.click(38, 0.4), 120);
-          systemError(DESK.retro[hit]);
-      }
-    }
+    const answer = desktopAnswers({
+      isNight: () => live.night,
+      heights: () => ({ top: SCREEN_RECT.y + 3, tree: SCREEN_RECT.y + 14, taskbar: SCREEN_RECT.y + SCREEN_RECT.h - 8 }),
+      think,
+      complain: systemError,
+      later,
+    });
 
     /* ---------- the power button ---------- */
 

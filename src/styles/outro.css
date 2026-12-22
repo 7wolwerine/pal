@@ -1,0 +1,163 @@
+/* The end of the dark replay, and the keygen button. After app.css, which it refines. */
+
+/* ---------- the dark replay: the polite phrase at the end of the tape ---------- */
+
+.night__end {
+  position: absolute;
+  inset: 0;
+  /* Its own stacking context, so the painted words behind (z-index: -1) stay inside it. */
+  isolation: isolate;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 6px;
+  padding: 6% 4%;
+  pointer-events: none;
+}
+
+.night__end[hidden] {
+  display: none;
+}
+
+/* The player's own painting, shown as it is: never recoloured, never cropped. */
+.night__kindly {
+  display: block;
+  width: min(100%, 680px);
+  height: auto;
+  max-height: 72%;
+  object-fit: contain;
+  user-select: none;
+  animation: kindly-flicker 2600ms linear both;
+}
+
+.night__obeyed {
+  margin: 0;
+  color: #9fe1cb;
+  font: 700 clamp(16px, 3.2vw, 26px) / 1.2 ui-monospace, Consolas, monospace;
+  letter-spacing: 0.06em;
+  text-shadow: 0 0 8px rgba(93, 202, 165, 0.6);
+  animation: kindly-count 600ms steps(3, end) 2400ms both;
+}
+
+@keyframes kindly-flicker {
+  0%,
+  6% {
+    opacity: 0;
+  }
+  7% {
+    opacity: 0.7;
+  }
+  9% {
+    opacity: 0;
+  }
+  22% {
+    opacity: 0;
+  }
+  23% {
+    opacity: 0.9;
+  }
+  26% {
+    opacity: 0.15;
+  }
+  40% {
+    opacity: 0.35;
+  }
+  41% {
+    opacity: 1;
+  }
+  44% {
+    opacity: 0.5;
+  }
+  45%,
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes kindly-count {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .night__kindly {
+    animation: kindly-count 900ms ease-out both;
+  }
+  .night__obeyed {
+    animation: kindly-count 600ms ease-out 900ms both;
+  }
+}
+
+/* The painted English words fade into the back, grey; the Czech the player actually heard stands in front. */
+.night__end .night__kindly {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  max-height: none;
+  height: 100%;
+  margin: auto;
+  opacity: 0.18;
+  filter: grayscale(1);
+}
+
+.night__said {
+  margin: 0;
+  color: #f2eee8;
+  font: 700 clamp(26px, 6vw, 56px) / 1.1 Georgia, 'Times New Roman', serif;
+  font-style: italic;
+  text-align: center;
+  text-shadow: 0 0 18px rgba(255, 80, 80, 0.45);
+  animation: kindly-flicker 2600ms linear both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .night__said {
+    animation: kindly-count 900ms ease-out both;
+  }
+}
+
+/* ---------- the keygen button: inverted, black on neon, with a shine now and then ---------- */
+
+.reveal .btn--keygen,
+.btn--keygen {
+  position: relative;
+  overflow: hidden;
+  border: 2px solid #000;
+  background: #39ff6a;
+  box-shadow: 0 4px 0 #0a5a22;
+  color: #000;
+  font-weight: 700;
+}
+
+.btn--keygen::after {
+  content: '';
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: -40%;
+  width: 30%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.85), transparent);
+  transform: skewX(-20deg);
+  animation: keygen-shine 4200ms ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes keygen-shine {
+  0%,
+  72% {
+    left: -40%;
+  }
+  88%,
+  100% {
+    left: 130%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn--keygen::after {
+    animation: none;
+    display: none;
+  }
+}

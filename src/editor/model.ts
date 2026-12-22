@@ -109,6 +109,7 @@ const FILE_NAMES: Readonly<Record<string, string>> = {
   remember: 'Návrat hráče',
   anomalies: 'Divné maličkosti',
   console: 'Konzole',
+  stuck: 'Když se hra pokazí',
   tricks: 'Triky v odhalení',
   keygen: 'Keygen v odhalení',
   nightmare: 'Noční záznam',

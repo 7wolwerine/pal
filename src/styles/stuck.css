@@ -1,0 +1,29 @@
+/* The bar that offers a way on when the game itself breaks. Above everything the game puts up,
+   and plain in both themes: it is the page speaking, not PAL. */
+
+.stuck {
+  position: fixed;
+  z-index: 2147482000;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 14px 16px max(14px, env(safe-area-inset-bottom));
+  border-top: 1px solid #c9c9d1;
+  background: #ffffff;
+  color: #1f1f28;
+  font: 16px/1.4 system-ui, sans-serif;
+  text-align: center;
+}
+
+.stuck p {
+  margin: 0 0 10px;
+}
+
+.stuck .row {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+body:has(> .debug) > .stuck {
+  bottom: 48px;
+}

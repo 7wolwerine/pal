@@ -1,6 +1,5 @@
 /**
- * The Witness is the heart of the game: an append-only record of what the
- * player did. Scenes never decide what the ending says. They only testify
+ * An append-only record of what the player did. Scenes never decide what the ending says. They only testify
  * here, and the final reveal is generated from this record.
  *
  * It lives in memory. Nothing in this module can send or store anything; core/save.ts keeps a
@@ -64,6 +63,14 @@ export class Witness {
     });
     this.#events.push(stored);
     return stored;
+  }
+
+  /**
+   * Forgets everything after the first `length` events: a scene that broke is played again from
+   * its beginning, and what it recorded the first time must not count twice.
+   */
+  rewind(length: number): void {
+    this.#events.length = Math.min(this.#events.length, length);
   }
 
   /** Something the player handed over voluntarily (a name, a choice, an address). */
