@@ -1,12 +1,16 @@
 /**
- * The letter PAL really sends: the player's certificate, to the
- * address the player typed, from pal@neotvir.at. PAL's own Vercel function,
- * deployed with this repository at https://pal.neotvir.at/api/certificate. The
- * game itself currently posts to the website's route instead (MAIL_URL,
- * https://neotvir.at/api/pal/certificate, a copy of this file). The mail
- * goes out through the domain's own mailbox at Forpsi over SMTP, so it costs
- * nothing and passes the domain's existing SPF. The address is used for this
- * one message and is never stored or logged.
+ * The letter PAL really sends: the player's certificate, to the address the
+ * player typed, from pal@neotvir.at. The mail goes out through the domain's own
+ * mailbox at Forpsi over SMTP, so it costs nothing and passes the domain's
+ * existing SPF. The address is used for this one message and is never stored or
+ * logged.
+ *
+ * The same file lives in two repositories; keep them identical:
+ *   pal                  api/certificate.ts, a plain Vercel function
+ *   vercel_personal.exe  app/api/pal/certificate/route.ts, a Next.js route at
+ *                        https://neotvir.at/api/pal/certificate. The game posts
+ *                        here (MAIL_URL in pal's src/content/prize.ts).
+ * Both understand the web-standard POST and OPTIONS handlers it exports.
  *
  * Environment (set in the Vercel project, never in the repository):
  *   SMTP_USER   optional, the mailbox, defaults to pal@neotvir.at
@@ -16,12 +20,6 @@
  *   PAL_FROM    optional, defaults to "Tvůj PAL <SMTP_USER>"
  *   PAL_ORIGIN  optional, a comma-separated list of the pages allowed to call
  *               this, defaults to https://pal.neotvir.at,https://7wolwerine.github.io
- *
- * The website's route is this same file as a route of the PERSONAL.EXE site
- * (Next.js): app/api/pal/certificate/route.ts there, with nodemailer installed.
- * Keep the two in sync. It exports the
- * web-standard POST and OPTIONS handlers, which both Next.js and plain Vercel
- * functions understand.
  */
 
 import nodemailer from 'nodemailer';
