@@ -5,12 +5,11 @@
  * existing SPF. The address is used for this one message and is never stored or
  * logged.
  *
- * The same file lives in two repositories; keep them identical:
- *   pal                  api/certificate.ts, a plain Vercel function
- *   vercel_personal.exe  app/api/pal/certificate/route.ts, a Next.js route at
- *                        https://neotvir.at/api/pal/certificate. The game posts
- *                        here (MAIL_URL in pal's src/content/prize.ts).
- * Both understand the web-standard POST and OPTIONS handlers it exports.
+ * This is PAL's own Vercel function. The game itself posts to the website's
+ * route (MAIL_URL in src/content/prize.ts), which lives in the website's
+ * repository as app/api/pal/certificate/route.ts and has shared rate limits on
+ * top. What a letter may contain has to stay the same in both: the titles, the
+ * score, the name and the size of the picture.
  *
  * Environment (set in the Vercel project, never in the repository):
  *   SMTP_USER   optional, the mailbox, defaults to pal@neotvir.at
