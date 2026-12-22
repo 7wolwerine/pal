@@ -1,5 +1,6 @@
 import { isUpright } from '../ui/upright.ts';
 import { h } from '../ui/dom.ts';
+import { ticker, type Ticker } from './ticker.ts';
 
 export interface Rect {
   readonly x: number;
@@ -41,7 +42,7 @@ export class PixelStage {
    */
   readonly origin: { readonly x: number; readonly y: number };
   readonly #g: CanvasRenderingContext2D;
-  #frame = 0;
+  #ticker: Ticker | undefined;
   #startedAt: number | undefined;
 
   /**
@@ -79,13 +80,11 @@ export class PixelStage {
    */
   run(draw: Draw): void {
     this.stop();
-    let painted = -Infinity;
     let told = false;
     let last = 0;
     /** Milliseconds this scene has spent standing still; they never reach `draw`. */
     let stood = 0;
-    const tick = (now: number): void => {
-      this.#frame = requestAnimationFrame(tick);
+    this.#ticker = ticker(FRAME_MS, (now) => {
       this.#startedAt ??= now;
       if (asleep) {
         if (last) stood += now - last;
@@ -93,8 +92,6 @@ export class PixelStage {
         return;
       }
       last = now;
-      if (now - painted < FRAME_MS) return;
-      painted = now;
       this.#g.setTransform(1, 0, 0, 1, this.origin.x, this.origin.y);
       draw(this.#g, now - this.#startedAt - stood);
       this.#g.setTransform(1, 0, 0, 1, 0, 0);
@@ -102,8 +99,8 @@ export class PixelStage {
         told = true;
         this.#tellTheirColour();
       }
-    };
-    this.#frame = requestAnimationFrame(tick);
+    });
+    this.#ticker.start();
   }
 
   /**
@@ -171,7 +168,7 @@ export class PixelStage {
   }
 
   stop(): void {
-    cancelAnimationFrame(this.#frame);
+    this.#ticker?.stop();
   }
 
   /** A button over part of the picture, positioned in picture pixels. */

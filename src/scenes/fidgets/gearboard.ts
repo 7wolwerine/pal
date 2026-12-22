@@ -1,4 +1,5 @@
 import { audio } from '../../audio/engine.ts';
+import { ticker } from '../../pixel/ticker.ts';
 import { prefersReducedMotion } from '../../ui/dom.ts';
 import {
   BOARD,
@@ -283,8 +284,9 @@ export function gearBoard(label: string, cogLabel: string, onPlace: (id: string,
     cog.ghost?.addEventListener('click', () => place(cog));
   });
 
-  let raf = 0;
-  const frame = (now: number): void => {
+  // The motor alone turns slowly enough for thirty pictures a second; a cog in the hand or in the air is not.
+  const moving = (): boolean => cogs.some((cog) => cog.held || cog.fly);
+  const clock = ticker(() => (moving() ? 0 : 32), (now) => {
     const turns = turning(placedFlags());
     const ideal = trainAngles(driveAngle(now));
     cogs.forEach((cog, i) => {
@@ -320,17 +322,14 @@ export function gearBoard(label: string, cogLabel: string, onPlace: (id: string,
       cog.g.setAttribute('transform', g);
       cog.shadow.setAttribute('transform', shadow);
     });
-    raf = requestAnimationFrame(frame);
-  };
-  frame(performance.now());
+  });
+  clock.start();
 
   return {
     el,
     get complete() {
       return cogs.every((c) => c.placed);
     },
-    stop() {
-      cancelAnimationFrame(raf);
-    },
+    stop: clock.stop,
   };
 }

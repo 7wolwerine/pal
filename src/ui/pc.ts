@@ -1,6 +1,7 @@
 import { audio } from '../audio/engine.ts';
 import { DESK } from '../content/intro.ts';
 import { px } from '../pixel/stage.ts';
+import { ticker } from '../pixel/ticker.ts';
 import { desktop, paintWallpaper, pokeWallpaper, wallClock } from '../pixel/wallpaper.ts';
 import {
   CASE_AT,
@@ -471,27 +472,20 @@ export function createPc(win: HTMLElement): HTMLElement {
 
   /* ---------- running only while it can be seen ---------- */
 
-  let frame = 0;
-  let painted = 0;
   const visible = (): boolean =>
     !pc.hidden && pc.isConnected && document.visibilityState !== 'hidden' && document.documentElement.dataset.theme !== 'revealed';
-  const tick = (time: number): void => {
-    frame = 0;
-    if (!visible()) return;
-    if (time - painted >= FRAME_MS) {
-      painted = time;
-      paint();
-    }
-    frame = requestAnimationFrame(tick);
-  };
+  const painting = ticker(FRAME_MS, () => paint());
+  let running = false;
+  /** Starts or stops the painting whenever the computer may have come into sight or left it. */
   const wake = (): void => {
-    if (!frame && visible()) frame = requestAnimationFrame(tick);
+    if (running === visible()) return;
+    running = !running;
+    if (running) painting.start();
+    else painting.stop();
   };
   /** Paints at once after a click, without waiting for the next of the slow frames. */
   function redraw(): void {
-    if (!visible()) return;
-    painted = performance.now();
-    paint();
+    if (visible()) paint();
   }
 
   new MutationObserver(wake).observe(pc, { attributes: true, attributeFilter: ['hidden'] });
