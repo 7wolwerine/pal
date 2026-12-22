@@ -94,7 +94,9 @@ export class Director<C, S extends Scene<C> = Scene<C>> {
     const previous = this.#cleanup;
     this.#cleanup = undefined;
     // A scene that fails to clean up after itself must not keep the next one from starting.
-    this.#guard(() => previous?.());
+    // Handed over as it is: a closure over it would live on in the next scene's done() and keep
+    // every scene played so far in memory.
+    if (previous) this.#guard(previous);
     // The old cleanup started another scene change itself; that one wins.
     if (this.#run !== run) return;
     this.#index = index;
@@ -116,6 +118,6 @@ export class Director<C, S extends Scene<C> = Scene<C>> {
     // and owns #cleanup. This run's cleanup was never stored, so run it now:
     // every run is cleaned up exactly once.
     if (this.#run === run) this.#cleanup = cleanup;
-    else this.#guard(() => cleanup?.());
+    else if (cleanup) this.#guard(cleanup);
   }
 }
